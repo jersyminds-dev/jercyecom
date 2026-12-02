@@ -35,15 +35,6 @@ const WHY = [
 export function HomePage() {
   const { products, categories, settings } = useStore();
   const [subscribed, setSubscribed] = useState(false);
-  const heroSlide = {
-    eyebrow: "Custom teamwear · Premium sportswear",
-    title: settings.heroTitle,
-    description: settings.heroSubtitle,
-    primaryAction: "Shop now",
-    primaryHref: "/shop",
-    secondaryAction: "Custom teamwear",
-    secondaryHref: "/custom-teamwear",
-  };
 
   const featured = products.filter((p) => p.badges.includes("featured")).slice(0, 4);
   const bestSellers = products.filter((p) => p.badges.includes("bestseller")).slice(0, 4);
@@ -56,6 +47,7 @@ export function HomePage() {
         className="group/hero relative isolate overflow-hidden bg-charcoal"
         aria-label="Featured sportswear"
       >
+        <h1 className="sr-only">{settings.heroTitle}</h1>
         <img
           src="/images/hero.jpg"
           alt=""
@@ -75,28 +67,17 @@ export function HomePage() {
         >
           <source src="/images/gemini_generated_video_dd3cb143.mp4" type="video/mp4" />
         </video>
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-charcoal/40 via-charcoal/15 to-transparent" />
-        <div className="container-page flex min-h-[540px] flex-col justify-center py-16 sm:min-h-[610px] sm:py-20 lg:min-h-[660px]">
-          <div className="hero-copy-enter max-w-3xl">
-            <p className="text-xs font-bold uppercase tracking-[0.25em] text-primary sm:tracking-[0.35em]">
-              {heroSlide.eyebrow}
-            </p>
-            <h1 className="mt-4 max-w-2xl font-display text-4xl font-extrabold leading-[0.98] text-white sm:text-6xl lg:text-7xl">
-              {heroSlide.title}
-            </h1>
-            <p className="mt-5 max-w-lg text-sm text-white/80 sm:text-base lg:text-lg">
-              {heroSlide.description}
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3 sm:mt-8">
-              <Button asChild size="lg">
-                <Link href={heroSlide.primaryHref}>
-                  {heroSlide.primaryAction} <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="outline-light">
-                <Link href={heroSlide.secondaryHref}>{heroSlide.secondaryAction}</Link>
-              </Button>
-            </div>
+        <div className="absolute inset-0 -z-10 bg-gradient-to-tl from-charcoal/55 via-transparent to-transparent" />
+        <div className="flex min-h-[540px] flex-col items-end justify-end px-8 pb-8 sm:min-h-[610px] sm:px-14 sm:pb-10 lg:min-h-[660px] lg:px-[calc(8%+2rem)] lg:pb-12">
+          <div className="hero-copy-enter flex flex-wrap justify-end gap-3">
+            <Button asChild size="lg">
+              <Link href="/shop">
+                Shop now <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+            <Button asChild size="lg" variant="outline-light">
+              <Link href="/custom-teamwear">Custom teamwear</Link>
+            </Button>
           </div>
         </div>
       </section>
