@@ -12,6 +12,104 @@ import { cn } from "@/lib/utils";
 
 type SortKey = "featured" | "price-asc" | "price-desc" | "name";
 
+const CLOTHING_SLUGS = new Set([
+  "cricket",
+  "football",
+  "basketball",
+  "volleyball",
+  "kabaddi",
+  "tshirts",
+  "track-pants",
+  "tracksuits",
+  "shorts",
+]);
+
+const DIRECT_COLLECTION_ITEMS = new Set([
+  "New Releases",
+  "Best Sellers",
+  "All Clothing",
+  "All Products",
+  "Tops & T-shirts",
+  "T-shirt",
+  "Tracksuits",
+  "Trousers & Shorts",
+  "Shorts & Skorts",
+  "Shorts And Bottoms",
+  "Cricket",
+  "All Cricket",
+  "On Field Clothing",
+  "Cricket Kit",
+]);
+
+const ITEM_KEYWORDS: Record<string, string[]> = {
+  "Jackets & Hoodies": ["jacket", "hoodie"],
+  Leggings: ["legging", "tights"],
+  "Sports Bra": ["sports bra", "bra"],
+  "All Accessories And Equipments": [
+    "accessory",
+    "accessories",
+    "equipment",
+    "bag",
+    "backpack",
+    "sock",
+    "cap",
+    "hat",
+    "compression",
+    "supporter",
+  ],
+  "Accessories And Equipments": [
+    "accessory",
+    "accessories",
+    "equipment",
+    "bag",
+    "backpack",
+    "sock",
+    "cap",
+    "hat",
+    "compression",
+    "supporter",
+  ],
+  Compressions: ["compression"],
+  "Bags And Backpacks": ["bag", "backpack"],
+  Socks: ["sock"],
+  "Athletic Supporters": ["supporter"],
+  "Caps & Hats": ["cap", "hat"],
+  Helmets: ["helmet"],
+  "Helmet Accessories": ["helmet accessory", "helmet accessories", "visor", "grill"],
+  "Cricket Bags": ["cricket bag", "kit bag"],
+  "Cricket Socks": ["cricket sock", "socks"],
+  "Body Armour": ["armour", "armor", "chest guard", "thigh pad"],
+  "Cricket Gloves (professional Range)": ["batting glove", "cricket glove", "glove"],
+  "Cricket Bats (professional Range)": ["cricket bat", "bat"],
+  "Wicketkeeping (professional Range)": ["wicketkeeping", "keeping"],
+  "Other Cricket Accessories": ["cricket accessory", "accessories"],
+  "Cricket Balls": ["cricket ball", "leather ball"],
+  "Cricket Legguard (professional Range)": ["legguard", "leg guard", "batting pad"],
+  Hockey: ["hockey"],
+  "All Hockey": ["hockey"],
+  "Composite Sticks": ["composite stick"],
+  "Wooden Sticks": ["wooden stick"],
+  "Goalie Stick": ["goalie stick"],
+  "Goalkeeper Kit": ["goalkeeper kit"],
+  "Hockey Bags": ["hockey bag"],
+  "Face Mask": ["face mask", "mask"],
+  Gloves: ["hockey glove", "glove"],
+  Grips: ["grip"],
+  Balls: ["hockey ball", "ball"],
+  Clothing: ["hockey clothing", "hockey jersey", "hockey"],
+  "Pickle Bags": ["pickle bag"],
+  "Pickle Set": ["pickle set"],
+  "Pickle Balls": ["pickle ball"],
+  "Padel Racket": ["padel racket"],
+  "Pickle Racket": ["pickle racket", "pickleball paddle"],
+  "Padel Bags": ["padel bag"],
+};
+
+function matchesProductText(product: Product, keywords: string[]): boolean {
+  const haystack = `${product.name} ${product.description} ${product.categorySlug}`.toLowerCase();
+  return keywords.some((kw) => haystack.includes(kw));
+}
+
 export function ShopPage() {
   const { products, categories, subcategories } = useStore();
   const displayCategories = getUniqueCategories(categories);
@@ -128,7 +226,7 @@ export function ShopPage() {
               onClick={() => setParams({ category: "", subcategoryId: "" })}
               className={cn(
                 "rounded-full border px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors",
-                !category
+                !hasSpecificPointFilter
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border bg-background text-foreground hover:border-primary hover:text-primary",
               )}
@@ -139,10 +237,19 @@ export function ShopPage() {
               <button
                 key={c.id}
                 type="button"
-                onClick={() => setParams({ category: c.slug })}
+                onClick={() =>
+                  setParams({
+                    category: c.slug,
+                    group: "",
+                    badge: "",
+                    sport: "",
+                    item: "",
+                    sale: "",
+                  })
+                }
                 className={cn(
                   "rounded-full border px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors",
-                  category === c.slug
+                  category === c.slug && !item
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-background text-foreground hover:border-primary hover:text-primary",
                 )}
@@ -167,14 +274,19 @@ export function ShopPage() {
 
         <p className="mt-6 text-sm text-muted-foreground">
           {filtered.length} {filtered.length === 1 ? "product" : "products"}
+          {item ? ` in ${pageTitle}` : ""}
         </p>
 
         {filtered.length === 0 ? (
           <div className="mt-10 flex flex-col items-center gap-4 rounded-xl border border-dashed border-border py-20 text-center">
             <SearchX className="h-10 w-10 text-muted-foreground" />
-            <p className="font-display text-xl font-bold uppercase">No products found</p>
+            <p className="font-display text-xl font-bold uppercase">
+              {item ? `No products in ${pageTitle} yet` : "No products found"}
+            </p>
             <p className="max-w-sm text-sm text-muted-foreground">
-              Try a different search term or browse all categories.
+              {item
+                ? "Products for this section are coming soon, or you can browse all available sportswear."
+                : "Try a different search term or browse all categories."}
             </p>
             <Button
               variant="outline"
@@ -183,7 +295,7 @@ export function ShopPage() {
                 setParams({ q: "", category: "", subcategoryId: "" });
               }}
             >
-              Clear filters
+              Browse all sportswear
             </Button>
           </div>
         ) : (
