@@ -7,8 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ProductCard } from "@/components/site/product-card";
 import { SiteLayout } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
-import { useStore } from "@/lib/store";
-import type { Badge, Product } from "@/lib/types";
+import { getUniqueCategories, useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 type SortKey = "featured" | "price-asc" | "price-desc" | "name";
@@ -112,19 +111,15 @@ function matchesProductText(product: Product, keywords: string[]): boolean {
 }
 
 export function ShopPage() {
-  const { products, categories } = useStore();
+  const { products, categories, subcategories } = useStore();
+  const displayCategories = getUniqueCategories(categories);
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname() ?? "/shop";
 
   const initialQuery = searchParams.get("q") ?? "";
   const category = searchParams.get("category") ?? "";
-  const audience = searchParams.get("audience") ?? "";
-  const isSale = searchParams.get("sale") === "true";
-  const badge = searchParams.get("badge") ?? "";
-  const group = searchParams.get("group") ?? "";
-  const sport = searchParams.get("sport") ?? "";
-  const item = searchParams.get("item") ?? "";
+  const subcategoryId = searchParams.get("subcategory") ?? "";
 
   const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState<SortKey>("featured");
@@ -133,22 +128,23 @@ export function ShopPage() {
     setQuery(initialQuery);
   }, [initialQuery]);
 
-  const setParams = (next: {
-    q?: string;
-    category?: string;
-    audience?: string;
-    sale?: string;
-    badge?: string;
-    group?: string;
-    sport?: string;
-    item?: string;
-  }) => {
+  const setParams = (next: { q?: string; category?: string; subcategoryId?: string }) => {
     const params = new URLSearchParams(searchParams.toString());
-    for (const [key, val] of Object.entries(next)) {
-      if (val !== undefined) {
-        if (val) params.set(key, val);
-        else params.delete(key);
+    if (next.q !== undefined) {
+      if (next.q) params.set("q", next.q);
+      else params.delete("q");
+    }
+    if (next.category !== undefined) {
+      if (next.category) params.set("category", next.category);
+      else {
+        params.delete("category");
+        params.delete("subcategory");
       }
+      if (next.subcategoryId === undefined) params.delete("subcategory");
+    }
+    if (next.subcategoryId !== undefined) {
+      if (next.subcategoryId) params.set("subcategory", next.subcategoryId);
+      else params.delete("subcategory");
     }
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
@@ -158,39 +154,13 @@ export function ShopPage() {
     const q = initialQuery.trim().toLowerCase();
     let list = products.filter((p) => {
       const matchesCategory = !category || p.categorySlug === category;
-      const matchesGroup =
-        !group ||
-        (group === "bottoms" && (p.categorySlug === "shorts" || p.categorySlug === "track-pants")) ||
-        (group === "clothing" && CLOTHING_SLUGS.has(p.categorySlug)) ||
-        (group === "accessories" &&
-          (p.categorySlug === "accessories" ||
-            matchesProductText(p, ITEM_KEYWORDS["All Accessories And Equipments"] ?? [])));
-      const matchesBadge = !badge || p.badges.includes(badge as Badge);
-      const matchesSale = !isSale || (p.comparePrice !== undefined && p.comparePrice > p.price);
-      const matchesSport =
-        !sport ||
-        sport === "cricket" ||
-        (sport === "hockey" && matchesProductText(p, ["hockey"])) ||
-        (sport === "pickle-padel" && matchesProductText(p, ["pickle", "padel"]));
-      const itemKeywords =
-        item && !DIRECT_COLLECTION_ITEMS.has(item)
-          ? (ITEM_KEYWORDS[item] ?? [item.toLowerCase()])
-          : null;
-      const matchesItem = !itemKeywords || matchesProductText(p, itemKeywords);
+      const matchesSubcategory = !subcategoryId || p.subcategoryId === subcategoryId;
       const matchesQuery =
         !q ||
         p.name.toLowerCase().includes(q) ||
         p.description.toLowerCase().includes(q) ||
         p.colors.join(" ").toLowerCase().includes(q);
-      return (
-        matchesCategory &&
-        matchesGroup &&
-        matchesBadge &&
-        matchesSale &&
-        matchesSport &&
-        matchesItem &&
-        matchesQuery
-      );
+      return matchesCategory && matchesSubcategory && matchesQuery;
     });
     switch (sort) {
       case "price-asc":
@@ -204,59 +174,26 @@ export function ShopPage() {
         break;
     }
     return list;
-  }, [products, initialQuery, category, group, badge, isSale, sport, item, sort]);
+  }, [products, initialQuery, category, subcategoryId, sort]);
 
   const activeCategory = categories.find((c) => c.slug === category);
-  const audienceHeading =
-    audience === "men"
-      ? {
-          title: "Men's Sportswear",
-          subtitle: "Match-grade jerseys, tracksuits and training gear for men.",
-        }
-      : audience === "women"
-        ? {
-            title: "Women's Sportswear",
-            subtitle: "Lightweight, athletic-fit kits and teamwear for women.",
-          }
-        : audience === "kids"
-          ? {
-              title: "Kids' Sportswear",
-              subtitle: "Youth and academy kits built for comfort and movement.",
-            }
-          : null;
-  const sportLabel =
-    sport === "pickle-padel"
-      ? "Pickle & Padel"
-      : sport
-        ? sport.charAt(0).toUpperCase() + sport.slice(1)
-        : "";
-  const pageTitle = item
-    ? `${audienceHeading ? `${audienceHeading.title.replace("'s Sportswear", "")} · ` : sportLabel && !item.toLowerCase().includes(sportLabel.toLowerCase()) ? `${sportLabel} · ` : ""}${item}`
-    : activeCategory
-      ? activeCategory.name
-      : isSale
-        ? "Sale Sportswear"
-        : badge === "new"
-          ? `${audienceHeading ? `${audienceHeading.title.replace("Sportswear", "")}` : ""}New Releases`.trim()
-          : badge === "bestseller"
-            ? `${audienceHeading ? `${audienceHeading.title.replace("Sportswear", "")}` : ""}Best Sellers`.trim()
-            : (audienceHeading?.title ?? "Shop All Sportswear");
-  const pageSubtitle = activeCategory
-    ? activeCategory.description
-    : isSale
-      ? "Special savings on match-grade jerseys and training kits."
-      : (audienceHeading?.subtitle ?? "Premium kits for every sport and every squad.");
-
-  const hasSpecificPointFilter = Boolean(category || group || badge || sport || item || isSale);
+  const activeSubcategory = subcategories.find((item) => item.id === subcategoryId);
 
   return (
     <SiteLayout>
       <div className="bg-charcoal py-10">
         <div className="container-page">
           <h1 className="font-display text-4xl font-extrabold text-white sm:text-5xl">
-            {pageTitle}
+            {activeSubcategory?.name ??
+              (activeCategory ? activeCategory.name : "Shop All Sportswear")}
           </h1>
-          <p className="mt-2 text-sm text-white/70">{pageSubtitle}</p>
+          <p className="mt-2 text-sm text-white/70">
+            {activeCategory
+              ? activeSubcategory
+                ? `Browse ${activeSubcategory.name} from ${activeCategory.name}.`
+                : activeCategory.description
+              : "Premium kits for every sport and every squad."}
+          </p>
         </div>
       </div>
 
@@ -286,9 +223,7 @@ export function ShopPage() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() =>
-                setParams({ category: "", group: "", badge: "", sport: "", item: "", sale: "" })
-              }
+              onClick={() => setParams({ category: "", subcategoryId: "" })}
               className={cn(
                 "rounded-full border px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors",
                 !hasSpecificPointFilter
@@ -298,7 +233,7 @@ export function ShopPage() {
             >
               All
             </button>
-            {categories.map((c) => (
+            {displayCategories.map((c) => (
               <button
                 key={c.id}
                 type="button"
@@ -357,16 +292,7 @@ export function ShopPage() {
               variant="outline"
               onClick={() => {
                 setQuery("");
-                setParams({
-                  q: "",
-                  category: "",
-                  audience: "",
-                  sale: "",
-                  badge: "",
-                  group: "",
-                  sport: "",
-                  item: "",
-                });
+                setParams({ q: "", category: "", subcategoryId: "" });
               }}
             >
               Browse all sportswear

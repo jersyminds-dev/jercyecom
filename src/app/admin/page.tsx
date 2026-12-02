@@ -29,14 +29,18 @@ import {
   formatINR,
   isAdminLoggedIn,
   logoutAdmin,
+  clearAdminSessionFlag,
+  syncCatalogForAdmin,
+  verifyAdminSession,
   saveCategory,
+  saveCategorySubcategoryGroups,
   saveProduct,
   updateCustomOrderStatus,
   updateOrderStatus,
   updateSettings,
   useStore,
 } from "@/lib/store";
-import type { Badge, Category, OrderStatus, Product } from "@/lib/types";
+import type { Badge, Category, OrderStatus, Product, Subcategory } from "@/lib/types";
 import { ORDER_STATUSES } from "@/lib/types";
 
 type AdminTab =
@@ -55,24 +59,140 @@ const MAX_PRODUCT_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024;
 const MAX_PRODUCT_IMAGE_STORAGE_BYTES = 300 * 1024;
 const MAX_PRODUCT_IMAGE_UPLOADS = 4;
 
+type CategoryMenuGroupDraft = {
+  id: string;
+  menuGroup: string;
+  names: string;
+};
+
+function createCategoryMenuGroupDraft(menuGroup = "", names = ""): CategoryMenuGroupDraft {
+  return {
+    id: `menu-group-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    menuGroup,
+    names,
+  };
+}
+
+function groupSubcategoriesByHeading(subcategories: Subcategory[]) {
+  const groups: { heading: string; subcategories: Subcategory[] }[] = [];
+
+  for (const subcategory of subcategories) {
+    const heading = subcategory.menuGroup?.trim() ?? "";
+    let group = groups.find((item) => item.heading.toLowerCase() === heading.toLowerCase());
+    if (!group) {
+      group = { heading, subcategories: [] };
+      groups.push(group);
+    }
+    group.subcategories.push(subcategory);
+  }
+
+  return groups;
+}
+
+async function optimizeImageForStorage(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
+    let width = Math.max(1, Math.round(bitmap.width * scale));
+    let height = Math.max(1, Math.round(bitmap.height * scale));
+
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Image processing is unavailable.");
+      context.drawImage(bitmap, 0, 0, width, height);
+
+      for (const quality of [0.85, 0.7, 0.55, 0.4]) {
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, "image/webp", quality),
+        );
+        if (blob && blob.size <= MAX_PRODUCT_IMAGE_STORAGE_BYTES) {
+          const reader = new FileReader();
+          return await new Promise<string>((resolve, reject) => {
+            reader.onload = () =>
+              typeof reader.result === "string"
+                ? resolve(reader.result)
+                : reject(new Error("Could not read the optimized image."));
+            reader.onerror = () => reject(new Error("Could not read the optimized image."));
+            reader.readAsDataURL(blob);
+          });
+        }
+      }
+
+      if (width === 1 && height === 1) break;
+      width = Math.max(1, Math.floor(width * 0.75));
+      height = Math.max(1, Math.floor(height * 0.75));
+    }
+
+    throw new Error(`Could not optimize "${file.name}" for browser storage.`);
+  } finally {
+    bitmap.close();
+  }
+}
+
 export default function AdminDashboard() {
-  const { orders, customOrders, products, categories, settings } = useStore();
+  const { orders, customOrders, products, categories, subcategories, settings } = useStore();
   const router = useRouter();
   const [authenticated, setAuthenticated] = useState<boolean>();
   const [tab, setTab] = useState<AdminTab>("overview");
   const [productEditor, setProductEditor] = useState<Product | "new" | null>(null);
+  const [productCategorySlug, setProductCategorySlug] = useState("");
+  const [productSubcategoryId, setProductSubcategoryId] = useState("");
   const [uploadedProductImages, setUploadedProductImages] = useState<
     { name: string; dataUrl: string }[]
   >([]);
   const [productImageError, setProductImageError] = useState("");
   const productImageInputRef = useRef<HTMLInputElement>(null);
   const [categoryEditor, setCategoryEditor] = useState<Category | "new" | null>(null);
+  const [categoryMenuGroups, setCategoryMenuGroups] = useState<CategoryMenuGroupDraft[]>([]);
+  const [uploadedCategoryImage, setUploadedCategoryImage] = useState<{
+    name: string;
+    dataUrl: string;
+  } | null>(null);
+  const [categoryImageError, setCategoryImageError] = useState("");
+  const categoryImageInputRef = useRef<HTMLInputElement>(null);
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    const loggedIn = isAdminLoggedIn();
-    setAuthenticated(loggedIn);
-    if (!loggedIn) router.replace("/admin/login");
+    let cancelled = false;
+
+    async function checkAdminSession() {
+      if (!isAdminLoggedIn()) {
+        setAuthenticated(false);
+        router.replace("/admin/login");
+        return;
+      }
+
+      try {
+        const valid = await verifyAdminSession();
+        if (cancelled) return;
+        if (!valid) {
+          clearAdminSessionFlag();
+          setAuthenticated(false);
+          router.replace("/admin/login");
+          return;
+        }
+
+        setAuthenticated(true);
+        void syncCatalogForAdmin().catch((error: unknown) => {
+          if (!cancelled) {
+            setNotice(error instanceof Error ? error.message : "Could not sync the catalog.");
+          }
+        });
+      } catch (error) {
+        if (!cancelled) {
+          setNotice(error instanceof Error ? error.message : "Could not verify the admin session.");
+          setAuthenticated(true);
+        }
+      }
+    }
+
+    void checkAdminSession();
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
   if (authenticated !== true) return <main className="p-8 text-center">Opening admin panel…</main>;
@@ -81,18 +201,42 @@ export default function AdminDashboard() {
     .filter((order) => order.status !== "Cancelled")
     .reduce((sum, order) => sum + order.total, 0);
   const activeTab = TABS.find((item) => item.id === tab) ?? TABS[0]!;
+  const preferredNewProductCategory =
+    [...categories]
+      .reverse()
+      .find((category) =>
+        subcategories.some((subcategory) => subcategory.categoryId === category.id),
+      )?.slug ??
+    categories[0]?.slug ??
+    "";
 
-  function runAdminAction(action: () => void, success: string) {
+  async function runAdminAction(
+    action: () => void | Promise<void>,
+    success: string,
+  ): Promise<boolean> {
     try {
-      action();
+      await action();
       setNotice(success);
+      return true;
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "The action could not be completed.");
+      return false;
     }
   }
 
-  function openProductEditor(product: Product | "new") {
+  function openProductEditor(
+    product: Product | "new",
+    assignment?: { categorySlug: string; subcategoryId: string },
+  ) {
     setProductEditor(product);
+    setProductCategorySlug(
+      product === "new"
+        ? (assignment?.categorySlug ?? preferredNewProductCategory)
+        : product.categorySlug,
+    );
+    setProductSubcategoryId(
+      product === "new" ? (assignment?.subcategoryId ?? "") : (product.subcategoryId ?? ""),
+    );
     setProductImageError("");
     setUploadedProductImages(
       product === "new"
@@ -102,6 +246,58 @@ export default function AdminDashboard() {
             .map((dataUrl) => ({ name: "Uploaded product image", dataUrl })),
     );
     if (productImageInputRef.current) productImageInputRef.current.value = "";
+  }
+
+  function openCategoryEditor(category: Category | "new") {
+    setCategoryEditor(category);
+    setCategoryMenuGroups(
+      category === "new"
+        ? [createCategoryMenuGroupDraft()]
+        : groupSubcategoriesByHeading(
+            subcategories.filter((item) => item.categoryId === category.id),
+          ).map((group) =>
+            createCategoryMenuGroupDraft(
+              group.heading,
+              group.subcategories.map((subcategory) => subcategory.name).join(", "),
+            ),
+          ),
+    );
+    setUploadedCategoryImage(null);
+    setCategoryImageError("");
+    if (categoryImageInputRef.current) categoryImageInputRef.current.value = "";
+  }
+
+  function closeCategoryEditor() {
+    setCategoryEditor(null);
+    setUploadedCategoryImage(null);
+    setCategoryImageError("");
+    if (categoryImageInputRef.current) categoryImageInputRef.current.value = "";
+  }
+
+  async function uploadCategoryImage(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    setCategoryImageError("");
+
+    try {
+      if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+        throw new Error("Choose a PNG, JPG, or WEBP category image.");
+      }
+      if (file.size > MAX_PRODUCT_IMAGE_UPLOAD_BYTES) {
+        throw new Error("The category image must be 10 MB or smaller.");
+      }
+      setUploadedCategoryImage({
+        name: file.name,
+        dataUrl: await optimizeImageForStorage(file),
+      });
+    } catch (error) {
+      setCategoryImageError(
+        error instanceof Error ? error.message : "The category image could not be uploaded.",
+      );
+    } finally {
+      input.value = "";
+    }
   }
 
   async function uploadProductImages(event: ChangeEvent<HTMLInputElement>) {
@@ -122,46 +318,7 @@ export default function AdminDashboard() {
           throw new Error(`You can upload up to ${MAX_PRODUCT_IMAGE_UPLOADS} product images.`);
         }
 
-        const bitmap = await createImageBitmap(file);
-        try {
-          const canvas = document.createElement("canvas");
-          const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
-          let width = Math.max(1, Math.round(bitmap.width * scale));
-          let height = Math.max(1, Math.round(bitmap.height * scale));
-          let dataUrl: string | undefined;
-
-          while (Math.max(width, height) >= 1 && !dataUrl) {
-            canvas.width = width;
-            canvas.height = height;
-            const context = canvas.getContext("2d");
-            if (!context) throw new Error("Image processing is unavailable.");
-            context.drawImage(bitmap, 0, 0, width, height);
-
-            for (const quality of [0.85, 0.7, 0.55, 0.4]) {
-              const blob = await new Promise<Blob | null>((resolve) =>
-                canvas.toBlob(resolve, "image/webp", quality),
-              );
-              if (blob && blob.size <= MAX_PRODUCT_IMAGE_STORAGE_BYTES) {
-                const reader = new FileReader();
-                dataUrl = await new Promise<string>((resolve, reject) => {
-                  reader.onload = () =>
-                    typeof reader.result === "string"
-                      ? resolve(reader.result)
-                      : reject(new Error("Could not read the optimized image."));
-                  reader.onerror = () => reject(new Error("Could not read the optimized image."));
-                  reader.readAsDataURL(blob);
-                });
-                break;
-              }
-            }
-            width = Math.max(1, Math.floor(width * 0.75));
-            height = Math.max(1, Math.floor(height * 0.75));
-          }
-          if (!dataUrl) throw new Error(`Could not optimize "${file.name}" for browser storage.`);
-          additions.push({ name: file.name, dataUrl });
-        } finally {
-          bitmap.close();
-        }
+        additions.push({ name: file.name, dataUrl: await optimizeImageForStorage(file) });
       }
       setUploadedProductImages((current) => [...current, ...additions]);
     } catch (error) {
@@ -173,7 +330,7 @@ export default function AdminDashboard() {
     }
   }
 
-  function submitProduct(event: FormEvent<HTMLFormElement>) {
+  async function submitProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const id = productEditor === "new" ? `prd-admin-${Date.now()}` : productEditor?.id;
@@ -188,8 +345,8 @@ export default function AdminDashboard() {
     const badges = form
       .getAll("badges")
       .filter((badge): badge is Badge => BADGES.includes(badge as Badge));
-    if (!imageList.length || !Number.isFinite(price) || price < 0) {
-      setNotice("Add at least one product image and a valid non-negative price.");
+    if (!Number.isFinite(price) || price < 0) {
+      setNotice("Enter a valid non-negative price.");
       return;
     }
     const product: Product = {
@@ -197,6 +354,9 @@ export default function AdminDashboard() {
       slug: "",
       name: String(form.get("name")).trim(),
       categorySlug: String(form.get("category")),
+      ...(String(form.get("subcategory") ?? "")
+        ? { subcategoryId: String(form.get("subcategory")) }
+        : {}),
       price,
       ...(comparePrice > 0 ? { comparePrice } : {}),
       images: imageList,
@@ -212,24 +372,49 @@ export default function AdminDashboard() {
         .filter(Boolean),
       badges,
     };
-    runAdminAction(() => saveProduct(product), "Product saved.");
-    setProductEditor(null);
-    setUploadedProductImages([]);
-    setProductImageError("");
+    if (await runAdminAction(() => saveProduct(product), "Product saved.")) {
+      setProductEditor(null);
+      setUploadedProductImages([]);
+      setProductImageError("");
+    }
   }
 
-  function submitCategory(event: FormEvent<HTMLFormElement>) {
+  async function submitCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    const editingCategory = categoryEditor && categoryEditor !== "new" ? categoryEditor : undefined;
+    const subcategoryGroups = categoryMenuGroups.map((group) => ({
+      menuGroup: group.menuGroup.trim(),
+      names: group.names
+        .split(/[,\n]/)
+        .map((name) => name.trim())
+        .filter(Boolean),
+    }));
+    const subcategoryNames = subcategoryGroups.flatMap((group) => group.names);
+    if (
+      new Set(subcategoryNames.map((name) => name.toLowerCase())).size !== subcategoryNames.length
+    ) {
+      setNotice("Subcategory names must be unique within a category.");
+      return;
+    }
+
+    const imageUrl = String(form.get("image")).trim();
+    const image = uploadedCategoryImage?.dataUrl ?? (imageUrl || editingCategory?.image || "");
     const category: Category = {
-      id: categoryEditor === "new" ? `cat-admin-${Date.now()}` : (categoryEditor?.id ?? ""),
+      id: categoryEditor === "new" ? `cat-admin-${Date.now()}` : (editingCategory?.id ?? ""),
       slug: "",
       name: String(form.get("name")).trim(),
       description: String(form.get("description")).trim(),
-      image: String(form.get("image")).trim(),
+      image,
     };
-    runAdminAction(() => saveCategory(category), "Category saved.");
-    setCategoryEditor(null);
+    if (
+      await runAdminAction(async () => {
+        await saveCategory(category);
+        await saveCategorySubcategoryGroups(category.id, subcategoryGroups);
+      }, "Category saved.")
+    ) {
+      closeCategoryEditor();
+    }
   }
 
   function submitSettings(event: FormEvent<HTMLFormElement>) {
@@ -273,9 +458,17 @@ export default function AdminDashboard() {
             <Button
               variant="outline-light"
               className="normal-case"
-              onClick={() => {
-                logoutAdmin();
-                router.replace("/admin/login");
+              onClick={async () => {
+                try {
+                  await logoutAdmin();
+                  router.replace("/admin/login");
+                } catch (error) {
+                  setNotice(
+                    error instanceof Error
+                      ? error.message
+                      : "Could not sign out of the admin panel.",
+                  );
+                }
               }}
             >
               Sign out
@@ -507,6 +700,7 @@ export default function AdminDashboard() {
                 </div>
                 {productEditor && (
                   <form
+                    key={productEditor === "new" ? "new" : productEditor.id}
                     onSubmit={submitProduct}
                     className="mt-5 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2"
                   >
@@ -527,16 +721,43 @@ export default function AdminDashboard() {
                       <select
                         name="category"
                         className="field mt-1"
-                        defaultValue={
-                          productEditor === "new" ? categories[0]?.slug : productEditor.categorySlug
-                        }
+                        value={productCategorySlug}
+                        onChange={(event) => {
+                          setProductCategorySlug(event.target.value);
+                          setProductSubcategoryId("");
+                        }}
                       >
-                        {categories.map((category) => (
+                        {[...categories].reverse().map((category) => (
                           <option key={category.id} value={category.slug}>
                             {category.name}
                           </option>
                         ))}
                       </select>
+                    </label>
+                    <label className="label-text">
+                      Subcategory
+                      <select
+                        name="subcategory"
+                        className="field mt-1"
+                        value={productSubcategoryId}
+                        onChange={(event) => setProductSubcategoryId(event.target.value)}
+                      >
+                        <option value="">No subcategory</option>
+                        {subcategories
+                          .filter(
+                            (subcategory) =>
+                              categories.find((category) => category.slug === productCategorySlug)
+                                ?.id === subcategory.categoryId,
+                          )
+                          .map((subcategory) => (
+                            <option key={subcategory.id} value={subcategory.id}>
+                              {subcategory.name}
+                            </option>
+                          ))}
+                      </select>
+                      <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                        Subcategory choices update when you select a category.
+                      </span>
                     </label>
                     <label className="label-text">
                       Price (₹)
@@ -577,7 +798,7 @@ export default function AdminDashboard() {
                     </label>
                     <div className="label-text sm:col-span-2">
                       <label htmlFor="product-image-upload">
-                        Upload from device{" "}
+                        Upload from device (optional){" "}
                         <span className="normal-case font-normal text-muted-foreground">
                           (PNG, JPG, WEBP · up to 10 MB each, optimized automatically · max 4;
                           upload front, back, left, right in order)
@@ -663,11 +884,10 @@ export default function AdminDashboard() {
                       />
                     </label>
                     <label className="label-text sm:col-span-2">
-                      Description
+                      Description (optional)
                       <textarea
                         name="description"
                         rows={2}
-                        required
                         defaultValue={productEditor === "new" ? "" : productEditor.description}
                         className="field mt-1"
                       />
@@ -707,18 +927,29 @@ export default function AdminDashboard() {
                 <div className="mt-5 divide-y divide-border">
                   {products.map((product) => (
                     <div key={product.id} className="flex flex-wrap items-center gap-3 py-3">
-                      <img
-                        src={product.images[0]}
-                        alt=""
-                        className="h-14 w-14 rounded object-cover"
-                      />
+                      {product.images[0] ? (
+                        <img
+                          src={product.images[0]}
+                          alt=""
+                          className="h-14 w-14 rounded object-cover"
+                        />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="grid h-14 w-14 place-items-center rounded bg-slate-100 text-slate-400"
+                        >
+                          <ImagePlus className="h-5 w-5" />
+                        </span>
+                      )}
                       <div className="min-w-40 flex-1">
                         <p className="font-semibold">{product.name}</p>
                         <p className="text-xs text-muted-foreground">
                           {
                             categories.find((category) => category.slug === product.categorySlug)
                               ?.name
-                          }{" "}
+                          }
+                          {product.subcategoryId &&
+                            ` · ${subcategories.find((item) => item.id === product.subcategoryId)?.name ?? "Subcategory unavailable"}`}{" "}
                           · {formatINR(product.price)}
                         </p>
                       </div>
@@ -734,7 +965,10 @@ export default function AdminDashboard() {
                         variant="outline"
                         onClick={() => {
                           if (window.confirm(`Delete "${product.name}"?`))
-                            runAdminAction(() => deleteProduct(product.id), "Product deleted.");
+                            void runAdminAction(
+                              () => deleteProduct(product.id),
+                              "Product deleted.",
+                            );
                         }}
                       >
                         Delete
@@ -751,13 +985,14 @@ export default function AdminDashboard() {
                   <div>
                     <h2 className="font-display text-2xl font-bold">Categories</h2>
                     <p className="text-sm text-muted-foreground">
-                      Category name and image updates are reflected in the shop.
+                      Add multiple subcategories to a category, then add products to each one.
                     </p>
                   </div>
-                  <Button onClick={() => setCategoryEditor("new")}>Add category</Button>
+                  <Button onClick={() => openCategoryEditor("new")}>Add category</Button>
                 </div>
                 {categoryEditor && (
                   <form
+                    key={categoryEditor === "new" ? "new" : categoryEditor.id}
                     onSubmit={submitCategory}
                     className="mt-5 grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-2"
                   >
@@ -774,59 +1009,295 @@ export default function AdminDashboard() {
                       />
                     </label>
                     <label className="label-text">
-                      Image URL
+                      Image URL (optional)
                       <input
                         name="image"
-                        required
-                        defaultValue={categoryEditor === "new" ? "" : categoryEditor.image}
+                        defaultValue={
+                          categoryEditor === "new" || categoryEditor.image.startsWith("data:image/")
+                            ? ""
+                            : categoryEditor.image
+                        }
+                        placeholder="Paste an image URL or upload a file"
                         className="field mt-1"
                       />
                     </label>
+                    <div className="sm:col-span-2">
+                      <input
+                        ref={categoryImageInputRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        aria-label="Upload category image"
+                        className="sr-only"
+                        onChange={uploadCategoryImage}
+                      />
+                      <div className="flex flex-wrap items-center gap-3">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => categoryImageInputRef.current?.click()}
+                        >
+                          <ImagePlus className="mr-2 h-4 w-4" />
+                          Upload image from device
+                        </Button>
+                        <span className="text-xs text-muted-foreground">
+                          PNG, JPG, or WEBP · up to 10 MB
+                        </span>
+                      </div>
+                      {(uploadedCategoryImage ||
+                        (categoryEditor !== "new" && categoryEditor.image)) && (
+                        <div className="mt-3 flex items-center gap-3">
+                          <img
+                            src={
+                              uploadedCategoryImage?.dataUrl ??
+                              (categoryEditor !== "new" ? categoryEditor.image : "")
+                            }
+                            alt="Category image preview"
+                            className="h-16 w-16 rounded-lg border object-cover"
+                          />
+                          <span className="text-sm text-muted-foreground">
+                            {uploadedCategoryImage?.name ?? "Current category image"}
+                          </span>
+                          {uploadedCategoryImage && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setUploadedCategoryImage(null)}
+                            >
+                              Remove upload
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                      {categoryImageError && (
+                        <p role="alert" className="mt-2 text-sm text-destructive">
+                          {categoryImageError}
+                        </p>
+                      )}
+                    </div>
                     <label className="label-text sm:col-span-2">
-                      Description
+                      Description (optional)
                       <textarea
                         name="description"
-                        required
                         defaultValue={categoryEditor === "new" ? "" : categoryEditor.description}
                         className="field mt-1"
                       />
                     </label>
+                    <div className="space-y-3 sm:col-span-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h4 className="text-sm font-bold">Shop menu groups</h4>
+                          <p className="text-xs text-muted-foreground">
+                            Add a heading and its subcategories. Add products to each subcategory
+                            after saving.
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            setCategoryMenuGroups((groups) => [
+                              ...groups,
+                              createCategoryMenuGroupDraft(),
+                            ])
+                          }
+                        >
+                          Add menu heading
+                        </Button>
+                      </div>
+                      {categoryMenuGroups.map((group, index) => (
+                        <section
+                          key={group.id}
+                          className="grid gap-3 rounded-lg border border-slate-200 bg-white p-3 sm:grid-cols-2"
+                        >
+                          <div className="flex items-center justify-between gap-3 sm:col-span-2">
+                            <h5 className="text-sm font-semibold">Menu group {index + 1}</h5>
+                            {categoryMenuGroups.length > 1 && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() =>
+                                  setCategoryMenuGroups((groups) =>
+                                    groups.filter((item) => item.id !== group.id),
+                                  )
+                                }
+                              >
+                                Remove group
+                              </Button>
+                            )}
+                          </div>
+                          <label className="label-text">
+                            Heading
+                            <input
+                              value={group.menuGroup}
+                              onChange={(event) =>
+                                setCategoryMenuGroups((groups) =>
+                                  groups.map((item) =>
+                                    item.id === group.id
+                                      ? { ...item, menuGroup: event.target.value }
+                                      : item,
+                                  ),
+                                )
+                              }
+                              placeholder="e.g. Trending or Clothing"
+                              className="field mt-1"
+                            />
+                          </label>
+                          <label className="label-text">
+                            Subcategory names
+                            <textarea
+                              value={group.names}
+                              onChange={(event) =>
+                                setCategoryMenuGroups((groups) =>
+                                  groups.map((item) =>
+                                    item.id === group.id
+                                      ? { ...item, names: event.target.value }
+                                      : item,
+                                  ),
+                                )
+                              }
+                              placeholder="Tops, Shorts, Tracksuits"
+                              className="field mt-1"
+                            />
+                            <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                              Separate multiple subcategories with commas.
+                            </span>
+                          </label>
+                        </section>
+                      ))}
+                    </div>
                     <div className="flex gap-2 sm:col-span-2">
                       <Button>Save category</Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => setCategoryEditor(null)}
-                      >
+                      <Button type="button" variant="outline" onClick={closeCategoryEditor}>
                         Cancel
                       </Button>
                     </div>
                   </form>
                 )}
                 <div className="mt-5 divide-y divide-border">
-                  {categories.map((category) => (
-                    <div key={category.id} className="flex flex-wrap items-center gap-3 py-3">
-                      <img src={category.image} alt="" className="h-12 w-12 rounded object-cover" />
-                      <span className="flex-1 font-semibold">{category.name}</span>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setCategoryEditor(category)}
-                      >
-                        Edit
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          if (window.confirm(`Delete "${category.name}"?`))
-                            runAdminAction(() => deleteCategory(category.id), "Category deleted.");
-                        }}
-                      >
-                        Delete
-                      </Button>
-                    </div>
-                  ))}
+                  {categories.map((category) => {
+                    const categorySubcategories = subcategories.filter(
+                      (item) => item.categoryId === category.id,
+                    );
+                    const subcategoryGroups = groupSubcategoriesByHeading(categorySubcategories);
+                    return (
+                      <div key={category.id} className="py-3">
+                        <div className="flex flex-wrap items-center gap-3">
+                          {category.image ? (
+                            <img
+                              src={category.image}
+                              alt=""
+                              className="h-12 w-12 rounded object-cover"
+                            />
+                          ) : (
+                            <span
+                              aria-hidden="true"
+                              className="grid h-12 w-12 place-items-center rounded bg-slate-100 text-slate-400"
+                            >
+                              <ImagePlus className="h-5 w-5" />
+                            </span>
+                          )}
+                          <div className="min-w-40 flex-1">
+                            <p className="font-semibold">{category.name}</p>
+                            <p className="text-xs text-muted-foreground">
+                              Subcategories:{" "}
+                              {subcategories
+                                .filter((item) => item.categoryId === category.id)
+                                .map((item) => item.name)
+                                .join(", ") || "None"}
+                            </p>
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openCategoryEditor(category)}
+                          >
+                            Edit category & menu
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              if (window.confirm(`Delete "${category.name}"?`))
+                                void runAdminAction(
+                                  () => deleteCategory(category.id),
+                                  "Category deleted.",
+                                );
+                            }}
+                          >
+                            Delete
+                          </Button>
+                        </div>
+                        <div className="ml-4 space-y-4 border-l-2 border-slate-100 pl-4 sm:ml-16">
+                          {subcategoryGroups.length ? (
+                            subcategoryGroups.map((group) => (
+                              <section
+                                key={`${category.id}-${group.heading.toLowerCase() || "other"}`}
+                                className="rounded-lg bg-slate-50 p-3"
+                              >
+                                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                                  <h3 className="font-display font-bold">
+                                    {group.heading || "Other subcategories"}
+                                  </h3>
+                                </div>
+                                <div>
+                                  {group.subcategories.map((subcategory) => {
+                                    const subcategoryProducts = products.filter(
+                                      (product) => product.subcategoryId === subcategory.id,
+                                    );
+                                    return (
+                                      <div
+                                        key={subcategory.id}
+                                        className="border-b border-slate-200 py-3 last:border-b-0"
+                                      >
+                                        <div className="flex flex-wrap items-center justify-between gap-3">
+                                          <div className="min-w-40 flex-1">
+                                            <p className="font-medium">{subcategory.name}</p>
+                                            {subcategoryProducts.length ? (
+                                              <p className="mt-1 text-xs text-muted-foreground">
+                                                Products:{" "}
+                                                {subcategoryProducts
+                                                  .map((product) => product.name)
+                                                  .join(", ")}
+                                              </p>
+                                            ) : (
+                                              <p className="mt-1 text-xs text-muted-foreground">
+                                                No products yet
+                                              </p>
+                                            )}
+                                          </div>
+                                          <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => {
+                                              setTab("products");
+                                              setNotice("");
+                                              openProductEditor("new", {
+                                                categorySlug: category.slug,
+                                                subcategoryId: subcategory.id,
+                                              });
+                                            }}
+                                          >
+                                            Add product
+                                          </Button>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </section>
+                            ))
+                          ) : (
+                            <p className="py-3 text-xs text-muted-foreground">
+                              No menu headings yet. Use Add menu heading to organize subcategories.
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </section>
             )}

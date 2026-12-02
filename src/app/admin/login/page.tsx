@@ -5,8 +5,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { isAdminLoggedIn, loginAdmin } from "@/lib/store";
-import { JERZOVA_ADMIN_CREDENTIALS } from "@/lib/types";
+import {
+  clearAdminSessionFlag,
+  isAdminLoggedIn,
+  loginAdmin,
+  verifyAdminSession,
+} from "@/lib/store";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -16,15 +20,36 @@ export default function AdminLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
-    if (isAdminLoggedIn()) router.replace("/admin");
+    let cancelled = false;
+    if (isAdminLoggedIn()) {
+      void verifyAdminSession()
+        .then((authenticated) => {
+          if (cancelled) return;
+          if (authenticated) router.replace("/admin");
+          else clearAdminSessionFlag();
+        })
+        .catch((cause: unknown) => {
+          if (!cancelled) {
+            setError(
+              cause instanceof Error ? cause.message : "Could not verify the admin session.",
+            );
+          }
+        });
+    }
+
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (loginAdmin(username, password)) {
-      router.replace("/admin");
-    } else {
-      setError("The username or password is incorrect.");
+    setError("");
+    try {
+      if (await loginAdmin(username, password)) router.replace("/admin");
+      else setError("The username or password is incorrect.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not sign in to the admin panel.");
     }
   }
 
@@ -69,20 +94,9 @@ export default function AdminLoginPage() {
             </p>
           </div>
           <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm">
-            <p className="font-semibold">Demo access</p>
+            <p className="font-semibold">Administrator access</p>
             <p className="mt-2 text-muted-foreground">
-              Username{" "}
-              <code className="rounded bg-background px-1.5 py-0.5 text-foreground">
-                {JERZOVA_ADMIN_CREDENTIALS.username}
-              </code>
-              <span className="mx-2 text-border">·</span>
-              Password{" "}
-              <code className="rounded bg-background px-1.5 py-0.5 text-foreground">
-                {JERZOVA_ADMIN_CREDENTIALS.password}
-              </code>
-            </p>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Demo sign-in only; it is not suitable for a production store.
+              Sign in with the administrator credentials configured for this store.
             </p>
           </div>
           <label className="label-text block">

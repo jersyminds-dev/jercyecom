@@ -1,21 +1,39 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { isAdminLoggedIn, loginAdmin, logoutAdmin } from "@/lib/store";
-import { JERZOVA_ADMIN_CREDENTIALS } from "@/lib/types";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { clearAdminSessionFlag, isAdminLoggedIn, loginAdmin } from "@/lib/store";
 
-describe("demo admin sign-in", () => {
+describe("admin sign-in", () => {
   beforeEach(() => {
-    logoutAdmin();
+    clearAdminSessionFlag();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const credentials = JSON.parse(String(init?.body)) as {
+          username: string;
+          password: string;
+        };
+        const valid =
+          credentials.username.trim().toLowerCase() === "owner" &&
+          credentials.password === "test-password";
+        return Response.json(
+          valid ? { authenticated: true } : { error: "The username or password is incorrect." },
+          { status: valid ? 200 : 401 },
+        );
+      }),
+    );
   });
 
-  it("accepts the displayed demo username and password", () => {
-    expect(JERZOVA_ADMIN_CREDENTIALS).toEqual({ username: "admin", password: "admin@123" });
-    expect(loginAdmin("admin", "admin@123")).toBe(true);
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("accepts the configured development username and password", async () => {
+    await expect(loginAdmin("owner", "test-password")).resolves.toBe(true);
     expect(isAdminLoggedIn()).toBe(true);
   });
 
-  it("allows surrounding whitespace in the username but rejects an incorrect password", () => {
-    expect(loginAdmin("  ADMIN  ", "wrong-password")).toBe(false);
+  it("allows surrounding whitespace in the username but rejects an incorrect password", async () => {
+    await expect(loginAdmin("  OWNER  ", "wrong-password")).resolves.toBe(false);
     expect(isAdminLoggedIn()).toBe(false);
-    expect(loginAdmin("  ADMIN  ", "admin@123")).toBe(true);
+    await expect(loginAdmin("  OWNER  ", "test-password")).resolves.toBe(true);
   });
 });

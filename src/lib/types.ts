@@ -8,11 +8,25 @@ export interface Category {
   image: string;
 }
 
+export interface Subcategory {
+  id: string;
+  name: string;
+  categoryId: string;
+  menuGroup?: string;
+}
+
+export interface CatalogSnapshot {
+  products: Product[];
+  categories: Category[];
+  subcategories: Subcategory[];
+}
+
 export interface Product {
   id: string;
   slug: string;
   name: string;
   categorySlug: string;
+  subcategoryId?: string;
   price: number;
   comparePrice?: number;
   images: string[];
@@ -151,8 +165,3 @@ export interface WebsiteSettings {
 }
 
 export const SIZE_OPTIONS = ["S", "M", "L", "XL", "XXL"] as const;
-
-export const JERZOVA_ADMIN_CREDENTIALS = {
-  username: "admin",
-  password: "admin@123",
-};

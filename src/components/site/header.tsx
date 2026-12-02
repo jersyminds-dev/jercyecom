@@ -97,46 +97,9 @@ export function Header() {
   const closeTimerRef = useRef<number | null>(null);
   const count = getCartCount(cart);
 
-  function cancelClose() {
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-  }
-
-  function scheduleClose() {
-    cancelClose();
-    closeTimerRef.current = window.setTimeout(() => {
-      setOpenSection(null);
-    }, 110);
-  }
-
-  function handleHoverSection(id: NavMenuSection["id"] | null) {
-    cancelClose();
-    setOpenSection(id);
-  }
-
   useEffect(() => {
     setMenuOpen(false);
-    setOpenSection(null);
   }, [pathname]);
-
-  useEffect(() => {
-    if (!openSection) return;
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpenSection(null);
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [openSection]);
-
-  useEffect(() => {
-    return () => cancelClose();
-  }, []);
-
-  const activeMegaMenu = NAV_SECTIONS.find(
-    (section) => section.id === openSection && section.columns,
-  );
 
   return (
     <header
