@@ -76,9 +76,6 @@ export function HomePage() {
                 Shop now <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline-light">
-              <Link href="/custom-teamwear">Custom teamwear</Link>
-            </Button>
           </div>
         </div>
       </section>
