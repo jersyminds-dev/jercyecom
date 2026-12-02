@@ -1,0 +1,111 @@
+"use client";
+
+import Link from "next/link";
+import { Mail, MapPin, Phone } from "lucide-react";
+import { useStore } from "@/lib/store";
+
+export function Footer() {
+  const { categories, settings } = useStore();
+
+  return (
+    <footer className="bg-charcoal text-white">
+      <div className="container-page grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <p className="font-display text-3xl font-extrabold tracking-wider">
+            JERZ<span className="text-primary">CRAFT</span>
+          </p>
+          <p className="mt-1 text-xs font-semibold uppercase tracking-[0.2em] text-white/60">
+            Design Your Team. Define Your Identity.
+          </p>
+          <p className="mt-4 text-sm leading-relaxed text-white/70">
+            Custom teamwear and premium sportswear, made for every team — from local clubs to
+            national squads.
+          </p>
+        </div>
+
+        <div>
+          <h3 className="text-sm font-bold tracking-widest text-primary">Shop</h3>
+          <ul className="mt-4 space-y-2 text-sm text-white/75">
+            {categories.slice(0, 6).map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/shop?category=${encodeURIComponent(c.slug)}`}
+                  className="transition-colors hover:text-white"
+                >
+                  {c.name}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link
+                href="/shop"
+                className="font-semibold text-white transition-colors hover:text-primary"
+              >
+                All Categories
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 className="text-sm font-bold tracking-widest text-primary">Company</h3>
+          <ul className="mt-4 space-y-2 text-sm text-white/75">
+            <li>
+              <Link href="/" className="transition-colors hover:text-white">
+                Home
+              </Link>
+            </li>
+            <li>
+              <Link href="/custom-teamwear" className="transition-colors hover:text-white">
+                Custom Teamwear
+              </Link>
+            </li>
+            <li>
+              <Link href="/contact" className="transition-colors hover:text-white">
+                Contact Us
+              </Link>
+            </li>
+            <li>
+              <Link href="/cart" className="transition-colors hover:text-white">
+                Cart
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/admin/login"
+                className="font-semibold text-white transition-colors hover:text-primary"
+              >
+                Admin Login
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 className="text-sm font-bold tracking-widest text-primary">Get in Touch</h3>
+          <ul className="mt-4 space-y-3 text-sm text-white/75">
+            <li className="flex gap-3">
+              <Phone className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <span>{settings.contactPhone}</span>
+            </li>
+            <li className="flex gap-3">
+              <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <span>{settings.contactEmail}</span>
+            </li>
+            <li className="flex gap-3">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <span>{settings.contactAddress}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div className="border-t border-white/10">
+        <div className="container-page flex flex-col items-center justify-between gap-2 py-5 text-xs text-white/50 sm:flex-row">
+          <span>© {new Date().getFullYear()} JERZCRAFT. All rights reserved.</span>
+          <span>Demo store — orders are simulated and no real payment is processed.</span>
+        </div>
+      </div>
+    </footer>
+  );
+}

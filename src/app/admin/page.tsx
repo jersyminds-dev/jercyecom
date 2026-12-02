@@ -1,0 +1,1104 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  ArrowUpRight,
+  Boxes,
+  ChartNoAxesCombined,
+  ClipboardList,
+  ImagePlus,
+  LayoutDashboard,
+  Package,
+  Settings2,
+  Shirt,
+  Tags,
+  Trash2,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  deleteCategory,
+  deleteCustomOrder,
+  deleteOrder,
+  deleteProduct,
+  deriveCustomers,
+  formatDateTime,
+  formatINR,
+  isAdminLoggedIn,
+  logoutAdmin,
+  saveCategory,
+  saveProduct,
+  updateCustomOrderStatus,
+  updateOrderStatus,
+  updateSettings,
+  useStore,
+} from "@/lib/store";
+import type { Badge, Category, OrderStatus, Product } from "@/lib/types";
+import { ORDER_STATUSES } from "@/lib/types";
+
+type AdminTab =
+  "overview" | "products" | "categories" | "orders" | "custom" | "customers" | "settings";
+const TABS: { id: AdminTab; label: string; icon: LucideIcon }[] = [
+  { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "products", label: "Products", icon: Package },
+  { id: "categories", label: "Categories", icon: Tags },
+  { id: "orders", label: "Orders", icon: ClipboardList },
+  { id: "custom", label: "Teamwear requests", icon: Shirt },
+  { id: "customers", label: "Customers", icon: Users },
+  { id: "settings", label: "Store settings", icon: Settings2 },
+];
+const BADGES: Badge[] = ["featured", "bestseller", "new"];
+const MAX_PRODUCT_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024;
+const MAX_PRODUCT_IMAGE_STORAGE_BYTES = 300 * 1024;
+const MAX_PRODUCT_IMAGE_UPLOADS = 4;
+
+export default function AdminDashboard() {
+  const { orders, customOrders, products, categories, settings } = useStore();
+  const router = useRouter();
+  const [authenticated, setAuthenticated] = useState<boolean>();
+  const [tab, setTab] = useState<AdminTab>("overview");
+  const [productEditor, setProductEditor] = useState<Product | "new" | null>(null);
+  const [uploadedProductImages, setUploadedProductImages] = useState<
+    { name: string; dataUrl: string }[]
+  >([]);
+  const [productImageError, setProductImageError] = useState("");
+  const productImageInputRef = useRef<HTMLInputElement>(null);
+  const [categoryEditor, setCategoryEditor] = useState<Category | "new" | null>(null);
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    const loggedIn = isAdminLoggedIn();
+    setAuthenticated(loggedIn);
+    if (!loggedIn) router.replace("/admin/login");
+  }, [router]);
+
+  if (authenticated !== true) return <main className="p-8 text-center">Opening admin panel…</main>;
+  const customers = deriveCustomers(orders, customOrders);
+  const sales = orders
+    .filter((order) => order.status !== "Cancelled")
+    .reduce((sum, order) => sum + order.total, 0);
+  const activeTab = TABS.find((item) => item.id === tab) ?? TABS[0]!;
+
+  function runAdminAction(action: () => void, success: string) {
+    try {
+      action();
+      setNotice(success);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The action could not be completed.");
+    }
+  }
+
+  function openProductEditor(product: Product | "new") {
+    setProductEditor(product);
+    setProductImageError("");
+    setUploadedProductImages(
+      product === "new"
+        ? []
+        : product.images
+            .filter((image) => image.startsWith("data:image/"))
+            .map((dataUrl) => ({ name: "Uploaded product image", dataUrl })),
+    );
+    if (productImageInputRef.current) productImageInputRef.current.value = "";
+  }
+
+  async function uploadProductImages(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const files = Array.from(input.files ?? []);
+    if (!files.length) return;
+    setProductImageError("");
+    const additions: { name: string; dataUrl: string }[] = [];
+    try {
+      for (const file of files) {
+        if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+          throw new Error("Choose PNG, JPG, or WEBP product images.");
+        }
+        if (file.size > MAX_PRODUCT_IMAGE_UPLOAD_BYTES) {
+          throw new Error("Each product image must be 10 MB or smaller.");
+        }
+        if (uploadedProductImages.length + additions.length >= MAX_PRODUCT_IMAGE_UPLOADS) {
+          throw new Error(`You can upload up to ${MAX_PRODUCT_IMAGE_UPLOADS} product images.`);
+        }
+
+        const bitmap = await createImageBitmap(file);
+        try {
+          const canvas = document.createElement("canvas");
+          const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
+          let width = Math.max(1, Math.round(bitmap.width * scale));
+          let height = Math.max(1, Math.round(bitmap.height * scale));
+          let dataUrl: string | undefined;
+
+          while (Math.max(width, height) >= 1 && !dataUrl) {
+            canvas.width = width;
+            canvas.height = height;
+            const context = canvas.getContext("2d");
+            if (!context) throw new Error("Image processing is unavailable.");
+            context.drawImage(bitmap, 0, 0, width, height);
+
+            for (const quality of [0.85, 0.7, 0.55, 0.4]) {
+              const blob = await new Promise<Blob | null>((resolve) =>
+                canvas.toBlob(resolve, "image/webp", quality),
+              );
+              if (blob && blob.size <= MAX_PRODUCT_IMAGE_STORAGE_BYTES) {
+                const reader = new FileReader();
+                dataUrl = await new Promise<string>((resolve, reject) => {
+                  reader.onload = () =>
+                    typeof reader.result === "string"
+                      ? resolve(reader.result)
+                      : reject(new Error("Could not read the optimized image."));
+                  reader.onerror = () => reject(new Error("Could not read the optimized image."));
+                  reader.readAsDataURL(blob);
+                });
+                break;
+              }
+            }
+            width = Math.max(1, Math.floor(width * 0.75));
+            height = Math.max(1, Math.floor(height * 0.75));
+          }
+          if (!dataUrl) throw new Error(`Could not optimize "${file.name}" for browser storage.`);
+          additions.push({ name: file.name, dataUrl });
+        } finally {
+          bitmap.close();
+        }
+      }
+      setUploadedProductImages((current) => [...current, ...additions]);
+    } catch (error) {
+      setProductImageError(
+        error instanceof Error ? error.message : "The product image could not be uploaded.",
+      );
+    } finally {
+      input.value = "";
+    }
+  }
+
+  function submitProduct(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const id = productEditor === "new" ? `prd-admin-${Date.now()}` : productEditor?.id;
+    if (!id) return;
+    const imageList = String(form.get("images"))
+      .split(",")
+      .map((image) => image.trim())
+      .filter(Boolean);
+    imageList.push(...uploadedProductImages.map(({ dataUrl }) => dataUrl));
+    const price = Number(form.get("price"));
+    const comparePrice = Number(form.get("comparePrice"));
+    const badges = form
+      .getAll("badges")
+      .filter((badge): badge is Badge => BADGES.includes(badge as Badge));
+    if (!imageList.length || !Number.isFinite(price) || price < 0) {
+      setNotice("Add at least one product image and a valid non-negative price.");
+      return;
+    }
+    const product: Product = {
+      id,
+      slug: "",
+      name: String(form.get("name")).trim(),
+      categorySlug: String(form.get("category")),
+      price,
+      ...(comparePrice > 0 ? { comparePrice } : {}),
+      images: imageList,
+      description: String(form.get("description")).trim(),
+      fabric: String(form.get("fabric")).trim(),
+      sizes: String(form.get("sizes"))
+        .split(",")
+        .map((size) => size.trim())
+        .filter(Boolean),
+      colors: String(form.get("colors"))
+        .split(",")
+        .map((color) => color.trim())
+        .filter(Boolean),
+      badges,
+    };
+    runAdminAction(() => saveProduct(product), "Product saved.");
+    setProductEditor(null);
+    setUploadedProductImages([]);
+    setProductImageError("");
+  }
+
+  function submitCategory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const category: Category = {
+      id: categoryEditor === "new" ? `cat-admin-${Date.now()}` : (categoryEditor?.id ?? ""),
+      slug: "",
+      name: String(form.get("name")).trim(),
+      description: String(form.get("description")).trim(),
+      image: String(form.get("image")).trim(),
+    };
+    runAdminAction(() => saveCategory(category), "Category saved.");
+    setCategoryEditor(null);
+  }
+
+  function submitSettings(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    updateSettings({
+      announcement: String(form.get("announcement")),
+      heroTitle: String(form.get("heroTitle")),
+      heroSubtitle: String(form.get("heroSubtitle")),
+      contactEmail: String(form.get("contactEmail")),
+      contactPhone: String(form.get("contactPhone")),
+      contactAddress: String(form.get("contactAddress")),
+      freeShippingAbove: Math.max(0, Number(form.get("freeShippingAbove")) || 0),
+    });
+    setNotice("Store settings saved.");
+  }
+
+  return (
+    <main className="admin-interface min-h-screen bg-[#f4f6fa]">
+      <header className="border-b border-white/10 bg-[#111827] text-white shadow-lg shadow-slate-950/10">
+        <div className="container-page flex min-h-[76px] flex-wrap items-center justify-between gap-4 py-3">
+          <div>
+            <Link href="/" className="flex items-center gap-3">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary font-display text-xl font-extrabold text-white shadow-lg shadow-primary/20">
+                J
+              </span>
+              <span>
+                <span className="block font-display text-lg font-extrabold tracking-wider">
+                  JERZCRAFT
+                </span>
+                <span className="block text-[11px] text-white/55">Store administration</span>
+              </span>
+            </Link>
+          </div>
+          <div className="flex gap-3">
+            <Button asChild variant="outline-light" className="normal-case">
+              <Link href="/">
+                View storefront <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </Button>
+            <Button
+              variant="outline-light"
+              className="normal-case"
+              onClick={() => {
+                logoutAdmin();
+                router.replace("/admin/login");
+              }}
+            >
+              Sign out
+            </Button>
+          </div>
+        </div>
+      </header>
+      <div className="container-page py-8 lg:py-10">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
+              Store control center
+            </p>
+            <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+              Admin dashboard
+            </h1>
+            <p className="mt-1 text-sm text-slate-500">
+              Manage your catalog, sales, and customer experience.
+            </p>
+          </div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 py-2 text-xs font-semibold text-emerald-700 shadow-sm">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" /> Store is active
+          </div>
+        </div>
+        <div className="grid min-w-0 items-stretch gap-6 lg:grid-cols-[244px_minmax(0,1fr)]">
+          <label className="label-text block lg:hidden">
+            Admin section
+            <select
+              value={tab}
+              onChange={(event) => {
+                setTab(event.target.value as AdminTab);
+                setNotice("");
+              }}
+              className="field mt-2"
+            >
+              {TABS.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <nav
+            aria-label="Admin sections"
+            className="hidden gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-sm lg:flex lg:flex-col lg:overflow-visible"
+          >
+            <p className="hidden px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400 lg:block">
+              Workspace
+            </p>
+            {TABS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={tab === item.id ? "page" : undefined}
+                onClick={() => {
+                  setTab(item.id);
+                  setNotice("");
+                }}
+                className={`group flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition-all ${
+                  tab === item.id
+                    ? "bg-[#111827] text-white shadow-md shadow-slate-900/10"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"
+                }`}
+              >
+                <span
+                  className={`grid h-8 w-8 place-items-center rounded-lg ${tab === item.id ? "bg-white/10 text-primary" : "bg-slate-100 text-slate-500 group-hover:text-primary"}`}
+                >
+                  <item.icon className="h-4 w-4" />
+                </span>
+                <span className="whitespace-nowrap">{item.label}</span>
+              </button>
+            ))}
+            <div className="mt-auto hidden border-t border-slate-100 px-3 pt-4 lg:block">
+              <p className="text-xs font-semibold text-slate-700">JERZCRAFT Admin</p>
+              <p className="mt-1 text-[11px] text-slate-400">Local demo workspace</p>
+            </div>
+          </nav>
+          <div className="min-w-0">
+            <div className="mb-4 flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
+                  Current section
+                </p>
+                <h2 className="mt-1 font-display text-2xl font-bold">{activeTab.label}</h2>
+              </div>
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-primary">
+                <activeTab.icon className="h-5 w-5" />
+              </span>
+            </div>
+            {notice && (
+              <p
+                role="status"
+                className="mb-4 rounded-xl border border-primary/20 bg-white px-4 py-3 text-sm shadow-sm"
+              >
+                {notice}
+              </p>
+            )}
+
+            {tab === "overview" && (
+              <>
+                <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  {[
+                    { label: "Products", value: products.length, icon: Package, tone: "blue" },
+                    { label: "Categories", value: categories.length, icon: Tags, tone: "violet" },
+                    { label: "Orders", value: orders.length, icon: ClipboardList, tone: "amber" },
+                    {
+                      label: "Teamwear requests",
+                      value: customOrders.length,
+                      icon: Shirt,
+                      tone: "rose",
+                    },
+                    { label: "Customers", value: customers.length, icon: Users, tone: "emerald" },
+                    {
+                      label: "Demo sales",
+                      value: formatINR(sales),
+                      icon: ChartNoAxesCombined,
+                      tone: "cyan",
+                    },
+                  ].map(({ label, value, icon: Icon, tone }) => (
+                    <div
+                      key={label}
+                      className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+                    >
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <p className="text-sm font-medium text-slate-500">{label}</p>
+                          <p className="mt-3 font-display text-3xl font-extrabold tracking-tight text-slate-900">
+                            {value}
+                          </p>
+                        </div>
+                        <span
+                          className={`grid h-11 w-11 place-items-center rounded-xl ${
+                            tone === "blue"
+                              ? "bg-blue-50 text-blue-600"
+                              : tone === "violet"
+                                ? "bg-violet-50 text-violet-600"
+                                : tone === "amber"
+                                  ? "bg-amber-50 text-amber-600"
+                                  : tone === "rose"
+                                    ? "bg-rose-50 text-rose-600"
+                                    : tone === "emerald"
+                                      ? "bg-emerald-50 text-emerald-600"
+                                      : "bg-cyan-50 text-cyan-600"
+                          }`}
+                        >
+                          <Icon className="h-5 w-5" />
+                        </span>
+                      </div>
+                      <div className="mt-4 h-1 overflow-hidden rounded-full bg-slate-100">
+                        <span
+                          className={`block h-full w-1/3 rounded-full ${
+                            tone === "blue"
+                              ? "bg-blue-500"
+                              : tone === "violet"
+                                ? "bg-violet-500"
+                                : tone === "amber"
+                                  ? "bg-amber-500"
+                                  : tone === "rose"
+                                    ? "bg-rose-500"
+                                    : tone === "emerald"
+                                      ? "bg-emerald-500"
+                                      : "bg-cyan-500"
+                          }`}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <h2 className="font-display text-2xl font-bold">Latest orders</h2>
+                      <p className="mt-1 text-sm text-slate-500">
+                        A quick look at recent customer activity.
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => setTab("orders")}
+                      className="rounded-lg px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-blue-50"
+                    >
+                      View all
+                    </button>
+                  </div>
+                  <div className="mt-4 space-y-3">
+                    {orders.slice(0, 5).map((order, index) => (
+                      <div
+                        key={order.id}
+                        className={`flex flex-wrap items-center justify-between gap-3 rounded-xl px-3 py-3 text-sm sm:px-4 ${
+                          index % 2 === 0 ? "bg-slate-50" : "bg-white"
+                        }`}
+                      >
+                        <span className="flex items-center gap-3">
+                          <span className="grid h-9 w-9 place-items-center rounded-lg bg-white text-slate-500 shadow-sm">
+                            <Boxes className="h-4 w-4" />
+                          </span>
+                          <span>
+                            <strong className="block text-slate-800">{order.id}</strong>
+                            <span className="text-xs text-slate-500">{order.customer.name}</span>
+                          </span>
+                        </span>
+                        <span className="flex items-center gap-3">
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                            {order.status}
+                          </span>
+                          <strong>{formatINR(order.total)}</strong>
+                        </span>
+                      </div>
+                    ))}
+                    {orders.length === 0 && (
+                      <p className="rounded-xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
+                        No orders yet. New customer orders will appear here.
+                      </p>
+                    )}
+                  </div>
+                </section>
+              </>
+            )}
+
+            {tab === "products" && (
+              <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-2xl font-bold">Product catalog</h2>
+                    <p className="text-sm text-muted-foreground">
+                      Add, edit or remove products displayed in the shop.
+                    </p>
+                  </div>
+                  <Button onClick={() => openProductEditor("new")}>Add product</Button>
+                </div>
+                {productEditor && (
+                  <form
+                    onSubmit={submitProduct}
+                    className="mt-5 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2"
+                  >
+                    <h3 className="font-display text-xl font-bold sm:col-span-2">
+                      {productEditor === "new" ? "New product" : `Edit ${productEditor.name}`}
+                    </h3>
+                    <label className="label-text">
+                      Name
+                      <input
+                        name="name"
+                        required
+                        defaultValue={productEditor === "new" ? "" : productEditor.name}
+                        className="field mt-1"
+                      />
+                    </label>
+                    <label className="label-text">
+                      Category
+                      <select
+                        name="category"
+                        className="field mt-1"
+                        defaultValue={
+                          productEditor === "new" ? categories[0]?.slug : productEditor.categorySlug
+                        }
+                      >
+                        {categories.map((category) => (
+                          <option key={category.id} value={category.slug}>
+                            {category.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="label-text">
+                      Price (₹)
+                      <input
+                        name="price"
+                        type="number"
+                        min="0"
+                        step="1"
+                        required
+                        defaultValue={productEditor === "new" ? "" : productEditor.price}
+                        className="field mt-1"
+                      />
+                    </label>
+                    <label className="label-text">
+                      Compare price (₹)
+                      <input
+                        name="comparePrice"
+                        type="number"
+                        min="0"
+                        defaultValue={productEditor === "new" ? "" : productEditor.comparePrice}
+                        className="field mt-1"
+                      />
+                    </label>
+                    <label className="label-text sm:col-span-2">
+                      Image URLs (comma separated, optional)
+                      <input
+                        name="images"
+                        defaultValue={
+                          productEditor === "new"
+                            ? ""
+                            : productEditor.images
+                                .filter((image) => !image.startsWith("data:image/"))
+                                .join(", ")
+                        }
+                        className="field mt-1"
+                        placeholder="/images/product.jpg, https://…"
+                      />
+                    </label>
+                    <div className="label-text sm:col-span-2">
+                      <label htmlFor="product-image-upload">
+                        Upload from device{" "}
+                        <span className="normal-case font-normal text-muted-foreground">
+                          (PNG, JPG, WEBP · up to 10 MB each, optimized automatically · max 4;
+                          upload front, back, left, right in order)
+                        </span>
+                      </label>
+                      <div className="mt-1 flex items-center gap-3 rounded-lg border border-dashed border-border bg-white p-3">
+                        <ImagePlus className="h-5 w-5 shrink-0 text-primary" />
+                        <input
+                          ref={productImageInputRef}
+                          id="product-image-upload"
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          multiple
+                          onChange={uploadProductImages}
+                          className="min-w-0 flex-1 text-xs"
+                        />
+                      </div>
+                      {productImageError && (
+                        <p role="alert" className="mt-2 text-sm text-destructive">
+                          {productImageError}
+                        </p>
+                      )}
+                      {uploadedProductImages.length > 0 && (
+                        <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                          {uploadedProductImages.map(({ name, dataUrl }, index) => (
+                            <li
+                              key={`${name}-${index}`}
+                              className="relative overflow-hidden rounded-lg border border-border bg-white p-2"
+                            >
+                              <img
+                                src={dataUrl}
+                                alt={name}
+                                className="h-24 w-full rounded object-contain"
+                              />
+                              <p className="mt-1 truncate text-xs text-muted-foreground">{name}</p>
+                              <button
+                                type="button"
+                                aria-label={`Remove ${name}`}
+                                onClick={() =>
+                                  setUploadedProductImages((current) =>
+                                    current.filter((_, itemIndex) => itemIndex !== index),
+                                  )
+                                }
+                                className="absolute right-3 top-3 rounded-md bg-white/90 p-1.5 text-destructive shadow hover:bg-destructive/10"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                    <label className="label-text">
+                      Fabric
+                      <input
+                        name="fabric"
+                        defaultValue={productEditor === "new" ? "" : productEditor.fabric}
+                        className="field mt-1"
+                      />
+                    </label>
+                    <label className="label-text">
+                      Sizes (comma separated)
+                      <input
+                        name="sizes"
+                        required
+                        defaultValue={
+                          productEditor === "new"
+                            ? "S, M, L, XL, XXL"
+                            : productEditor.sizes.join(", ")
+                        }
+                        className="field mt-1"
+                      />
+                    </label>
+                    <label className="label-text">
+                      Colours (comma separated)
+                      <input
+                        name="colors"
+                        required
+                        defaultValue={
+                          productEditor === "new" ? "Black, White" : productEditor.colors.join(", ")
+                        }
+                        className="field mt-1"
+                      />
+                    </label>
+                    <label className="label-text sm:col-span-2">
+                      Description
+                      <textarea
+                        name="description"
+                        rows={2}
+                        required
+                        defaultValue={productEditor === "new" ? "" : productEditor.description}
+                        className="field mt-1"
+                      />
+                    </label>
+                    <fieldset className="flex flex-wrap gap-4 text-sm sm:col-span-2">
+                      <legend className="label-text">Badges</legend>
+                      {BADGES.map((badge) => (
+                        <label key={badge} className="flex items-center gap-2 capitalize">
+                          <input
+                            type="checkbox"
+                            name="badges"
+                            value={badge}
+                            defaultChecked={
+                              productEditor !== "new" && productEditor.badges.includes(badge)
+                            }
+                          />
+                          {badge}
+                        </label>
+                      ))}
+                    </fieldset>
+                    <div className="flex gap-2 sm:col-span-2">
+                      <Button type="submit">Save product</Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          setProductEditor(null);
+                          setUploadedProductImages([]);
+                          setProductImageError("");
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </form>
+                )}
+                <div className="mt-5 divide-y divide-border">
+                  {products.map((product) => (
+                    <div key={product.id} className="flex flex-wrap items-center gap-3 py-3">
+                      <img
+                        src={product.images[0]}
+                        alt=""
+                        className="h-14 w-14 rounded object-cover"
+                      />
+                      <div className="min-w-40 flex-1">
+                        <p className="font-semibold">{product.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {
+                            categories.find((category) => category.slug === product.categorySlug)
+                              ?.name
+                          }{" "}
+                          · {formatINR(product.price)}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openProductEditor(product)}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          if (window.confirm(`Delete "${product.name}"?`))
+                            runAdminAction(() => deleteProduct(product.id), "Product deleted.");
+                        }}
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {tab === "categories" && (
+              <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-2xl font-bold">Categories</h2>
+                    <p className="text-sm text-muted-foreground">
+                      Category name and image updates are reflected in the shop.
+                    </p>
+                  </div>
+                  <Button onClick={() => setCategoryEditor("new")}>Add category</Button>
+                </div>
+                {categoryEditor && (
+                  <form
+                    onSubmit={submitCategory}
+                    className="mt-5 grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-2"
+                  >
+                    <h3 className="font-display text-xl font-bold sm:col-span-2">
+                      {categoryEditor === "new" ? "New category" : "Edit category"}
+                    </h3>
+                    <label className="label-text">
+                      Name
+                      <input
+                        name="name"
+                        required
+                        defaultValue={categoryEditor === "new" ? "" : categoryEditor.name}
+                        className="field mt-1"
+                      />
+                    </label>
+                    <label className="label-text">
+                      Image URL
+                      <input
+                        name="image"
+                        required
+                        defaultValue={categoryEditor === "new" ? "" : categoryEditor.image}
+                        className="field mt-1"
+                      />
+                    </label>
+                    <label className="label-text sm:col-span-2">
+                      Description
+                      <textarea
+                        name="description"
+                        required
+                        defaultValue={categoryEditor === "new" ? "" : categoryEditor.description}
+                        className="field mt-1"
+                      />
+                    </label>
+                    <div className="flex gap-2 sm:col-span-2">
+                      <Button>Save category</Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setCategoryEditor(null)}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </form>
+                )}
+                <div className="mt-5 divide-y divide-border">
+                  {categories.map((category) => (
+                    <div key={category.id} className="flex flex-wrap items-center gap-3 py-3">
+                      <img src={category.image} alt="" className="h-12 w-12 rounded object-cover" />
+                      <span className="flex-1 font-semibold">{category.name}</span>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setCategoryEditor(category)}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          if (window.confirm(`Delete "${category.name}"?`))
+                            runAdminAction(() => deleteCategory(category.id), "Category deleted.");
+                        }}
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {tab === "orders" && (
+              <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <h2 className="font-display text-2xl font-bold">Customer orders</h2>
+                {orders.length ? (
+                  <div className="mt-4 space-y-4">
+                    {orders.map((order) => (
+                      <article key={order.id} className="rounded-lg border border-border p-4">
+                        <div className="flex flex-wrap justify-between gap-3">
+                          <div>
+                            <p className="font-bold">
+                              {order.id} · {order.customer.name}
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                              {order.customer.email} · {order.customer.phone}
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {order.customer.address}, {order.customer.city},{" "}
+                              {order.customer.state} {order.customer.pincode} ·{" "}
+                              {formatDateTime(order.createdAt)}
+                            </p>
+                          </div>
+                          <strong>{formatINR(order.total)}</strong>
+                        </div>
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                          <select
+                            aria-label={`Status for order ${order.id}`}
+                            value={order.status}
+                            onChange={(event) =>
+                              updateOrderStatus(order.id, event.target.value as OrderStatus)
+                            }
+                            className="field w-auto"
+                          >
+                            {ORDER_STATUSES.map((status) => (
+                              <option key={status}>{status}</option>
+                            ))}
+                          </select>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              if (window.confirm(`Delete order ${order.id}?`))
+                                runAdminAction(() => deleteOrder(order.id), "Order deleted.");
+                            }}
+                          >
+                            Delete order
+                          </Button>
+                        </div>
+                        <ul className="mt-3 space-y-1 text-sm">
+                          {order.items.map((item, index) => (
+                            <li key={`${item.productId}-${index}`}>
+                              {item.qty} × {item.name} · {item.size} / {item.color} ·{" "}
+                              {formatINR(item.price * item.qty)}
+                            </li>
+                          ))}
+                        </ul>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-4 text-sm text-muted-foreground">No orders yet.</p>
+                )}
+              </section>
+            )}
+
+            {tab === "custom" && (
+              <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <h2 className="font-display text-2xl font-bold">Custom teamwear requests</h2>
+                {customOrders.length ? (
+                  <div className="mt-4 space-y-4">
+                    {customOrders.map((order) => (
+                      <article key={order.id} className="rounded-lg border border-border p-4">
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                          <div className="flex gap-4">
+                            {order.logoDataUrl && (
+                              <img
+                                src={order.logoDataUrl}
+                                alt={`${order.teamName} logo`}
+                                className="h-16 w-16 rounded border border-border object-contain p-1"
+                              />
+                            )}
+                            <div>
+                              <p className="font-bold">
+                                {order.customizationType === "single"
+                                  ? "Single jersey"
+                                  : "Team kit"}{" "}
+                                · {order.teamName}
+                                {order.jerseyNumber ? ` · #${order.jerseyNumber}` : ""} ·{" "}
+                                {order.jerseyType}
+                              </p>
+                              <p className="text-sm text-muted-foreground">
+                                {order.customer.name} · {order.customer.email} ·{" "}
+                                {order.customer.phone}
+                              </p>
+                              <p className="mt-1 text-sm">
+                                {order.totalQty} pieces · {order.primaryColor} /{" "}
+                                {order.secondaryColor} · logo: {order.logoPlacement}
+                              </p>
+                              <p className="text-sm font-semibold">
+                                {formatINR(order.estimatedTotal)} · {order.id} ·{" "}
+                                {formatDateTime(order.createdAt)}
+                              </p>
+                              {order.notes && (
+                                <p className="mt-2 text-sm text-muted-foreground">{order.notes}</p>
+                              )}
+                            </div>
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              if (window.confirm(`Delete request ${order.id}?`))
+                                runAdminAction(
+                                  () => deleteCustomOrder(order.id),
+                                  "Request deleted.",
+                                );
+                            }}
+                          >
+                            Delete
+                          </Button>
+                        </div>
+                        <details className="mt-3 text-sm">
+                          <summary className="cursor-pointer font-semibold">
+                            Player roster ({order.members.length})
+                          </summary>
+                          <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+                            {order.members.map((member) => (
+                              <li key={member.id}>
+                                {member.number}. {member.name} · {member.size} · {member.color}
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                        <select
+                          aria-label={`Status for teamwear request ${order.id}`}
+                          value={order.status}
+                          onChange={(event) =>
+                            updateCustomOrderStatus(order.id, event.target.value as OrderStatus)
+                          }
+                          className="field mt-3 w-auto"
+                        >
+                          {ORDER_STATUSES.map((status) => (
+                            <option key={status}>{status}</option>
+                          ))}
+                        </select>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-4 text-sm text-muted-foreground">No custom requests yet.</p>
+                )}
+              </section>
+            )}
+
+            {tab === "customers" && (
+              <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <h2 className="font-display text-2xl font-bold">Customers</h2>
+                {customers.length ? (
+                  <div className="mt-4 overflow-x-auto">
+                    <table className="w-full min-w-[640px] text-left text-sm">
+                      <thead>
+                        <tr className="border-b border-border text-muted-foreground">
+                          <th className="py-3">Customer</th>
+                          <th>Contact</th>
+                          <th>Orders</th>
+                          <th>Last order</th>
+                          <th className="text-right">Spend</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {customers.map((customer) => (
+                          <tr key={customer.id} className="border-b border-border/70">
+                            <td className="py-3 font-semibold">{customer.name}</td>
+                            <td>
+                              {customer.email}
+                              <br />
+                              {customer.phone}
+                            </td>
+                            <td>{customer.orderCount}</td>
+                            <td>{formatDateTime(customer.lastOrderAt)}</td>
+                            <td className="text-right">{formatINR(customer.totalSpent)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="mt-4 text-sm text-muted-foreground">No customers yet.</p>
+                )}
+              </section>
+            )}
+
+            {tab === "settings" && (
+              <form
+                onSubmit={submitSettings}
+                className="mt-6 grid max-w-3xl gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2"
+              >
+                <h2 className="font-display text-2xl font-bold sm:col-span-2">Store settings</h2>
+                <label className="label-text sm:col-span-2">
+                  Announcement bar
+                  <input
+                    name="announcement"
+                    required
+                    defaultValue={settings.announcement}
+                    className="field mt-1"
+                  />
+                </label>
+                <label className="label-text">
+                  Homepage headline
+                  <input
+                    name="heroTitle"
+                    required
+                    defaultValue={settings.heroTitle}
+                    className="field mt-1"
+                  />
+                </label>
+                <label className="label-text">
+                  Free shipping threshold (₹)
+                  <input
+                    name="freeShippingAbove"
+                    type="number"
+                    min="0"
+                    defaultValue={settings.freeShippingAbove}
+                    className="field mt-1"
+                  />
+                </label>
+                <label className="label-text sm:col-span-2">
+                  Homepage subtitle
+                  <textarea
+                    name="heroSubtitle"
+                    required
+                    defaultValue={settings.heroSubtitle}
+                    className="field mt-1"
+                  />
+                </label>
+                <label className="label-text">
+                  Contact email
+                  <input
+                    name="contactEmail"
+                    type="email"
+                    required
+                    defaultValue={settings.contactEmail}
+                    className="field mt-1"
+                  />
+                </label>
+                <label className="label-text">
+                  Contact phone
+                  <input
+                    name="contactPhone"
+                    required
+                    defaultValue={settings.contactPhone}
+                    className="field mt-1"
+                  />
+                </label>
+                <label className="label-text sm:col-span-2">
+                  Contact address
+                  <textarea
+                    name="contactAddress"
+                    required
+                    defaultValue={settings.contactAddress}
+                    className="field mt-1"
+                  />
+                </label>
+                <Button className="sm:col-span-2">Save settings</Button>
+              </form>
+            )}
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}
