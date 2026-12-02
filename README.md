@@ -22,3 +22,16 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Shared catalog storage
+
+The admin catalog (products, categories, and subcategories) is stored in MongoDB so it is shared
+between browser profiles. Set `MONGODB_URI` in your local `.env` file before starting the app.
+The default database name is `jercyecom`; set `MONGODB_DB` to override it. Keep `.env` private
+and never commit database credentials.
+
+On the first admin sign-in in each existing browser profile, its legacy local catalog is merged
+into MongoDB. After that, MongoDB is the source of truth for catalog changes.
+For production, also configure `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and a random
+`ADMIN_SESSION_SECRET` of at least 32 characters. The development-only demo sign-in must not be
+used for a production deployment.

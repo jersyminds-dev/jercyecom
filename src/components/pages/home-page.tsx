@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Award, Palette, ShieldCheck, Truck } from "lucide-react";
+import { ArrowRight, Award, ImagePlus, Palette, ShieldCheck, Truck } from "lucide-react";
 import { useState } from "react";
 import { ProductCard } from "@/components/site/product-card";
 import { SectionHeader } from "@/components/site/section-header";
 import { SiteLayout } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
-import { useStore } from "@/lib/store";
+import { getUniqueCategories, useStore } from "@/lib/store";
 
 const WHY = [
   {
@@ -34,6 +34,7 @@ const WHY = [
 
 export function HomePage() {
   const { products, categories, settings } = useStore();
+  const displayCategories = getUniqueCategories(categories);
   const [subscribed, setSubscribed] = useState(false);
   const heroSlide = {
     eyebrow: "Custom teamwear · Premium sportswear",
@@ -110,22 +111,31 @@ export function HomePage() {
           linkLabel="View all"
         />
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          {categories.map((c, index) => (
+          {displayCategories.map((c, index) => (
             <Link
               key={c.id}
               href={`/shop?category=${encodeURIComponent(c.slug)}`}
               className="home-card-enter group relative overflow-hidden rounded-xl bg-steel transition-shadow duration-300 hover:shadow-xl"
               style={{ animationDelay: `${Math.min(index * 50, 300)}ms` }}
             >
-              <img
-                src={c.image}
-                alt={c.name}
-                width={1024}
-                height={1024}
-                loading="lazy"
-                decoding="async"
-                className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
+              {c.image ? (
+                <img
+                  src={c.image}
+                  alt={c.name}
+                  width={1024}
+                  height={1024}
+                  loading="lazy"
+                  decoding="async"
+                  className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="grid aspect-square w-full place-items-center text-white/60"
+                >
+                  <ImagePlus className="h-10 w-10" />
+                </span>
+              )}
               <div className="absolute inset-0 bg-gradient-to-t from-charcoal/85 via-charcoal/20 to-transparent" />
               <p className="absolute bottom-0 left-0 right-0 p-3 font-display text-sm font-bold uppercase leading-tight text-white sm:text-base">
                 {c.name}

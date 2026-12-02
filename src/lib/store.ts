@@ -1,6 +1,7 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import type {
   CartItem,
+  CatalogSnapshot,
   Category,
   CustomOrder,
   Customer,
@@ -9,9 +10,9 @@ import type {
   OrderItem,
   OrderStatus,
   Product,
+  Subcategory,
   WebsiteSettings,
 } from "./types";
-import { JERZOVA_ADMIN_CREDENTIALS } from "./types";
 import {
   SEED_CATEGORIES,
   SEED_CUSTOM_ORDERS,
@@ -19,10 +20,12 @@ import {
   SEED_PRODUCTS,
   SEED_SETTINGS,
 } from "./seed";
+import { isCatalogSnapshot } from "./catalog-validation";
 
 const KEYS = {
   products: "jerzova_products",
   categories: "jerzova_categories",
+  subcategories: "jerzova_subcategories",
   cart: "jerzova_cart",
   wishlist: "jerzova_wishlist",
   orders: "jerzova_orders",
@@ -55,13 +58,16 @@ function save<T>(key: string, value: T) {
 interface StoreState {
   products: Product[];
   categories: Category[];
+  subcategories: Subcategory[];
   cart: CartItem[];
   wishlist: string[];
   orders: Order[];
   customOrders: CustomOrder[];
   settings: WebsiteSettings;
+  catalogSyncError: string | null;
 }
 
+const LEGACY_CATALOG_MIGRATION_KEY = "jerzova_catalog_migrated_to_mongodb";
 const listeners = new Set<() => void>();
 const savedProducts = load(KEYS.products, SEED_PRODUCTS);
 const previousDefaultAddress =
@@ -80,22 +86,35 @@ const productsWithoutPlaceholderHero = savedProducts.map((product) => {
 const serverState: StoreState = {
   products: SEED_PRODUCTS,
   categories: SEED_CATEGORIES,
+  subcategories: [],
   cart: [],
   wishlist: [],
   orders: SEED_ORDERS,
   customOrders: SEED_CUSTOM_ORDERS,
   settings: SEED_SETTINGS,
+  catalogSyncError: null,
 };
 
 let state: StoreState = {
   products: productsWithoutPlaceholderHero,
   categories: load(KEYS.categories, SEED_CATEGORIES),
+  subcategories: load(KEYS.subcategories, []),
   cart: load(KEYS.cart, []),
   wishlist: load(KEYS.wishlist, []),
   orders: load(KEYS.orders, SEED_ORDERS),
   customOrders: load(KEYS.customOrders, SEED_CUSTOM_ORDERS),
   settings: settingsWithCurrentBrand,
+  catalogSyncError: null,
 };
+
+const legacyCatalog: CatalogSnapshot = {
+  products: state.products,
+  categories: state.categories,
+  subcategories: state.subcategories,
+};
+let catalogRevision = 0;
+let catalogLoadPromise: Promise<void> | null = null;
+let adminCatalogSyncPromise: Promise<void> | null = null;
 
 // Seed every collection on first visit so admin + storefront share the same demo data.
 if (typeof window !== "undefined") {
@@ -106,12 +125,36 @@ if (typeof window !== "undefined") {
   for (const [key, value] of [
     [KEYS.products, state.products],
     [KEYS.categories, state.categories],
+    [KEYS.subcategories, state.subcategories],
     [KEYS.orders, state.orders],
     [KEYS.customOrders, state.customOrders],
     [KEYS.settings, state.settings],
   ] as const) {
     if (window.localStorage.getItem(key) === null) save(key, value);
   }
+
+  window.addEventListener("storage", (event) => {
+    if (event.storageArea !== window.localStorage) return;
+
+    if (event.key === null) {
+      state = {
+        ...state,
+        products: load(KEYS.products, SEED_PRODUCTS),
+        categories: load(KEYS.categories, SEED_CATEGORIES),
+        subcategories: load(KEYS.subcategories, []),
+      };
+    } else if (event.key === KEYS.products) {
+      state = { ...state, products: load(KEYS.products, SEED_PRODUCTS) };
+    } else if (event.key === KEYS.categories) {
+      state = { ...state, categories: load(KEYS.categories, SEED_CATEGORIES) };
+    } else if (event.key === KEYS.subcategories) {
+      state = { ...state, subcategories: load(KEYS.subcategories, []) };
+    } else {
+      return;
+    }
+
+    for (const fn of listeners) fn();
+  });
 }
 
 function commit(patch: Partial<StoreState>) {
@@ -122,17 +165,175 @@ function commit(patch: Partial<StoreState>) {
   for (const fn of listeners) fn();
 }
 
+function setCatalogSyncError(error: unknown) {
+  state = {
+    ...state,
+    catalogSyncError:
+      error instanceof Error ? error.message : "The catalog could not be synchronized.",
+  };
+  for (const fn of listeners) fn();
+}
+
+function applyRemoteCatalog(catalog: CatalogSnapshot, revision: number) {
+  catalogRevision = revision;
+  state = { ...state, catalogSyncError: null };
+  commit(catalog);
+}
+
+function isApiRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+async function readApiResponse(response: Response): Promise<Record<string, unknown>> {
+  const body: unknown = await response.json();
+  if (!isApiRecord(body)) throw new Error("The catalog service returned an invalid response.");
+  return body;
+}
+
+function getApiError(body: Record<string, unknown>, fallback: string): string {
+  return typeof body["error"] === "string" ? body["error"] : fallback;
+}
+
+async function refreshCatalogFromServer(): Promise<void> {
+  try {
+    const response = await fetch("/api/catalog", { cache: "no-store" });
+    const body = await readApiResponse(response);
+    if (!response.ok) {
+      throw new Error(getApiError(body, "Could not load the catalog from MongoDB."));
+    }
+
+    if (body["catalog"] !== null) {
+      if (
+        !isCatalogSnapshot(body["catalog"]) ||
+        typeof body["revision"] !== "number" ||
+        !Number.isInteger(body["revision"]) ||
+        body["revision"] < 1
+      ) {
+        throw new Error("The catalog service returned invalid catalog data.");
+      }
+      applyRemoteCatalog(body["catalog"], body["revision"]);
+    }
+  } catch (error) {
+    setCatalogSyncError(error);
+    throw error;
+  }
+}
+
+function loadCatalogOnce(): Promise<void> {
+  if (!catalogLoadPromise) {
+    catalogLoadPromise = refreshCatalogFromServer().catch(() => undefined);
+  }
+  return catalogLoadPromise;
+}
+
+async function synchronizeCatalogForAdmin(): Promise<void> {
+  await loadCatalogOnce();
+  if (window.localStorage.getItem(LEGACY_CATALOG_MIGRATION_KEY) === "1") return;
+
+  const response = await fetch("/api/catalog/migrate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(legacyCatalog),
+  });
+  const body = await readApiResponse(response);
+  if (!response.ok) {
+    const error = new Error(getApiError(body, "Could not migrate the catalog to MongoDB."));
+    setCatalogSyncError(error);
+    throw error;
+  }
+  if (
+    !isCatalogSnapshot(body["catalog"]) ||
+    typeof body["revision"] !== "number" ||
+    !Number.isInteger(body["revision"]) ||
+    body["revision"] < 1
+  ) {
+    const error = new Error("The catalog service returned invalid migration data.");
+    setCatalogSyncError(error);
+    throw error;
+  }
+
+  applyRemoteCatalog(body["catalog"], body["revision"]);
+  window.localStorage.setItem(LEGACY_CATALOG_MIGRATION_KEY, "1");
+}
+
+async function persistCatalog(catalog: CatalogSnapshot): Promise<void> {
+  try {
+    const response = await fetch("/api/catalog", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ catalog, revision: catalogRevision }),
+    });
+    const body = await readApiResponse(response);
+    if (response.status === 409 && isCatalogSnapshot(body["catalog"])) {
+      const currentRevision =
+        typeof body["revision"] === "number" && Number.isInteger(body["revision"])
+          ? body["revision"]
+          : catalogRevision;
+      applyRemoteCatalog(body["catalog"], currentRevision);
+      throw new Error(getApiError(body, "The catalog changed in another session. Try again."));
+    }
+    if (!response.ok) {
+      throw new Error(getApiError(body, "Could not save the catalog to MongoDB."));
+    }
+    if (
+      typeof body["revision"] !== "number" ||
+      !Number.isInteger(body["revision"]) ||
+      body["revision"] <= catalogRevision
+    ) {
+      throw new Error("The catalog service returned an invalid revision.");
+    }
+    applyRemoteCatalog(catalog, body["revision"]);
+  } catch (error) {
+    setCatalogSyncError(error);
+    throw error;
+  }
+}
+
+async function commitCatalog(
+  catalog: CatalogSnapshot,
+  additionalState: Partial<StoreState> = {},
+): Promise<void> {
+  await persistCatalog(catalog);
+  if (Object.keys(additionalState).length) commit(additionalState);
+}
+
 function subscribe(fn: () => void) {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
 
 export function useStore(): StoreState {
+  useEffect(() => {
+    void loadCatalogOnce();
+  }, []);
+
   return useSyncExternalStore(
     subscribe,
     () => state,
     () => serverState,
   );
+}
+
+export async function verifyAdminSession(): Promise<boolean> {
+  const response = await fetch("/api/admin/session", { cache: "no-store" });
+  const body = await readApiResponse(response);
+  if (!response.ok) {
+    throw new Error(getApiError(body, "Could not verify the admin session."));
+  }
+  return body["authenticated"] === true;
+}
+
+export function clearAdminSessionFlag() {
+  if (typeof window !== "undefined") window.localStorage.removeItem(KEYS.adminSession);
+}
+
+export async function syncCatalogForAdmin(): Promise<void> {
+  if (!adminCatalogSyncPromise) {
+    adminCatalogSyncPromise = synchronizeCatalogForAdmin().finally(() => {
+      adminCatalogSyncPromise = null;
+    });
+  }
+  return adminCatalogSyncPromise;
 }
 
 /* ---------- selectors ---------- */
@@ -143,6 +344,15 @@ export function getProduct(state: StoreState, slug: string): Product | undefined
 
 export function getCategory(state: StoreState, slug: string): Category | undefined {
   return state.categories.find((c) => c.slug === slug);
+}
+
+export function getUniqueCategories(categories: Category[]): Category[] {
+  const seenSlugs = new Set<string>();
+  return categories.filter((category) => {
+    if (seenSlugs.has(category.slug)) return false;
+    seenSlugs.add(category.slug);
+    return true;
+  });
 }
 
 export function getCartCount(cart: CartItem[]): number {
@@ -332,52 +542,214 @@ function slugify(value: string): string {
     .replace(/(^-|-$)/g, "");
 }
 
-export function saveProduct(product: Product) {
+export async function saveProduct(product: Product): Promise<void> {
+  if (product.subcategoryId) {
+    const category = state.categories.find((item) => item.slug === product.categorySlug);
+    const subcategory = state.subcategories.find((item) => item.id === product.subcategoryId);
+    if (!category || !subcategory || subcategory.categoryId !== category.id) {
+      throw new Error("Choose a subcategory that belongs to the selected category.");
+    }
+  }
+
   const exists = state.products.some((p) => p.id === product.id);
   const clean = { ...product, slug: slugify(product.name) || product.id };
   if (exists) {
-    commit({ products: state.products.map((p) => (p.id === product.id ? clean : p)) });
-  } else {
-    commit({ products: [clean, ...state.products] });
-  }
-}
-
-export function deleteProduct(productId: string) {
-  commit({
-    products: state.products.filter((p) => p.id !== productId),
-    cart: state.cart.filter((i) => i.productId !== productId),
-    wishlist: state.wishlist.filter((id) => id !== productId),
-  });
-}
-
-export function saveCategory(category: Category) {
-  const slug = slugify(category.name) || category.id;
-  const exists = state.categories.some((c) => c.id === category.id);
-  if (exists) {
-    const previous = state.categories.find((c) => c.id === category.id);
-    commit({
-      categories: state.categories.map((c) => (c.id === category.id ? { ...category, slug } : c)),
-      ...(previous && previous.slug !== slug
-        ? {
-            products: state.products.map((product) =>
-              product.categorySlug === previous.slug ? { ...product, categorySlug: slug } : product,
-            ),
-          }
-        : {}),
+    await commitCatalog({
+      products: state.products.map((p) => (p.id === product.id ? clean : p)),
+      categories: state.categories,
+      subcategories: state.subcategories,
     });
   } else {
-    commit({ categories: [...state.categories, { ...category, slug }] });
+    await commitCatalog({
+      products: [clean, ...state.products],
+      categories: state.categories,
+      subcategories: state.subcategories,
+    });
   }
 }
 
-export function deleteCategory(categoryId: string) {
+export async function deleteProduct(productId: string): Promise<void> {
+  await commitCatalog(
+    {
+      products: state.products.filter((p) => p.id !== productId),
+      categories: state.categories,
+      subcategories: state.subcategories,
+    },
+    {
+      cart: state.cart.filter((i) => i.productId !== productId),
+      wishlist: state.wishlist.filter((id) => id !== productId),
+    },
+  );
+}
+
+export async function saveCategory(category: Category): Promise<void> {
+  const slug = slugify(category.name) || category.id;
+  const existingCategory = state.categories.find((existing) => existing.id === category.id);
+  const duplicate = state.categories.find(
+    (existing) => existing.id !== category.id && existing.slug === slug,
+  );
+  if (duplicate && (!existingCategory || existingCategory.slug !== slug)) {
+    throw new Error("A category with this name already exists.");
+  }
+
+  if (existingCategory) {
+    const previous = existingCategory;
+    const products =
+      previous && previous.slug !== slug
+        ? state.products.map((product) =>
+            product.categorySlug === previous.slug ? { ...product, categorySlug: slug } : product,
+          )
+        : state.products;
+    await commitCatalog({
+      products,
+      categories: state.categories.map((c) => (c.id === category.id ? { ...category, slug } : c)),
+      subcategories: state.subcategories,
+    });
+  } else {
+    await commitCatalog({
+      products: state.products,
+      categories: [...state.categories, { ...category, slug }],
+      subcategories: state.subcategories,
+    });
+  }
+}
+
+export async function deleteCategory(categoryId: string): Promise<void> {
   const category = state.categories.find((c) => c.id === categoryId);
   if (!category) return;
   const hasProducts = state.products.some((p) => p.categorySlug === category.slug);
   if (hasProducts) {
     throw new Error("This category has products assigned. Move or delete them first.");
   }
-  commit({ categories: state.categories.filter((c) => c.id !== categoryId) });
+  const hasSubcategories = state.subcategories.some(
+    (subcategory) => subcategory.categoryId === categoryId,
+  );
+  if (hasSubcategories) {
+    throw new Error("This category has subcategories assigned. Move or delete them first.");
+  }
+  await commitCatalog({
+    products: state.products,
+    categories: state.categories.filter((c) => c.id !== categoryId),
+    subcategories: state.subcategories,
+  });
+}
+
+export async function saveSubcategory(subcategory: Subcategory): Promise<void> {
+  if (!state.categories.some((category) => category.id === subcategory.categoryId)) {
+    throw new Error("Choose an existing category for this subcategory.");
+  }
+
+  const name = subcategory.name.trim();
+  if (!name) throw new Error("Enter a subcategory name.");
+
+  const duplicate = state.subcategories.some(
+    (existing) =>
+      existing.id !== subcategory.id &&
+      existing.categoryId === subcategory.categoryId &&
+      existing.name.trim().toLowerCase() === name.toLowerCase(),
+  );
+  if (duplicate) throw new Error("A subcategory with this name already exists in the category.");
+
+  const saved = { ...subcategory, name };
+  const exists = state.subcategories.some((item) => item.id === subcategory.id);
+  const category = state.categories.find((item) => item.id === saved.categoryId);
+  const products =
+    exists && category
+      ? state.products.map((product) =>
+          product.subcategoryId === subcategory.id
+            ? { ...product, categorySlug: category.slug }
+            : product,
+        )
+      : state.products;
+  await commitCatalog({
+    categories: state.categories,
+    subcategories: exists
+      ? state.subcategories.map((item) => (item.id === subcategory.id ? saved : item))
+      : [...state.subcategories, saved],
+    products,
+  });
+}
+
+export async function saveCategorySubcategoryGroups(
+  categoryId: string,
+  groups: { menuGroup?: string; names: string[] }[],
+): Promise<void> {
+  const category = state.categories.find((item) => item.id === categoryId);
+  if (!category) throw new Error("Choose an existing category.");
+
+  const cleanGroups = groups.map((group) => ({
+    menuGroup: group.menuGroup,
+    names: group.names.map((name) => name.trim()).filter(Boolean),
+  }));
+  const cleanNames = cleanGroups.flatMap((group) => group.names);
+  const normalizedNames = cleanNames.map((name) => name.toLowerCase());
+  if (new Set(normalizedNames).size !== normalizedNames.length) {
+    throw new Error("Subcategory names must be unique within a category.");
+  }
+
+  const existing = state.subcategories.filter((item) => item.categoryId === categoryId);
+  const usedIds = new Set<string>();
+  const nextForCategory = cleanGroups.flatMap((group) => {
+    const menuGroup = group.menuGroup?.trim();
+    return group.names.map((name) => {
+      const match = existing.find(
+        (item) => !usedIds.has(item.id) && item.name.trim().toLowerCase() === name.toLowerCase(),
+      );
+      const subcategory: Subcategory = match
+        ? { ...match, name }
+        : { id: newId("SUB"), name, categoryId };
+
+      if (match) usedIds.add(match.id);
+      if (group.menuGroup !== undefined) {
+        if (menuGroup) subcategory.menuGroup = menuGroup;
+        else delete subcategory.menuGroup;
+      } else if (!match && menuGroup) {
+        subcategory.menuGroup = menuGroup;
+      }
+
+      return subcategory;
+    });
+  });
+  const removedIds = new Set(
+    existing.filter((item) => !usedIds.has(item.id)).map((item) => item.id),
+  );
+
+  await commitCatalog({
+    products: state.products.map((product) => {
+      if (!product.subcategoryId || !removedIds.has(product.subcategoryId)) return product;
+      const updatedProduct = { ...product };
+      delete updatedProduct.subcategoryId;
+      return updatedProduct;
+    }),
+    categories: state.categories,
+    subcategories: [
+      ...state.subcategories.filter((item) => item.categoryId !== categoryId),
+      ...nextForCategory,
+    ],
+  });
+}
+
+export async function saveCategorySubcategories(
+  categoryId: string,
+  names: string[],
+  menuGroup?: string,
+): Promise<void> {
+  await saveCategorySubcategoryGroups(categoryId, [
+    { names, ...(menuGroup === undefined ? {} : { menuGroup }) },
+  ]);
+}
+
+export async function deleteSubcategory(subcategoryId: string): Promise<void> {
+  await commitCatalog({
+    categories: state.categories,
+    subcategories: state.subcategories.filter((subcategory) => subcategory.id !== subcategoryId),
+    products: state.products.map((product) => {
+      if (product.subcategoryId !== subcategoryId) return product;
+      const updatedProduct = { ...product };
+      delete updatedProduct.subcategoryId;
+      return updatedProduct;
+    }),
+  });
 }
 
 export function updateSettings(patch: Partial<WebsiteSettings>) {
@@ -390,19 +762,28 @@ export function isAdminLoggedIn(): boolean {
   return typeof window !== "undefined" && window.localStorage.getItem(KEYS.adminSession) === "1";
 }
 
-export function loginAdmin(username: string, password: string): boolean {
-  if (
-    username.trim().toLowerCase() === JERZOVA_ADMIN_CREDENTIALS.username &&
-    password === JERZOVA_ADMIN_CREDENTIALS.password
-  ) {
-    window.localStorage.setItem(KEYS.adminSession, "1");
-    return true;
+export async function loginAdmin(username: string, password: string): Promise<boolean> {
+  const response = await fetch("/api/admin/session", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  const body = await readApiResponse(response);
+  if (response.status === 401) return false;
+  if (!response.ok) {
+    throw new Error(getApiError(body, "Could not sign in to the admin panel."));
   }
-  return false;
+  if (typeof window !== "undefined") window.localStorage.setItem(KEYS.adminSession, "1");
+  return body["authenticated"] === true;
 }
 
-export function logoutAdmin() {
-  window.localStorage.removeItem(KEYS.adminSession);
+export async function logoutAdmin(): Promise<void> {
+  const response = await fetch("/api/admin/session", { method: "DELETE" });
+  const body = await readApiResponse(response);
+  if (!response.ok) {
+    throw new Error(getApiError(body, "Could not sign out of the admin panel."));
+  }
+  clearAdminSessionFlag();
 }
 
 export function formatINR(amount: number): string {

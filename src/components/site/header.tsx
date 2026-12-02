@@ -20,14 +20,16 @@ export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const count = getCartCount(cart);
 
-  useEffect(() => setMenuOpen(false), [pathname]);
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
 
   return (
     <header className="sticky top-0 z-50">
       <div className="bg-charcoal-soft text-center text-xs font-medium tracking-wide text-white/90">
         <div className="container-page py-2">{settings.announcement}</div>
       </div>
-      <div className="border-b border-white/10 bg-charcoal">
+      <div className="relative border-b border-white/10 bg-charcoal">
         <div className="container-page flex h-16 items-center justify-between gap-2 sm:gap-4">
           <Link
             href="/"

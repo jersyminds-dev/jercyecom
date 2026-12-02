@@ -7,19 +7,21 @@ import { useEffect, useMemo, useState } from "react";
 import { ProductCard } from "@/components/site/product-card";
 import { SiteLayout } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
-import { useStore } from "@/lib/store";
+import { getUniqueCategories, useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 type SortKey = "featured" | "price-asc" | "price-desc" | "name";
 
 export function ShopPage() {
-  const { products, categories } = useStore();
+  const { products, categories, subcategories } = useStore();
+  const displayCategories = getUniqueCategories(categories);
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname() ?? "/shop";
 
   const initialQuery = searchParams.get("q") ?? "";
   const category = searchParams.get("category") ?? "";
+  const subcategoryId = searchParams.get("subcategory") ?? "";
 
   const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState<SortKey>("featured");
@@ -28,7 +30,7 @@ export function ShopPage() {
     setQuery(initialQuery);
   }, [initialQuery]);
 
-  const setParams = (next: { q?: string; category?: string }) => {
+  const setParams = (next: { q?: string; category?: string; subcategoryId?: string }) => {
     const params = new URLSearchParams(searchParams.toString());
     if (next.q !== undefined) {
       if (next.q) params.set("q", next.q);
@@ -36,7 +38,15 @@ export function ShopPage() {
     }
     if (next.category !== undefined) {
       if (next.category) params.set("category", next.category);
-      else params.delete("category");
+      else {
+        params.delete("category");
+        params.delete("subcategory");
+      }
+      if (next.subcategoryId === undefined) params.delete("subcategory");
+    }
+    if (next.subcategoryId !== undefined) {
+      if (next.subcategoryId) params.set("subcategory", next.subcategoryId);
+      else params.delete("subcategory");
     }
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
@@ -46,12 +56,13 @@ export function ShopPage() {
     const q = initialQuery.trim().toLowerCase();
     let list = products.filter((p) => {
       const matchesCategory = !category || p.categorySlug === category;
+      const matchesSubcategory = !subcategoryId || p.subcategoryId === subcategoryId;
       const matchesQuery =
         !q ||
         p.name.toLowerCase().includes(q) ||
         p.description.toLowerCase().includes(q) ||
         p.colors.join(" ").toLowerCase().includes(q);
-      return matchesCategory && matchesQuery;
+      return matchesCategory && matchesSubcategory && matchesQuery;
     });
     switch (sort) {
       case "price-asc":
@@ -65,20 +76,24 @@ export function ShopPage() {
         break;
     }
     return list;
-  }, [products, initialQuery, category, sort]);
+  }, [products, initialQuery, category, subcategoryId, sort]);
 
   const activeCategory = categories.find((c) => c.slug === category);
+  const activeSubcategory = subcategories.find((item) => item.id === subcategoryId);
 
   return (
     <SiteLayout>
       <div className="bg-charcoal py-10">
         <div className="container-page">
           <h1 className="font-display text-4xl font-extrabold text-white sm:text-5xl">
-            {activeCategory ? activeCategory.name : "Shop All Sportswear"}
+            {activeSubcategory?.name ??
+              (activeCategory ? activeCategory.name : "Shop All Sportswear")}
           </h1>
           <p className="mt-2 text-sm text-white/70">
             {activeCategory
-              ? activeCategory.description
+              ? activeSubcategory
+                ? `Browse ${activeSubcategory.name} from ${activeCategory.name}.`
+                : activeCategory.description
               : "Premium kits for every sport and every squad."}
           </p>
         </div>
@@ -110,7 +125,7 @@ export function ShopPage() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setParams({ category: "" })}
+              onClick={() => setParams({ category: "", subcategoryId: "" })}
               className={cn(
                 "rounded-full border px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors",
                 !category
@@ -120,7 +135,7 @@ export function ShopPage() {
             >
               All
             </button>
-            {categories.map((c) => (
+            {displayCategories.map((c) => (
               <button
                 key={c.id}
                 type="button"
@@ -165,7 +180,7 @@ export function ShopPage() {
               variant="outline"
               onClick={() => {
                 setQuery("");
-                setParams({ q: "", category: "" });
+                setParams({ q: "", category: "", subcategoryId: "" });
               }}
             >
               Clear filters

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
-import { useStore } from "@/lib/store";
+import { getUniqueCategories, useStore } from "@/lib/store";
 
 export function Footer() {
   const { categories, settings } = useStore();
+  const displayCategories = getUniqueCategories(categories);
 
   return (
     <footer className="bg-charcoal text-white">
@@ -26,7 +27,7 @@ export function Footer() {
         <div>
           <h3 className="text-sm font-bold tracking-widest text-primary">Shop</h3>
           <ul className="mt-4 space-y-2 text-sm text-white/75">
-            {categories.slice(0, 6).map((c) => (
+            {displayCategories.slice(0, 6).map((c) => (
               <li key={c.id}>
                 <Link
                   href={`/shop?category=${encodeURIComponent(c.slug)}`}
