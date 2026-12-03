@@ -6,13 +6,32 @@ export interface Category {
   name: string;
   description: string;
   image: string;
+  imageAlt?: string;
+  displayOrder?: number;
+  isActive?: boolean;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoKeywords?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Subcategory {
   id: string;
   name: string;
+  slug?: string;
   categoryId: string;
   menuGroup?: string;
+  description?: string;
+  image?: string;
+  imageAlt?: string;
+  displayOrder?: number;
+  isActive?: boolean;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoKeywords?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface CatalogSnapshot {
@@ -75,6 +94,7 @@ export interface Product {
   id: string;
   slug: string;
   name: string;
+  categoryId?: string;
   categorySlug: string;
   subcategoryId?: string;
   sku?: string;

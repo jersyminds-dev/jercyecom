@@ -7,6 +7,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ProductCard } from "@/components/site/product-card";
 import { SiteLayout } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
+import { getActiveSubcategoriesForCategory, isCategoryActive } from "@/lib/category-helpers";
+import { calculateTotalStock } from "@/lib/inventory";
 import { getUniqueCategories, useStore } from "@/lib/store";
 import type { Product } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -113,7 +115,7 @@ function matchesProductText(product: Product, keywords: string[]): boolean {
 
 export function ShopPage() {
   const { products, categories, subcategories } = useStore();
-  const displayCategories = getUniqueCategories(categories);
+  const displayCategories = getUniqueCategories(categories.filter(isCategoryActive));
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname() ?? "/shop";
@@ -126,6 +128,18 @@ export function ShopPage() {
 
   const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState<SortKey>("featured");
+  const [sizeFilter, setSizeFilter] = useState("");
+  const [colorFilter, setColorFilter] = useState("");
+  const [priceRange, setPriceRange] = useState<"" | "under-1000" | "1000-1999" | "2000-plus">("");
+  const [inStockOnly, setInStockOnly] = useState(false);
+
+  const activeCategory = categories.find((c) => c.slug === category);
+  const categorySubcategories = useMemo(
+    () => (activeCategory ? getActiveSubcategoriesForCategory(subcategories, activeCategory.id) : []),
+    [activeCategory, subcategories],
+  );
+  const allSizes = useMemo(() => Array.from(new Set(products.flatMap((p) => p.sizes))), [products]);
+  const allColors = useMemo(() => Array.from(new Set(products.flatMap((p) => p.colors))), [products]);
 
   useEffect(() => {
     setQuery(initialQuery);
@@ -158,12 +172,29 @@ export function ShopPage() {
     let list = products.filter((p) => {
       const matchesCategory = !category || p.categorySlug === category;
       const matchesSubcategory = !subcategoryId || p.subcategoryId === subcategoryId;
+      const matchesSize = !sizeFilter || p.sizes.includes(sizeFilter);
+      const matchesColor = !colorFilter || p.colors.includes(colorFilter);
+      const matchesPrice =
+        !priceRange ||
+        (priceRange === "under-1000" && p.price < 1000) ||
+        (priceRange === "1000-1999" && p.price >= 1000 && p.price <= 1999) ||
+        (priceRange === "2000-plus" && p.price >= 2000);
+      const matchesStock =
+        !inStockOnly || !p.variants?.length || calculateTotalStock(p.variants) > 0;
       const matchesQuery =
         !q ||
         p.name.toLowerCase().includes(q) ||
         p.description.toLowerCase().includes(q) ||
         p.colors.join(" ").toLowerCase().includes(q);
-      return matchesCategory && matchesSubcategory && matchesQuery;
+      return (
+        matchesCategory &&
+        matchesSubcategory &&
+        matchesSize &&
+        matchesColor &&
+        matchesPrice &&
+        matchesStock &&
+        matchesQuery
+      );
     });
     switch (sort) {
       case "price-asc":
@@ -177,11 +208,20 @@ export function ShopPage() {
         break;
     }
     return list;
-  }, [products, initialQuery, category, subcategoryId, sort]);
+  }, [
+    products,
+    initialQuery,
+    category,
+    subcategoryId,
+    sizeFilter,
+    colorFilter,
+    priceRange,
+    inStockOnly,
+    sort,
+  ]);
 
-  const activeCategory = categories.find((c) => c.slug === category);
-  const activeSubcategory = subcategories.find((sub) => sub.id === subcategoryId);
-  const pageTitle = activeSubcategory?.name ?? activeCategory?.name ?? (item || "Shop All Sportswear");
+const activeSubcategory = subcategories.find((sub) => sub.id === subcategoryId);
+const pageTitle = activeSubcategory?.name ?? activeCategory?.name ?? (item || "Shop All Sportswear");
 
   return (
     <SiteLayout>
@@ -256,68 +296,133 @@ export function ShopPage() {
               >
                 {c.name}
               </button>
-            ))}
-          </div>
-
-          <select
-            aria-label="Sort products"
-            value={sort}
-            onChange={(e) => setSort(e.target.value as SortKey)}
-            className="field w-auto lg:ml-auto"
-          >
-            <option value="featured">Featured first</option>
-            <option value="price-asc">Price: Low to High</option>
-            <option value="price-desc">Price: High to Low</option>
-            <option value="name">Name: A–Z</option>
-          </select>
+          ))}
         </div>
 
-        <p className="mt-6 text-sm text-muted-foreground">
-          {filtered.length} {filtered.length === 1 ? "product" : "products"}
-          {item ? ` in ${pageTitle}` : ""}
-        </p>
+        <select
+          aria-label="Sort products"
+          value={sort}
+          onChange={(e) => setSort(e.target.value as SortKey)}
+          className="field w-auto lg:ml-auto"
+        >
+          <option value="featured">Featured first</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+          <option value="name">Name: A–Z</option>
+        </select>
+      </div>
 
-        {filtered.length === 0 ? (
-          <div className="mt-10 flex flex-col items-center gap-4 rounded-xl border border-dashed border-border py-20 text-center">
-            <SearchX className="h-10 w-10 text-muted-foreground" />
-            <p className="font-display text-xl font-bold uppercase">
-              {item ? `No products in ${pageTitle} yet` : "No products found"}
-            </p>
-            <p className="max-w-sm text-sm text-muted-foreground">
-              {item
-                ? "Products for this section are coming soon, or you can browse all available sportswear."
-                : "Try a different search term or browse all categories."}
-            </p>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setQuery("");
-                setParams({ q: "", category: "", subcategoryId: "" });
-              }}
-            >
-              Browse all sportswear
-            </Button>
-          </div>
-        ) : (
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-            {filtered.map((p) => (
-              <ProductCard key={p.id} product={p} />
+      <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
+        {categorySubcategories.length > 0 && (
+          <select
+            aria-label="Filter by subcategory"
+            value={subcategoryId}
+            onChange={(e) => setParams({ subcategoryId: e.target.value })}
+            className="field w-auto text-xs"
+          >
+            <option value="">All Subcategories</option>
+            {categorySubcategories.map((sub) => (
+              <option key={sub.id} value={sub.id}>
+                {sub.name}
+              </option>
             ))}
-          </div>
+          </select>
         )}
+        <select
+          aria-label="Filter by size"
+          value={sizeFilter}
+          onChange={(e) => setSizeFilter(e.target.value)}
+          className="field w-auto text-xs"
+        >
+          <option value="">All Sizes</option>
+          {allSizes.map((s) => (
+            <option key={s} value={s}>
+              Size: {s}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Filter by colour"
+          value={colorFilter}
+          onChange={(e) => setColorFilter(e.target.value)}
+          className="field w-auto text-xs"
+        >
+          <option value="">All Colours</option>
+          {allColors.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Filter by price range"
+          value={priceRange}
+          onChange={(e) =>
+            setPriceRange(e.target.value as "" | "under-1000" | "1000-1999" | "2000-plus")
+          }
+          className="field w-auto text-xs"
+        >
+          <option value="">Any Price</option>
+          <option value="under-1000">Under ₹1,000</option>
+          <option value="1000-1999">₹1,000 – ₹1,999</option>
+          <option value="2000-plus">₹2,000+</option>
+        </select>
+        <label className="flex items-center gap-1.5 px-2 text-xs font-semibold">
+          <input
+            type="checkbox"
+            checked={inStockOnly}
+            onChange={(e) => setInStockOnly(e.target.checked)}
+          />
+          In Stock Only
+        </label>
+      </div>
 
-        <div className="mt-14 rounded-xl bg-charcoal p-8 text-center">
-          <h2 className="font-display text-2xl font-extrabold text-white sm:text-3xl">
-            Need your team's identity on these?
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-white/70">
-            Customise colours, logo, names and numbers with a minimum order of just 20 pieces.
+      <p className="mt-6 text-sm text-muted-foreground">
+        {filtered.length} {filtered.length === 1 ? "product" : "products"}
+        {item ? ` in ${pageTitle}` : ""}
+      </p>
+
+      {filtered.length === 0 ? (
+        <div className="mt-10 flex flex-col items-center gap-4 rounded-xl border border-dashed border-border py-20 text-center">
+          <SearchX className="h-10 w-10 text-muted-foreground" />
+          <p className="font-display text-xl font-bold uppercase">
+            {item ? `No products in ${pageTitle} yet` : "No products found"}
           </p>
-          <Button asChild className="mt-5">
-            <Link href="/custom-teamwear">Design Custom Teamwear</Link>
+          <p className="max-w-sm text-sm text-muted-foreground">
+            {item
+              ? "Products for this section are coming soon, or you can browse all available sportswear."
+              : "Try a different search term or browse all categories."}
+          </p>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setQuery("");
+              setParams({ q: "", category: "", subcategoryId: "" });
+            }}
+          >
+            Browse all sportswear
           </Button>
         </div>
+      ) : (
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+          {filtered.map((p) => (
+            <ProductCard key={p.id} product={p} />
+          ))}
+        </div>
+      )}
+
+      <div className="mt-14 rounded-xl bg-charcoal p-8 text-center">
+        <h2 className="font-display text-2xl font-extrabold text-white sm:text-3xl">
+          Need your team's identity on these?
+        </h2>
+        <p className="mx-auto mt-2 max-w-md text-sm text-white/70">
+          Customise colours, logo, names and numbers with a minimum order of just 20 pieces.
+        </p>
+        <Button asChild className="mt-5">
+          <Link href="/custom-teamwear">Design Custom Teamwear</Link>
+        </Button>
       </div>
-    </SiteLayout>
-  );
+    </div>
+  </SiteLayout >
+);
 }
