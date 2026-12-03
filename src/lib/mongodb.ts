@@ -1,15 +1,16 @@
 import "server-only";
 
 import { MongoClient, type Collection } from "mongodb";
-import type { CatalogSnapshot } from "./types";
+import type { CatalogSnapshot, Order, StockMovement } from "./types";
 
-interface CatalogDocument extends CatalogSnapshot {
+export interface CatalogDocument extends CatalogSnapshot {
   _id: string;
   revision: number;
 }
 
 declare global {
   var __jerzovaMongoClientPromise: Promise<MongoClient> | undefined;
+  var __jerzovaIndexesReady: boolean | undefined;
 }
 
 function getMongoClientPromise(): Promise<MongoClient> {
@@ -22,7 +23,34 @@ function getMongoClientPromise(): Promise<MongoClient> {
   return globalThis.__jerzovaMongoClientPromise;
 }
 
-export async function getCatalogCollection(): Promise<Collection<CatalogDocument>> {
-  const client = await getMongoClientPromise();
-  return client.db(process.env["MONGODB_DB"] || "jercyecom").collection<CatalogDocument>("catalog");
-}
+  async function getDb() {
+    const client = await getMongoClientPromise();
+    const db = client.db(process.env["MONGODB_DB"] || "jercyecom");
+    if (!globalThis.__jerzovaIndexesReady) {
+      globalThis.__jerzovaIndexesReady = true;
+      await Promise.all([
+        db.collection("inventory_movements").createIndex({ productId: 1, createdAt: -1 }),
+        db.collection("inventory_movements").createIndex({ variantId: 1 }),
+        db.collection("inventory_movements").createIndex({ sku: 1 }),
+        db.collection("orders").createIndex({ id: 1 }, { unique: true }),
+      ]).catch(() => {
+        globalThis.__jerzovaIndexesReady = false;
+      });
+    }
+    return db;
+  }
+
+  export async function getCatalogCollection(): Promise<Collection<CatalogDocument>> {
+    const db = await getDb();
+    return db.collection<CatalogDocument>("catalog");
+  }
+
+  export async function getInventoryMovementsCollection(): Promise<Collection<StockMovement>> {
+    const db = await getDb();
+    return db.collection<StockMovement>("inventory_movements");
+  }
+
+  export async function getOrdersCollection(): Promise<Collection<Order>> {
+    const db = await getDb();
+    return db.collection<Order>("orders");
+  }
