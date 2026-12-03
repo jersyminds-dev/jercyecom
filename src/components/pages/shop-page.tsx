@@ -8,6 +8,7 @@ import { ProductCard } from "@/components/site/product-card";
 import { SiteLayout } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
 import { getUniqueCategories, useStore } from "@/lib/store";
+import type { Product } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type SortKey = "featured" | "price-asc" | "price-desc" | "name";
@@ -120,6 +121,8 @@ export function ShopPage() {
   const initialQuery = searchParams.get("q") ?? "";
   const category = searchParams.get("category") ?? "";
   const subcategoryId = searchParams.get("subcategory") ?? "";
+  const item = searchParams.get("item") ?? "";
+  const hasSpecificPointFilter = Boolean(category || subcategoryId || item);
 
   const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState<SortKey>("featured");
@@ -177,7 +180,8 @@ export function ShopPage() {
   }, [products, initialQuery, category, subcategoryId, sort]);
 
   const activeCategory = categories.find((c) => c.slug === category);
-  const activeSubcategory = subcategories.find((item) => item.id === subcategoryId);
+  const activeSubcategory = subcategories.find((sub) => sub.id === subcategoryId);
+  const pageTitle = activeSubcategory?.name ?? activeCategory?.name ?? (item || "Shop All Sportswear");
 
   return (
     <SiteLayout>
@@ -240,11 +244,7 @@ export function ShopPage() {
                 onClick={() =>
                   setParams({
                     category: c.slug,
-                    group: "",
-                    badge: "",
-                    sport: "",
-                    item: "",
-                    sale: "",
+                    subcategoryId: "",
                   })
                 }
                 className={cn(

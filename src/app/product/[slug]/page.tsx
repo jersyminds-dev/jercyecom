@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { SiteLayout } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
 import { findProductVariant, getVariantStatus } from "@/lib/inventory";
+import { colorHex } from "@/lib/seed";
 import { addToCart, formatINR, useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +50,11 @@ export default function ProductPage() {
 
   const category = categories.find((item) => item.slug === product.categorySlug);
   const images = product.images.length ? product.images : [""];
+  const colorImageUrl = color ? product.colorImages?.[color] : undefined;
+  const displayedImage = colorImageUrl || images[activeImage];
+  const activeColorHex = color ? colorHex(color) : "";
+  const shouldApplyColorTint =
+    Boolean(color) && !colorImageUrl && activeColorHex.toLowerCase() !== "#f8f8f8";
   const hasVariants = (product.variants ?? []).length > 0;
   const selectedVariant = hasVariants ? findProductVariant(product, size, color) : undefined;
   const displayPrice = selectedVariant ? selectedVariant.salePrice : product.price;
@@ -81,14 +87,30 @@ export default function ProductPage() {
             }}
           >
             <img
-              src={images[activeImage]}
-              alt={`${product.name} — ${PRODUCT_VIEWS[activeImage] ?? `view ${activeImage + 1}`}`}
+              src={displayedImage}
+              alt={`${product.name} — ${color || PRODUCT_VIEWS[activeImage] || `view ${activeImage + 1}`}`}
               width={1024}
               height={1024}
               fetchPriority="high"
               decoding="async"
-              className="aspect-square w-full object-contain"
+              className="aspect-square w-full object-contain transition-all duration-300"
             />
+            {shouldApplyColorTint && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 mix-blend-multiply transition-colors duration-300"
+                style={{ backgroundColor: activeColorHex, opacity: 0.32 }}
+              />
+            )}
+            {color && (
+              <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-charcoal shadow-sm">
+                <span
+                  className="h-3 w-3 rounded-full border border-black/20"
+                  style={{ backgroundColor: activeColorHex }}
+                />
+                {color}
+              </span>
+            )}
             {images.length > 1 && (
               <>
                 <button
@@ -199,21 +221,38 @@ export default function ProductPage() {
                 ))}
               </select>
             </label>
-            <label className="label-text">
-              Colour
-              <select
-                value={color}
-                onChange={(event) => {
-                  setColor(event.target.value);
-                  setAdded(false);
-                }}
-                className="field mt-2"
-              >
-                {product.colors.map((option) => (
-                  <option key={option}>{option}</option>
-                ))}
-              </select>
-            </label>
+            <div className="label-text">
+              <span>
+                Colour{color ? `: ${color}` : ""}
+              </span>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {product.colors.map((option) => {
+                  const selected = color === option;
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => {
+                        setColor(option);
+                        setAdded(false);
+                      }}
+                      className={cn(
+                        "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all",
+                        selected
+                          ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/25"
+                          : "border-border bg-card text-foreground hover:border-primary",
+                      )}
+                    >
+                      <span
+                        className="h-3.5 w-3.5 rounded-full border border-black/20"
+                        style={{ backgroundColor: colorHex(option) }}
+                      />
+                      {option}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
           <div className="mt-4 flex items-center gap-3">
             <label className="label-text flex items-center gap-2">

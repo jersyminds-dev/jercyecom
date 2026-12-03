@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, Heart, ShoppingBag } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Product } from "@/lib/types";
+import { colorHex } from "@/lib/seed";
 import { addToCart, formatINR, toggleWishlist, useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -19,10 +20,16 @@ export function ProductCard({ product }: { product: Product }) {
   const { wishlist } = useStore();
   const wished = wishlist.includes(product.id);
   const [activeImage, setActiveImage] = useState(0);
+  const [selectedColor, setSelectedColor] = useState<string>("");
   const [hoveringGallery, setHoveringGallery] = useState(false);
   const [added, setAdded] = useState(false);
   const touchStartX = useRef<number | null>(null);
   const images = product.images.length ? product.images : [""];
+  const colorImageUrl = selectedColor ? product.colorImages?.[selectedColor] : undefined;
+  const displayedImage = colorImageUrl || images[activeImage];
+  const activeColorHex = selectedColor ? colorHex(selectedColor) : "";
+  const shouldApplyTint =
+    Boolean(selectedColor) && !colorImageUrl && activeColorHex.toLowerCase() !== "#f8f8f8";
 
   useEffect(() => {
     if (!hoveringGallery || images.length < 2) return;
@@ -57,7 +64,7 @@ export function ProductCard({ product }: { product: Product }) {
       >
         <Link href={`/product/${product.slug}`} className="relative block overflow-hidden">
           <img
-            src={images[activeImage]}
+            src={displayedImage}
             alt={product.name}
             width={1024}
             height={1024}
@@ -65,6 +72,13 @@ export function ProductCard({ product }: { product: Product }) {
             decoding="async"
             className="aspect-square w-full object-cover transition-opacity duration-300"
           />
+          {shouldApplyTint && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 mix-blend-multiply transition-colors duration-300"
+              style={{ backgroundColor: activeColorHex, opacity: 0.3 }}
+            />
+          )}
           <div className="absolute left-3 top-3 flex flex-col gap-1.5">
             {product.badges.map((b) => (
               <span
@@ -135,6 +149,27 @@ export function ProductCard({ product }: { product: Product }) {
           {product.name}
         </Link>
         <p className="mt-0.5 text-xs text-muted-foreground">{product.fabric}</p>
+        {product.colors.length > 0 && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Select colour">
+            {product.colors.slice(0, 6).map((c) => {
+              const active = selectedColor === c;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  title={c}
+                  aria-label={`Preview ${c}`}
+                  onClick={() => setSelectedColor(active ? "" : c)}
+                  className={cn(
+                    "h-4 w-4 rounded-full border border-black/25 transition-transform hover:scale-110",
+                    active && "ring-2 ring-primary ring-offset-1",
+                  )}
+                  style={{ backgroundColor: colorHex(c) }}
+                />
+              );
+            })}
+          </div>
+        )}
         <div className="mt-3 flex items-baseline gap-2">
           <span className="text-lg font-bold text-foreground">{formatINR(product.price)}</span>
           {product.comparePrice && product.comparePrice > product.price && (
@@ -146,7 +181,12 @@ export function ProductCard({ product }: { product: Product }) {
         <button
           type="button"
           onClick={() => {
-            addToCart(product.id, product.sizes[0] ?? "M", product.colors[0] ?? "", 1);
+            addToCart(
+              product.id,
+              product.sizes[0] ?? "M",
+              selectedColor || product.colors[0] || "",
+              1,
+            );
             setAdded(true);
           }}
           className={cn(

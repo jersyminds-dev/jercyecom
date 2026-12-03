@@ -87,6 +87,7 @@ export interface Product {
   sizeLength?: string;
   sizes: string[];
   colors: string[];
+  colorImages?: Record<string, string>;
   badges: Badge[];
   offerTitle?: string;
   tags?: string[];

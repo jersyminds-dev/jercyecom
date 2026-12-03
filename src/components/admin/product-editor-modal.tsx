@@ -103,6 +103,9 @@ export function ProductEditorModal({
   const [selectedSizes, setSelectedSizes] = useState<string[]>(
     initialProduct?.sizes?.length ? initialProduct.sizes : ["S", "M", "L", "XL"],
   );
+  const [colorImages, setColorImages] = useState<Record<string, string>>(
+    initialProduct?.colorImages ?? {},
+  );
 
   // Variants
   const [variants, setVariants] = useState<ProductVariant[]>(initialProduct?.variants ?? []);
@@ -254,6 +257,19 @@ export function ProductEditorModal({
     );
   }
 
+  async function handleColorImageUpload(colorName: string, event: ChangeEvent<HTMLInputElement>) {
+    const files = event.currentTarget.files;
+    if (!files || files.length === 0) return;
+    const result = await uploadImages(files);
+    if (result.error) setImageError(result.error);
+    else setImageError("");
+    const first = result.images[0];
+    if (first) {
+      setColorImages((prev) => ({ ...prev, [colorName]: first.dataUrl }));
+    }
+    event.currentTarget.value = "";
+  }
+
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const files = event.currentTarget.files;
     if (!files || files.length === 0) return;
@@ -346,6 +362,13 @@ export function ProductEditorModal({
       hasSizes,
       variants,
       totalStock,
+      ...(Object.keys(colorImages).length > 0
+        ? {
+          colorImages: Object.fromEntries(
+            Object.entries(colorImages).filter(([, url]) => url.trim().length > 0),
+          ),
+        }
+        : {}),
       featured,
       newProduct,
       premiumProduct,
@@ -566,6 +589,76 @@ export function ProductEditorModal({
                     <Plus className="h-4 w-4" /> Add Color
                   </Button>
                 </div>
+                {colors.length > 0 && (
+                  <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                      Colour-Wise Image (URL or Upload — switches product photo when customer clicks colour)
+                    </p>
+                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                      {colors.map((c) => {
+                        const imgVal = colorImages[c] ?? "";
+                        return (
+                          <div
+                            key={c}
+                            className="flex items-center gap-2 rounded-md border bg-white p-1.5"
+                          >
+                            {imgVal ? (
+                              <img
+                                src={imgVal}
+                                alt={c}
+                                className="h-8 w-8 shrink-0 rounded border object-cover"
+                              />
+                            ) : (
+                              <span
+                                className="h-4 w-4 shrink-0 rounded-full border border-black/20"
+                                style={{ backgroundColor: colorHex(c) }}
+                                title={c}
+                              />
+                            )}
+                            <span className="w-16 truncate text-xs font-semibold">{c}</span>
+                            <input
+                              value={imgVal.startsWith("data:image/") ? "" : imgVal}
+                              onChange={(e) =>
+                                setColorImages((prev) => ({ ...prev, [c]: e.target.value }))
+                              }
+                              placeholder={
+                                imgVal.startsWith("data:image/")
+                                  ? "Uploaded image"
+                                  : "Image URL"
+                              }
+                              className="field min-w-0 flex-1 px-2 py-1 text-xs"
+                            />
+                            <label className="cursor-pointer rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
+                              Upload
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                className="hidden"
+                                onChange={(e) => void handleColorImageUpload(c, e)}
+                              />
+                            </label>
+                            {imgVal && (
+                              <button
+                                type="button"
+                                aria-label={`Clear ${c} image`}
+                                onClick={() =>
+                                  setColorImages((prev) => {
+                                    const next = { ...prev };
+                                    delete next[c];
+                                    return next;
+                                  })
+                                }
+                                className="rounded p-1 text-slate-400 hover:text-destructive"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
@@ -976,25 +1069,50 @@ export function ProductEditorModal({
                   />
                 </div>
                 {imageError && <p className="mt-1 text-xs text-destructive">{imageError}</p>}
-                {uploadedImages.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {uploadedImages.map((img, i) => (
-                      <div key={i} className="relative rounded border p-1">
-                        <img src={img.dataUrl} alt="" className="h-14 w-14 object-contain" />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setUploadedImages((prev) => prev.filter((_, idx) => idx !== i))
-                          }
-                          className="absolute -right-1 -top-1 rounded-full bg-white p-0.5 text-destructive shadow"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </div>
+                  {(imageUrls.trim() || uploadedImages.length > 0) && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {imageUrls
+                        .split(",")
+                        .map((u) => u.trim())
+                        .filter(Boolean)
+                        .map((url, i) => (
+                          <div key={`${url}-${i}`} className="relative rounded border bg-white p-1">
+                            <img src={url} alt="" className="h-16 w-16 object-contain" />
+                            <button
+                              type="button"
+                              aria-label="Remove image URL"
+                              onClick={() => {
+                                const nextUrls = imageUrls
+                                  .split(",")
+                                  .map((u) => u.trim())
+                                  .filter(Boolean)
+                                  .filter((_, idx) => idx !== i);
+                                setImageUrls(nextUrls.join(", "));
+                              }}
+                              className="absolute -right-1 -top-1 rounded-full bg-white p-0.5 text-destructive shadow"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ))}
+                      {uploadedImages.map((img, i) => (
+                          <div key={i} className="relative rounded border bg-white p-1">
+                            <img src={img.dataUrl} alt="" className="h-16 w-16 object-contain" />
+                            <button
+                              type="button"
+                              aria-label="Remove uploaded image"
+                              onClick={() =>
+                                setUploadedImages((prev) => prev.filter((_, idx) => idx !== i))
+                              }
+                              className="absolute -right-1 -top-1 rounded-full bg-white p-0.5 text-destructive shadow"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </div>
                     ))}
-                  </div>
-                )}
-              </div>
+                        </div>
+                      )}
+                    </div>
             </div>
           </section>
 
