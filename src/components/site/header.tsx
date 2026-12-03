@@ -97,9 +97,36 @@ export function Header() {
   const closeTimerRef = useRef<number | null>(null);
   const count = getCartCount(cart);
 
+  const cancelClose = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+
+  const scheduleClose = () => {
+    cancelClose();
+    closeTimerRef.current = window.setTimeout(() => {
+      setOpenSection(null);
+      closeTimerRef.current = null;
+    }, 150);
+  };
+
+  const handleHoverSection = (id: NavMenuSection["id"] | null) => {
+    cancelClose();
+    setOpenSection(id);
+  };
+
+  const activeMegaMenu = openSection
+    ? (NAV_SECTIONS.find((section) => section.id === openSection && section.columns) ?? null)
+    : null;
+
   useEffect(() => {
     setMenuOpen(false);
+    setOpenSection(null);
   }, [pathname]);
+
+  useEffect(() => () => cancelClose(), []);
 
   return (
     <header
