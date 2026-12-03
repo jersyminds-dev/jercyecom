@@ -388,14 +388,14 @@ export function ProductEditorModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/55 p-3 sm:p-6"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={isNew ? "Add Product" : `Edit ${initialProduct?.name}`}
     >
       <form
         onSubmit={handleSubmit}
-        className="my-4 w-full max-w-5xl rounded-2xl bg-white p-5 shadow-2xl sm:p-7"
+        className="my-4 w-full max-w-5xl rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-7"
       >
         <div className="flex items-center justify-between border-b border-slate-200 pb-4">
           <div>
@@ -1069,50 +1069,50 @@ export function ProductEditorModal({
                   />
                 </div>
                 {imageError && <p className="mt-1 text-xs text-destructive">{imageError}</p>}
-                  {(imageUrls.trim() || uploadedImages.length > 0) && (
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {imageUrls
-                        .split(",")
-                        .map((u) => u.trim())
-                        .filter(Boolean)
-                        .map((url, i) => (
-                          <div key={`${url}-${i}`} className="relative rounded border bg-white p-1">
-                            <img src={url} alt="" className="h-16 w-16 object-contain" />
-                            <button
-                              type="button"
-                              aria-label="Remove image URL"
-                              onClick={() => {
-                                const nextUrls = imageUrls
-                                  .split(",")
-                                  .map((u) => u.trim())
-                                  .filter(Boolean)
-                                  .filter((_, idx) => idx !== i);
-                                setImageUrls(nextUrls.join(", "));
-                              }}
-                              className="absolute -right-1 -top-1 rounded-full bg-white p-0.5 text-destructive shadow"
-                            >
-                              <X className="h-3 w-3" />
-                            </button>
-                          </div>
-                        ))}
-                      {uploadedImages.map((img, i) => (
-                          <div key={i} className="relative rounded border bg-white p-1">
-                            <img src={img.dataUrl} alt="" className="h-16 w-16 object-contain" />
-                            <button
-                              type="button"
-                              aria-label="Remove uploaded image"
-                              onClick={() =>
-                                setUploadedImages((prev) => prev.filter((_, idx) => idx !== i))
-                              }
-                              className="absolute -right-1 -top-1 rounded-full bg-white p-0.5 text-destructive shadow"
-                            >
-                              <X className="h-3 w-3" />
-                            </button>
-                          </div>
-                    ))}
+                {(imageUrls.trim() || uploadedImages.length > 0) && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {imageUrls
+                      .split(",")
+                      .map((u) => u.trim())
+                      .filter(Boolean)
+                      .map((url, i) => (
+                        <div key={`${url}-${i}`} className="relative rounded border bg-white p-1">
+                          <img src={url} alt="" className="h-16 w-16 object-contain" />
+                          <button
+                            type="button"
+                            aria-label="Remove image URL"
+                            onClick={() => {
+                              const nextUrls = imageUrls
+                                .split(",")
+                                .map((u) => u.trim())
+                                .filter(Boolean)
+                                .filter((_, idx) => idx !== i);
+                              setImageUrls(nextUrls.join(", "));
+                            }}
+                            className="absolute -right-1 -top-1 rounded-full bg-white p-0.5 text-destructive shadow"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
                         </div>
-                      )}
-                    </div>
+                      ))}
+                    {uploadedImages.map((img, i) => (
+                      <div key={i} className="relative rounded border bg-white p-1">
+                        <img src={img.dataUrl} alt="" className="h-16 w-16 object-contain" />
+                        <button
+                          type="button"
+                          aria-label="Remove uploaded image"
+                          onClick={() =>
+                            setUploadedImages((prev) => prev.filter((_, idx) => idx !== i))
+                          }
+                          className="absolute -right-1 -top-1 rounded-full bg-white p-0.5 text-destructive shadow"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </section>
 
