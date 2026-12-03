@@ -21,24 +21,95 @@ export interface CatalogSnapshot {
   subcategories: Subcategory[];
 }
 
+export interface ProductVariant {
+  id: string;
+  size: string;
+  color: string;
+  sku: string;
+  barcode?: string;
+  originalPrice: number;
+  salePrice: number;
+  stockQuantity: number;
+  lowStockThreshold: number;
+  weight?: number;
+  isActive: boolean;
+}
+
+export type StockTransactionType =
+  | "Initial Stock"
+  | "Purchase"
+  | "Sale"
+  | "Customer Return"
+  | "Damaged Stock"
+  | "Manual Adjustment"
+  | "Stock Correction";
+
+export const STOCK_TRANSACTION_TYPES: StockTransactionType[] = [
+  "Initial Stock",
+  "Purchase",
+  "Sale",
+  "Customer Return",
+  "Damaged Stock",
+  "Manual Adjustment",
+  "Stock Correction",
+];
+
+export interface StockMovement {
+  id: string;
+  productId: string;
+  productName: string;
+  variantId: string;
+  sku: string;
+  size: string;
+  color: string;
+  previousStock: number;
+  changedQuantity: number;
+  newStock: number;
+  transactionType: StockTransactionType;
+  reason: string;
+  userId: string;
+  createdAt: string;
+}
+
 export interface Product {
   id: string;
   slug: string;
   name: string;
   categorySlug: string;
   subcategoryId?: string;
+  sku?: string;
+  barcode?: string;
   price: number;
   comparePrice?: number;
   images: string[];
   description: string;
   fabric?: string;
+  sizeLength?: string;
   sizes: string[];
   colors: string[];
   badges: Badge[];
+  offerTitle?: string;
+  tags?: string[];
+  hasSizes?: boolean;
+  variants?: ProductVariant[];
+  totalStock?: number;
+  featured?: boolean;
+  newProduct?: boolean;
+  premiumProduct?: boolean;
+  trendingProduct?: boolean;
+  liveSpecial?: boolean;
+  limitedOffer?: boolean;
+  prebookingEnabled?: boolean;
+  rating?: number;
+  reviews?: number;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface CartItem {
   productId: string;
+  variantId?: string;
+  sku?: string;
   size: string;
   color: string;
   qty: number;
@@ -60,6 +131,8 @@ export interface CustomerInfo {
 
 export interface OrderItem {
   productId: string;
+  variantId?: string;
+  sku?: string;
   name: string;
   image: string;
   price: number;
@@ -164,4 +237,4 @@ export interface WebsiteSettings {
   freeShippingAbove: number;
 }
 
-export const SIZE_OPTIONS = ["S", "M", "L", "XL", "XXL"] as const;
+export const SIZE_OPTIONS = ["S", "M", "L", "XL", "XXL", "XXXL"] as const;
