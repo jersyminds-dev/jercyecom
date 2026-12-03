@@ -6,13 +6,32 @@ export interface Category {
   name: string;
   description: string;
   image: string;
+  imageAlt?: string;
+  displayOrder?: number;
+  isActive?: boolean;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoKeywords?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Subcategory {
   id: string;
   name: string;
+  slug?: string;
   categoryId: string;
   menuGroup?: string;
+  description?: string;
+  image?: string;
+  imageAlt?: string;
+  displayOrder?: number;
+  isActive?: boolean;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoKeywords?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface CatalogSnapshot {
@@ -21,12 +40,38 @@ export interface CatalogSnapshot {
   subcategories: Subcategory[];
 }
 
+export interface ProductVariant {
+  id: string;
+  size: string;
+  color: string;
+  sku: string;
+  barcode?: string;
+  originalPrice: number;
+  salePrice: number;
+  stockQuantity: number;
+  lowStockThreshold: number;
+  weight?: number;
+  isActive: boolean;
+}
+
+export type StockTransactionType =
+  | "Initial Stock"
+  | "Purchase"
+  | "Sale"
+  | "Customer Return"
+  | "Damaged Stock"
+  | "Manual Adjustment"
+  | "Stock Correction";
+
 export interface Product {
   id: string;
   slug: string;
   name: string;
+  categoryId?: string;
   categorySlug: string;
   subcategoryId?: string;
+  sku?: string;
+  barcode?: string;
   price: number;
   comparePrice?: number;
   images: string[];
@@ -35,6 +80,11 @@ export interface Product {
   sizes: string[];
   colors: string[];
   badges: Badge[];
+  hasSizes?: boolean;
+  variants?: ProductVariant[];
+  totalStock?: number;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface CartItem {

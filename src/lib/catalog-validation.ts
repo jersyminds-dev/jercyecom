@@ -22,7 +22,10 @@ function isCategory(value: unknown): value is Category {
     typeof value["slug"] === "string" &&
     typeof value["name"] === "string" &&
     typeof value["description"] === "string" &&
-    typeof value["image"] === "string"
+    typeof value["image"] === "string" &&
+    (value["isActive"] === undefined || typeof value["isActive"] === "boolean") &&
+    (value["displayOrder"] === undefined ||
+      (typeof value["displayOrder"] === "number" && Number.isFinite(value["displayOrder"])))
   );
 }
 
@@ -32,7 +35,11 @@ function isSubcategory(value: unknown): value is Subcategory {
     typeof value["id"] === "string" &&
     typeof value["name"] === "string" &&
     typeof value["categoryId"] === "string" &&
-    (value["menuGroup"] === undefined || typeof value["menuGroup"] === "string")
+      (value["slug"] === undefined || typeof value["slug"] === "string") &&
+    (value["menuGroup"] === undefined || typeof value["menuGroup"] === "string") &&
+    (value["isActive"] === undefined || typeof value["isActive"] === "boolean") &&
+    (value["displayOrder"] === undefined ||
+      (typeof value["displayOrder"] === "number" && Number.isFinite(value["displayOrder"])))
   );
 }
 

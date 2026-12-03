@@ -8,6 +8,7 @@ import {
   Boxes,
   ChartNoAxesCombined,
   ClipboardList,
+  FolderTree,
   ImagePlus,
   LayoutDashboard,
   Package,
@@ -18,7 +19,9 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import { CategoryManagement } from "@/components/admin/category-management";
 import { Button } from "@/components/ui/button";
+import { isCategoryActive, sortByDisplayOrder } from "@/lib/category-helpers";
 import {
   deleteCategory,
   deleteCustomOrder,
@@ -30,6 +33,7 @@ import {
   isAdminLoggedIn,
   logoutAdmin,
   clearAdminSessionFlag,
+  refreshCatalogFromServer,
   syncCatalogForAdmin,
   verifyAdminSession,
   saveCategory,
@@ -44,11 +48,19 @@ import type { Badge, Category, OrderStatus, Product, Subcategory } from "@/lib/t
 import { ORDER_STATUSES } from "@/lib/types";
 
 type AdminTab =
-  "overview" | "products" | "categories" | "orders" | "custom" | "customers" | "settings";
+  | "overview"
+  | "products"
+  | "categories"
+  | "subcategories"
+  | "orders"
+  | "custom"
+  | "customers"
+  | "settings";
 const TABS: { id: AdminTab; label: string; icon: LucideIcon }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "products", label: "Products", icon: Package },
   { id: "categories", label: "Categories", icon: Tags },
+  { id: "subcategories", label: "Subcategories", icon: FolderTree },
   { id: "orders", label: "Orders", icon: ClipboardList },
   { id: "custom", label: "Teamwear requests", icon: Shirt },
   { id: "customers", label: "Customers", icon: Users },
@@ -137,9 +149,12 @@ export default function AdminDashboard() {
   const router = useRouter();
   const [authenticated, setAuthenticated] = useState<boolean>();
   const [tab, setTab] = useState<AdminTab>("overview");
+  const [selectedSubcategoryParentId, setSelectedSubcategoryParentId] = useState<string>("all");
   const [productEditor, setProductEditor] = useState<Product | "new" | null>(null);
   const [productCategorySlug, setProductCategorySlug] = useState("");
   const [productSubcategoryId, setProductSubcategoryId] = useState("");
+  const [fetchedSubcategories, setFetchedSubcategories] = useState<Subcategory[]>([]);
+  const [loadingSubcategories, setLoadingSubcategories] = useState(false);
   const [uploadedProductImages, setUploadedProductImages] = useState<
     { name: string; dataUrl: string }[]
   >([]);
@@ -195,6 +210,38 @@ export default function AdminDashboard() {
     };
   }, [router]);
 
+  useEffect(() => {
+    const selectedCategory = categories.find((c) => c.slug === productCategorySlug);
+    if (!selectedCategory) {
+      setFetchedSubcategories([]);
+      return;
+    }
+    let cancelled = false;
+    setLoadingSubcategories(true);
+    fetch(`/api/subcategories/category/${encodeURIComponent(selectedCategory.id)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { subcategories?: Subcategory[] } | null) => {
+        if (!cancelled && data && Array.isArray(data.subcategories)) {
+          setFetchedSubcategories(data.subcategories);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setFetchedSubcategories(
+            subcategories.filter(
+              (s) => s.categoryId === selectedCategory.id && s.isActive !== false,
+            ),
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingSubcategories(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [productCategorySlug, categories, subcategories]);
+
   if (authenticated !== true) return <main className="p-8 text-center">Opening admin panel…</main>;
   const customers = deriveCustomers(orders, customOrders);
   const sales = orders
@@ -242,8 +289,8 @@ export default function AdminDashboard() {
       product === "new"
         ? []
         : product.images
-            .filter((image) => image.startsWith("data:image/"))
-            .map((dataUrl) => ({ name: "Uploaded product image", dataUrl })),
+          .filter((image) => image.startsWith("data:image/"))
+          .map((dataUrl) => ({ name: "Uploaded product image", dataUrl })),
     );
     if (productImageInputRef.current) productImageInputRef.current.value = "";
   }
@@ -254,13 +301,13 @@ export default function AdminDashboard() {
       category === "new"
         ? [createCategoryMenuGroupDraft()]
         : groupSubcategoriesByHeading(
-            subcategories.filter((item) => item.categoryId === category.id),
-          ).map((group) =>
-            createCategoryMenuGroupDraft(
-              group.heading,
-              group.subcategories.map((subcategory) => subcategory.name).join(", "),
-            ),
+          subcategories.filter((item) => item.categoryId === category.id),
+        ).map((group) =>
+          createCategoryMenuGroupDraft(
+            group.heading,
+            group.subcategories.map((subcategory) => subcategory.name).join(", "),
           ),
+        ),
     );
     setUploadedCategoryImage(null);
     setCategoryImageError("");
@@ -349,10 +396,12 @@ export default function AdminDashboard() {
       setNotice("Enter a valid non-negative price.");
       return;
     }
+    const selectedCat = categories.find((c) => c.slug === String(form.get("category")));
     const product: Product = {
       id,
       slug: "",
       name: String(form.get("name")).trim(),
+      ...(selectedCat ? { categoryId: selectedCat.id } : {}),
       categorySlug: String(form.get("category")),
       ...(String(form.get("subcategory") ?? "")
         ? { subcategoryId: String(form.get("subcategory")) }
@@ -527,11 +576,10 @@ export default function AdminDashboard() {
                   setTab(item.id);
                   setNotice("");
                 }}
-                className={`group flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition-all ${
-                  tab === item.id
-                    ? "bg-[#111827] text-white shadow-md shadow-slate-900/10"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"
-                }`}
+                className={`group flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition-all ${tab === item.id
+                  ? "bg-[#111827] text-white shadow-md shadow-slate-900/10"
+                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"
+                  }`}
               >
                 <span
                   className={`grid h-8 w-8 place-items-center rounded-lg ${tab === item.id ? "bg-white/10 text-primary" : "bg-slate-100 text-slate-500 group-hover:text-primary"}`}
@@ -573,6 +621,12 @@ export default function AdminDashboard() {
                   {[
                     { label: "Products", value: products.length, icon: Package, tone: "blue" },
                     { label: "Categories", value: categories.length, icon: Tags, tone: "violet" },
+                    {
+                      label: "Subcategories",
+                      value: subcategories.length,
+                      icon: FolderTree,
+                      tone: "blue",
+                    },
                     { label: "Orders", value: orders.length, icon: ClipboardList, tone: "amber" },
                     {
                       label: "Teamwear requests",
@@ -600,38 +654,36 @@ export default function AdminDashboard() {
                           </p>
                         </div>
                         <span
-                          className={`grid h-11 w-11 place-items-center rounded-xl ${
-                            tone === "blue"
-                              ? "bg-blue-50 text-blue-600"
-                              : tone === "violet"
-                                ? "bg-violet-50 text-violet-600"
-                                : tone === "amber"
-                                  ? "bg-amber-50 text-amber-600"
-                                  : tone === "rose"
-                                    ? "bg-rose-50 text-rose-600"
-                                    : tone === "emerald"
-                                      ? "bg-emerald-50 text-emerald-600"
-                                      : "bg-cyan-50 text-cyan-600"
-                          }`}
+                          className={`grid h-11 w-11 place-items-center rounded-xl ${tone === "blue"
+                            ? "bg-blue-50 text-blue-600"
+                            : tone === "violet"
+                              ? "bg-violet-50 text-violet-600"
+                              : tone === "amber"
+                                ? "bg-amber-50 text-amber-600"
+                                : tone === "rose"
+                                  ? "bg-rose-50 text-rose-600"
+                                  : tone === "emerald"
+                                    ? "bg-emerald-50 text-emerald-600"
+                                    : "bg-cyan-50 text-cyan-600"
+                            }`}
                         >
                           <Icon className="h-5 w-5" />
                         </span>
                       </div>
                       <div className="mt-4 h-1 overflow-hidden rounded-full bg-slate-100">
                         <span
-                          className={`block h-full w-1/3 rounded-full ${
-                            tone === "blue"
-                              ? "bg-blue-500"
-                              : tone === "violet"
-                                ? "bg-violet-500"
-                                : tone === "amber"
-                                  ? "bg-amber-500"
-                                  : tone === "rose"
-                                    ? "bg-rose-500"
-                                    : tone === "emerald"
-                                      ? "bg-emerald-500"
-                                      : "bg-cyan-500"
-                          }`}
+                          className={`block h-full w-1/3 rounded-full ${tone === "blue"
+                            ? "bg-blue-500"
+                            : tone === "violet"
+                              ? "bg-violet-500"
+                              : tone === "amber"
+                                ? "bg-amber-500"
+                                : tone === "rose"
+                                  ? "bg-rose-500"
+                                  : tone === "emerald"
+                                    ? "bg-emerald-500"
+                                    : "bg-cyan-500"
+                            }`}
                         />
                       </div>
                     </div>
@@ -656,9 +708,8 @@ export default function AdminDashboard() {
                     {orders.slice(0, 5).map((order, index) => (
                       <div
                         key={order.id}
-                        className={`flex flex-wrap items-center justify-between gap-3 rounded-xl px-3 py-3 text-sm sm:px-4 ${
-                          index % 2 === 0 ? "bg-slate-50" : "bg-white"
-                        }`}
+                        className={`flex flex-wrap items-center justify-between gap-3 rounded-xl px-3 py-3 text-sm sm:px-4 ${index % 2 === 0 ? "bg-slate-50" : "bg-white"
+                          }`}
                       >
                         <span className="flex items-center gap-3">
                           <span className="grid h-9 w-9 place-items-center rounded-lg bg-white text-slate-500 shadow-sm">
@@ -717,9 +768,10 @@ export default function AdminDashboard() {
                       />
                     </label>
                     <label className="label-text">
-                      Category
+                      Main Category *
                       <select
                         name="category"
+                        required
                         className="field mt-1"
                         value={productCategorySlug}
                         onChange={(event) => {
@@ -727,36 +779,45 @@ export default function AdminDashboard() {
                           setProductSubcategoryId("");
                         }}
                       >
-                        {[...categories].reverse().map((category) => (
-                          <option key={category.id} value={category.slug}>
-                            {category.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="label-text">
-                      Subcategory
-                      <select
-                        name="subcategory"
-                        className="field mt-1"
-                        value={productSubcategoryId}
-                        onChange={(event) => setProductSubcategoryId(event.target.value)}
-                      >
-                        <option value="">No subcategory</option>
-                        {subcategories
-                          .filter(
-                            (subcategory) =>
-                              categories.find((category) => category.slug === productCategorySlug)
-                                ?.id === subcategory.categoryId,
-                          )
-                          .map((subcategory) => (
-                            <option key={subcategory.id} value={subcategory.id}>
-                              {subcategory.name}
+                        <option value="">Select Main Category</option>
+                        {
+                          sortByDisplayOrder(
+                            categories.filter(
+                              (category) =>
+                                isCategoryActive(category) ||
+                                category.slug === productCategorySlug,
+                            ),
+                          ).map((category) => (
+                            <option key={category.id} value={category.slug}>
+                              {category.name}
                             </option>
                           ))}
                       </select>
+                    </label>
+                    <label className="label-text">
+                      Subcategory {loadingSubcategories ? "(Loading…)" : ""}
+                      <select
+                        name="subcategory"
+                        disabled={!productCategorySlug || loadingSubcategories}
+                        className="field mt-1 disabled:cursor-not-allowed disabled:bg-slate-100"
+                        value={productSubcategoryId}
+                        onChange={(event) => setProductSubcategoryId(event.target.value)}
+                      >
+                        <option value="">
+                          {!productCategorySlug
+                            ? "Select a Main Category first"
+                            : fetchedSubcategories.length === 0
+                              ? "No active subcategories"
+                              : "Select Subcategory (optional)"}
+                        </option>
+                        {fetchedSubcategories.map((subcategory) => (
+                          <option key={subcategory.id} value={subcategory.id}>
+                            {subcategory.name}
+                          </option>
+                        ))}
+                      </select>
                       <span className="mt-1 block text-xs font-normal text-muted-foreground">
-                        Subcategory choices update when you select a category.
+                        Dynamically loaded from backend for the selected Main Category.
                       </span>
                     </label>
                     <label className="label-text">
@@ -789,8 +850,8 @@ export default function AdminDashboard() {
                           productEditor === "new"
                             ? ""
                             : productEditor.images
-                                .filter((image) => !image.startsWith("data:image/"))
-                                .join(", ")
+                              .filter((image) => !image.startsWith("data:image/"))
+                              .join(", ")
                         }
                         className="field mt-1"
                         placeholder="/images/product.jpg, https://…"
@@ -980,326 +1041,357 @@ export default function AdminDashboard() {
             )}
 
             {tab === "categories" && (
-              <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="font-display text-2xl font-bold">Categories</h2>
-                    <p className="text-sm text-muted-foreground">
-                      Add multiple subcategories to a category, then add products to each one.
-                    </p>
-                  </div>
-                  <Button onClick={() => openCategoryEditor("new")}>Add category</Button>
-                </div>
-                {categoryEditor && (
-                  <form
-                    key={categoryEditor === "new" ? "new" : categoryEditor.id}
-                    onSubmit={submitCategory}
-                    className="mt-5 grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-2"
-                  >
-                    <h3 className="font-display text-xl font-bold sm:col-span-2">
-                      {categoryEditor === "new" ? "New category" : "Edit category"}
-                    </h3>
-                    <label className="label-text">
-                      Name
-                      <input
-                        name="name"
-                        required
-                        defaultValue={categoryEditor === "new" ? "" : categoryEditor.name}
-                        className="field mt-1"
-                      />
-                    </label>
-                    <label className="label-text">
-                      Image URL (optional)
-                      <input
-                        name="image"
-                        defaultValue={
-                          categoryEditor === "new" || categoryEditor.image.startsWith("data:image/")
-                            ? ""
-                            : categoryEditor.image
-                        }
-                        placeholder="Paste an image URL or upload a file"
-                        className="field mt-1"
-                      />
-                    </label>
-                    <div className="sm:col-span-2">
-                      <input
-                        ref={categoryImageInputRef}
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        aria-label="Upload category image"
-                        className="sr-only"
-                        onChange={uploadCategoryImage}
-                      />
-                      <div className="flex flex-wrap items-center gap-3">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => categoryImageInputRef.current?.click()}
-                        >
-                          <ImagePlus className="mr-2 h-4 w-4" />
-                          Upload image from device
-                        </Button>
-                        <span className="text-xs text-muted-foreground">
-                          PNG, JPG, or WEBP · up to 10 MB
-                        </span>
-                      </div>
-                      {(uploadedCategoryImage ||
-                        (categoryEditor !== "new" && categoryEditor.image)) && (
-                        <div className="mt-3 flex items-center gap-3">
-                          <img
-                            src={
-                              uploadedCategoryImage?.dataUrl ??
-                              (categoryEditor !== "new" ? categoryEditor.image : "")
-                            }
-                            alt="Category image preview"
-                            className="h-16 w-16 rounded-lg border object-cover"
-                          />
-                          <span className="text-sm text-muted-foreground">
-                            {uploadedCategoryImage?.name ?? "Current category image"}
-                          </span>
-                          {uploadedCategoryImage && (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={() => setUploadedCategoryImage(null)}
-                            >
-                              Remove upload
-                            </Button>
-                          )}
-                        </div>
-                      )}
-                      {categoryImageError && (
-                        <p role="alert" className="mt-2 text-sm text-destructive">
-                          {categoryImageError}
-                        </p>
-                      )}
+              <>
+                <CategoryManagement
+                  view="categories"
+                  categories={categories}
+                  subcategories={subcategories}
+                  products={products}
+                  onManageSubcategories={(catId) => {
+                    setSelectedSubcategoryParentId(catId);
+                    setTab("subcategories");
+                  }}
+                  onCatalogMutated={async () => {
+                    await refreshCatalogFromServer();
+                  }}
+                  onNotice={setNotice}
+                />
+                <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-display text-2xl font-bold">Categories</h2>
+                      <p className="text-sm text-muted-foreground">
+                        Add multiple subcategories to a category, then add products to each one.
+                      </p>
                     </div>
-                    <label className="label-text sm:col-span-2">
-                      Description (optional)
-                      <textarea
-                        name="description"
-                        defaultValue={categoryEditor === "new" ? "" : categoryEditor.description}
-                        className="field mt-1"
-                      />
-                    </label>
-                    <div className="space-y-3 sm:col-span-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <h4 className="text-sm font-bold">Shop menu groups</h4>
-                          <p className="text-xs text-muted-foreground">
-                            Add a heading and its subcategories. Add products to each subcategory
-                            after saving.
-                          </p>
-                        </div>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() =>
-                            setCategoryMenuGroups((groups) => [
-                              ...groups,
-                              createCategoryMenuGroupDraft(),
-                            ])
+                    <Button onClick={() => openCategoryEditor("new")}>Add category</Button>
+                  </div>
+                  {categoryEditor && (
+                    <form
+                      key={categoryEditor === "new" ? "new" : categoryEditor.id}
+                      onSubmit={submitCategory}
+                      className="mt-5 grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-2"
+                    >
+                      <h3 className="font-display text-xl font-bold sm:col-span-2">
+                        {categoryEditor === "new" ? "New category" : "Edit category"}
+                      </h3>
+                      <label className="label-text">
+                        Name
+                        <input
+                          name="name"
+                          required
+                          defaultValue={categoryEditor === "new" ? "" : categoryEditor.name}
+                          className="field mt-1"
+                        />
+                      </label>
+                      <label className="label-text">
+                        Image URL (optional)
+                        <input
+                          name="image"
+                          defaultValue={
+                            categoryEditor === "new" || categoryEditor.image.startsWith("data:image/")
+                              ? ""
+                              : categoryEditor.image
                           }
-                        >
-                          Add menu heading
-                        </Button>
+                          placeholder="Paste an image URL or upload a file"
+                          className="field mt-1"
+                        />
+                      </label>
+                      <div className="sm:col-span-2">
+                        <input
+                          ref={categoryImageInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          aria-label="Upload category image"
+                          className="sr-only"
+                          onChange={uploadCategoryImage}
+                        />
+                        <div className="flex flex-wrap items-center gap-3">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => categoryImageInputRef.current?.click()}
+                          >
+                            <ImagePlus className="mr-2 h-4 w-4" />
+                            Upload image from device
+                          </Button>
+                          <span className="text-xs text-muted-foreground">
+                            PNG, JPG, or WEBP · up to 10 MB
+                          </span>
+                        </div>
+                        {(uploadedCategoryImage ||
+                          (categoryEditor !== "new" && categoryEditor.image)) && (
+                            <div className="mt-3 flex items-center gap-3">
+                              <img
+                                src={
+                                  uploadedCategoryImage?.dataUrl ??
+                                  (categoryEditor !== "new" ? categoryEditor.image : "")
+                                }
+                                alt="Category image preview"
+                                className="h-16 w-16 rounded-lg border object-cover"
+                              />
+                              <span className="text-sm text-muted-foreground">
+                                {uploadedCategoryImage?.name ?? "Current category image"}
+                              </span>
+                              {uploadedCategoryImage && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => setUploadedCategoryImage(null)}
+                                >
+                                  Remove upload
+                                </Button>
+                              )}
+                            </div>
+                          )}
+                        {categoryImageError && (
+                          <p role="alert" className="mt-2 text-sm text-destructive">
+                            {categoryImageError}
+                          </p>
+                        )}
                       </div>
-                      {categoryMenuGroups.map((group, index) => (
-                        <section
-                          key={group.id}
-                          className="grid gap-3 rounded-lg border border-slate-200 bg-white p-3 sm:grid-cols-2"
-                        >
-                          <div className="flex items-center justify-between gap-3 sm:col-span-2">
-                            <h5 className="text-sm font-semibold">Menu group {index + 1}</h5>
-                            {categoryMenuGroups.length > 1 && (
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={() =>
+                      <label className="label-text sm:col-span-2">
+                        Description (optional)
+                        <textarea
+                          name="description"
+                          defaultValue={categoryEditor === "new" ? "" : categoryEditor.description}
+                          className="field mt-1"
+                        />
+                      </label>
+                      <div className="space-y-3 sm:col-span-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h4 className="text-sm font-bold">Shop menu groups</h4>
+                            <p className="text-xs text-muted-foreground">
+                              Add a heading and its subcategories. Add products to each subcategory
+                              after saving.
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              setCategoryMenuGroups((groups) => [
+                                ...groups,
+                                createCategoryMenuGroupDraft(),
+                              ])
+                            }
+                          >
+                            Add menu heading
+                          </Button>
+                        </div>
+                        {categoryMenuGroups.map((group, index) => (
+                          <section
+                            key={group.id}
+                            className="grid gap-3 rounded-lg border border-slate-200 bg-white p-3 sm:grid-cols-2"
+                          >
+                            <div className="flex items-center justify-between gap-3 sm:col-span-2">
+                              <h5 className="text-sm font-semibold">Menu group {index + 1}</h5>
+                              {categoryMenuGroups.length > 1 && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    setCategoryMenuGroups((groups) =>
+                                      groups.filter((item) => item.id !== group.id),
+                                    )
+                                  }
+                                >
+                                  Remove group
+                                </Button>
+                              )}
+                            </div>
+                            <label className="label-text">
+                              Heading
+                              <input
+                                value={group.menuGroup}
+                                onChange={(event) =>
                                   setCategoryMenuGroups((groups) =>
-                                    groups.filter((item) => item.id !== group.id),
+                                    groups.map((item) =>
+                                      item.id === group.id
+                                        ? { ...item, menuGroup: event.target.value }
+                                        : item,
+                                    ),
                                   )
                                 }
+                                placeholder="e.g. Trending or Clothing"
+                                className="field mt-1"
+                              />
+                            </label>
+                            <label className="label-text">
+                              Subcategory names
+                              <textarea
+                                value={group.names}
+                                onChange={(event) =>
+                                  setCategoryMenuGroups((groups) =>
+                                    groups.map((item) =>
+                                      item.id === group.id
+                                        ? { ...item, names: event.target.value }
+                                        : item,
+                                    ),
+                                  )
+                                }
+                                placeholder="Tops, Shorts, Tracksuits"
+                                className="field mt-1"
+                              />
+                              <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                                Separate multiple subcategories with commas.
+                              </span>
+                            </label>
+                          </section>
+                        ))}
+                      </div>
+                      <div className="flex gap-2 sm:col-span-2">
+                        <Button>Save category</Button>
+                        <Button type="button" variant="outline" onClick={closeCategoryEditor}>
+                          Cancel
+                        </Button>
+                      </div>
+                    </form>
+                  )}
+                  <div className="mt-5 divide-y divide-border">
+                    {categories.map((category) => {
+                      const categorySubcategories = subcategories.filter(
+                        (item) => item.categoryId === category.id,
+                      );
+                      const subcategoryGroups = groupSubcategoriesByHeading(categorySubcategories);
+                      return (
+                        <div key={category.id} className="py-3">
+                          <div className="flex flex-wrap items-center gap-3">
+                            {category.image ? (
+                              <img
+                                src={category.image}
+                                alt=""
+                                className="h-12 w-12 rounded object-cover"
+                              />
+                            ) : (
+                              <span
+                                aria-hidden="true"
+                                className="grid h-12 w-12 place-items-center rounded bg-slate-100 text-slate-400"
                               >
-                                Remove group
-                              </Button>
+                                <ImagePlus className="h-5 w-5" />
+                              </span>
+                            )}
+                            <div className="min-w-40 flex-1">
+                              <p className="font-semibold">{category.name}</p>
+                              <p className="text-xs text-muted-foreground">
+                                Subcategories:{" "}
+                                {subcategories
+                                  .filter((item) => item.categoryId === category.id)
+                                  .map((item) => item.name)
+                                  .join(", ") || "None"}
+                              </p>
+                            </div>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => openCategoryEditor(category)}
+                            >
+                              Edit category & menu
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                if (window.confirm(`Delete "${category.name}"?`))
+                                  void runAdminAction(
+                                    () => deleteCategory(category.id),
+                                    "Category deleted.",
+                                  );
+                              }}
+                            >
+                              Delete
+                            </Button>
+                          </div>
+                          <div className="ml-4 space-y-4 border-l-2 border-slate-100 pl-4 sm:ml-16">
+                            {subcategoryGroups.length ? (
+                              subcategoryGroups.map((group) => (
+                                <section
+                                  key={`${category.id}-${group.heading.toLowerCase() || "other"}`}
+                                  className="rounded-lg bg-slate-50 p-3"
+                                >
+                                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                                    <h3 className="font-display font-bold">
+                                      {group.heading || "Other subcategories"}
+                                    </h3>
+                                  </div>
+                                  <div>
+                                    {group.subcategories.map((subcategory) => {
+                                      const subcategoryProducts = products.filter(
+                                        (product) => product.subcategoryId === subcategory.id,
+                                      );
+                                      return (
+                                        <div
+                                          key={subcategory.id}
+                                          className="border-b border-slate-200 py-3 last:border-b-0"
+                                        >
+                                          <div className="flex flex-wrap items-center justify-between gap-3">
+                                            <div className="min-w-40 flex-1">
+                                              <p className="font-medium">{subcategory.name}</p>
+                                              {subcategoryProducts.length ? (
+                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                  Products:{" "}
+                                                  {subcategoryProducts
+                                                    .map((product) => product.name)
+                                                    .join(", ")}
+                                                </p>
+                                              ) : (
+                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                  No products yet
+                                                </p>
+                                              )}
+                                            </div>
+                                            <Button
+                                              size="sm"
+                                              variant="outline"
+                                              onClick={() => {
+                                                setTab("products");
+                                                setNotice("");
+                                                openProductEditor("new", {
+                                                  categorySlug: category.slug,
+                                                  subcategoryId: subcategory.id,
+                                                });
+                                              }}
+                                            >
+                                              Add product
+                                            </Button>
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </section>
+                              ))
+                            ) : (
+                              <p className="py-3 text-xs text-muted-foreground">
+                                No menu headings yet. Use Add menu heading to organize subcategories.
+                              </p>
                             )}
                           </div>
-                          <label className="label-text">
-                            Heading
-                            <input
-                              value={group.menuGroup}
-                              onChange={(event) =>
-                                setCategoryMenuGroups((groups) =>
-                                  groups.map((item) =>
-                                    item.id === group.id
-                                      ? { ...item, menuGroup: event.target.value }
-                                      : item,
-                                  ),
-                                )
-                              }
-                              placeholder="e.g. Trending or Clothing"
-                              className="field mt-1"
-                            />
-                          </label>
-                          <label className="label-text">
-                            Subcategory names
-                            <textarea
-                              value={group.names}
-                              onChange={(event) =>
-                                setCategoryMenuGroups((groups) =>
-                                  groups.map((item) =>
-                                    item.id === group.id
-                                      ? { ...item, names: event.target.value }
-                                      : item,
-                                  ),
-                                )
-                              }
-                              placeholder="Tops, Shorts, Tracksuits"
-                              className="field mt-1"
-                            />
-                            <span className="mt-1 block text-xs font-normal text-muted-foreground">
-                              Separate multiple subcategories with commas.
-                            </span>
-                          </label>
-                        </section>
-                      ))}
-                    </div>
-                    <div className="flex gap-2 sm:col-span-2">
-                      <Button>Save category</Button>
-                      <Button type="button" variant="outline" onClick={closeCategoryEditor}>
-                        Cancel
-                      </Button>
-                    </div>
-                  </form>
-                )}
-                <div className="mt-5 divide-y divide-border">
-                  {categories.map((category) => {
-                    const categorySubcategories = subcategories.filter(
-                      (item) => item.categoryId === category.id,
-                    );
-                    const subcategoryGroups = groupSubcategoriesByHeading(categorySubcategories);
-                    return (
-                      <div key={category.id} className="py-3">
-                        <div className="flex flex-wrap items-center gap-3">
-                          {category.image ? (
-                            <img
-                              src={category.image}
-                              alt=""
-                              className="h-12 w-12 rounded object-cover"
-                            />
-                          ) : (
-                            <span
-                              aria-hidden="true"
-                              className="grid h-12 w-12 place-items-center rounded bg-slate-100 text-slate-400"
-                            >
-                              <ImagePlus className="h-5 w-5" />
-                            </span>
-                          )}
-                          <div className="min-w-40 flex-1">
-                            <p className="font-semibold">{category.name}</p>
-                            <p className="text-xs text-muted-foreground">
-                              Subcategories:{" "}
-                              {subcategories
-                                .filter((item) => item.categoryId === category.id)
-                                .map((item) => item.name)
-                                .join(", ") || "None"}
-                            </p>
-                          </div>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => openCategoryEditor(category)}
-                          >
-                            Edit category & menu
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              if (window.confirm(`Delete "${category.name}"?`))
-                                void runAdminAction(
-                                  () => deleteCategory(category.id),
-                                  "Category deleted.",
-                                );
-                            }}
-                          >
-                            Delete
-                          </Button>
                         </div>
-                        <div className="ml-4 space-y-4 border-l-2 border-slate-100 pl-4 sm:ml-16">
-                          {subcategoryGroups.length ? (
-                            subcategoryGroups.map((group) => (
-                              <section
-                                key={`${category.id}-${group.heading.toLowerCase() || "other"}`}
-                                className="rounded-lg bg-slate-50 p-3"
-                              >
-                                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                                  <h3 className="font-display font-bold">
-                                    {group.heading || "Other subcategories"}
-                                  </h3>
-                                </div>
-                                <div>
-                                  {group.subcategories.map((subcategory) => {
-                                    const subcategoryProducts = products.filter(
-                                      (product) => product.subcategoryId === subcategory.id,
-                                    );
-                                    return (
-                                      <div
-                                        key={subcategory.id}
-                                        className="border-b border-slate-200 py-3 last:border-b-0"
-                                      >
-                                        <div className="flex flex-wrap items-center justify-between gap-3">
-                                          <div className="min-w-40 flex-1">
-                                            <p className="font-medium">{subcategory.name}</p>
-                                            {subcategoryProducts.length ? (
-                                              <p className="mt-1 text-xs text-muted-foreground">
-                                                Products:{" "}
-                                                {subcategoryProducts
-                                                  .map((product) => product.name)
-                                                  .join(", ")}
-                                              </p>
-                                            ) : (
-                                              <p className="mt-1 text-xs text-muted-foreground">
-                                                No products yet
-                                              </p>
-                                            )}
-                                          </div>
-                                          <Button
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() => {
-                                              setTab("products");
-                                              setNotice("");
-                                              openProductEditor("new", {
-                                                categorySlug: category.slug,
-                                                subcategoryId: subcategory.id,
-                                              });
-                                            }}
-                                          >
-                                            Add product
-                                          </Button>
-                                        </div>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              </section>
-                            ))
-                          ) : (
-                            <p className="py-3 text-xs text-muted-foreground">
-                              No menu headings yet. Use Add menu heading to organize subcategories.
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
+                      );
+                    })}
+                  </div>
+                </section>
+              </>
+            )}
+
+            {tab === "subcategories" && (
+              <CategoryManagement
+                view="subcategories"
+                selectedCategoryId={selectedSubcategoryParentId}
+                onManageSubcategories={(catId) => setSelectedSubcategoryParentId(catId)}
+                categories={categories}
+                subcategories={subcategories}
+                products={products}
+                onCatalogMutated={async () => {
+                  await refreshCatalogFromServer();
+                }}
+                onNotice={setNotice}
+              />
             )}
 
             {tab === "orders" && (
