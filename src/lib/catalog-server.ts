@@ -1,8 +1,12 @@
 import "server-only";
 
-import { getCatalogCollection } from "./mongodb";
+import {
+  getCatalogCollection,
+  getInventoryMovementsCollection,
+  type CatalogDocument,
+} from "./mongodb";
 import { SEED_CATEGORIES, SEED_PRODUCTS } from "./seed";
-import type { CatalogSnapshot, StockTransactionType } from "./types";
+import type { CatalogSnapshot, StockMovement, StockTransactionType } from "./types";
 
 export const CATALOG_ID = "store-catalog";
 
@@ -35,7 +39,7 @@ export async function readServerCatalog(): Promise<{
 export async function writeServerCatalog(
   catalog: CatalogSnapshot,
   expectedRevision: number,
-): Promise<{ ok: true; revision: number } | { ok: false }> {
+): Promise<{ ok: true; revision: number } | { ok: false; doc: CatalogDocument | null }> {
   const collection = await getCatalogCollection();
   const nextRevision = expectedRevision + 1;
   const result = await collection.updateOne(
@@ -51,7 +55,8 @@ export async function writeServerCatalog(
   if (result.matchedCount === 1 || result.upsertedCount === 1) {
     return { ok: true, revision: nextRevision };
   }
-  return { ok: false };
+  const latest = await collection.findOne({ _id: CATALOG_ID });
+  return { ok: false, doc: latest };
 }
 
 export async function recordStockMovements(
@@ -71,6 +76,23 @@ export async function recordStockMovements(
   }>,
 ): Promise<void> {
   if (movements.length === 0) return;
-  // Stock movements are recorded alongside catalog updates when inventory_movements collection is used.
-  void movements;
+  const collection = await getInventoryMovementsCollection();
+  const now = new Date().toISOString();
+  const docs: StockMovement[] = movements.map((m) => ({
+    id: `mov-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+    productId: m.productId,
+    productName: m.productName,
+    variantId: m.variantId,
+    sku: m.sku,
+    size: m.size,
+    color: m.color,
+    previousStock: m.previousStock,
+    changedQuantity: m.changedQuantity,
+    newStock: m.newStock,
+    transactionType: m.transactionType,
+    reason: m.reason,
+    userId: m.userId ?? process.env["ADMIN_USERNAME"] ?? "admin",
+    createdAt: now,
+  }));
+  await collection.insertMany(docs);
 }

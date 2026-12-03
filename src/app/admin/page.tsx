@@ -151,6 +151,7 @@ export default function AdminDashboard() {
   const [tab, setTab] = useState<AdminTab>("overview");
   const [selectedSubcategoryParentId, setSelectedSubcategoryParentId] = useState<string>("all");
   const [productEditor, setProductEditor] = useState<Product | "new" | null>(null);
+  const [inventoryProductId, setInventoryProductId] = useState<string | null>(null);
   const [productCategorySlug, setProductCategorySlug] = useState("");
   const [productSubcategoryId, setProductSubcategoryId] = useState("");
   const [fetchedSubcategories, setFetchedSubcategories] = useState<Subcategory[]>([]);
@@ -1394,274 +1395,274 @@ export default function AdminDashboard() {
               />
             )}
 
-            {tab === "orders" && (
-              <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                <h2 className="font-display text-2xl font-bold">Customer orders</h2>
-                {orders.length ? (
-                  <div className="mt-4 space-y-4">
-                    {orders.map((order) => (
-                      <article key={order.id} className="rounded-lg border border-border p-4">
-                        <div className="flex flex-wrap justify-between gap-3">
-                          <div>
-                            <p className="font-bold">
-                              {order.id} · {order.customer.name}
-                            </p>
-                            <p className="text-sm text-muted-foreground">
-                              {order.customer.email} · {order.customer.phone}
-                            </p>
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              {order.customer.address}, {order.customer.city},{" "}
-                              {order.customer.state} {order.customer.pincode} ·{" "}
-                              {formatDateTime(order.createdAt)}
-                            </p>
-                          </div>
-                          <strong>{formatINR(order.total)}</strong>
-                        </div>
-                        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                          <select
-                            aria-label={`Status for order ${order.id}`}
-                            value={order.status}
-                            onChange={(event) =>
-                              updateOrderStatus(order.id, event.target.value as OrderStatus)
-                            }
-                            className="field w-auto"
-                          >
-                            {ORDER_STATUSES.map((status) => (
-                              <option key={status}>{status}</option>
-                            ))}
-                          </select>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              if (window.confirm(`Delete order ${order.id}?`))
-                                runAdminAction(() => deleteOrder(order.id), "Order deleted.");
-                            }}
-                          >
-                            Delete order
-                          </Button>
-                        </div>
-                        <ul className="mt-3 space-y-1 text-sm">
-                          {order.items.map((item, index) => (
-                            <li key={`${item.productId}-${index}`}>
-                              {item.qty} × {item.name} · {item.size} / {item.color} ·{" "}
-                              {formatINR(item.price * item.qty)}
-                            </li>
-                          ))}
-                        </ul>
-                      </article>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="mt-4 text-sm text-muted-foreground">No orders yet.</p>
-                )}
-              </section>
-            )}
+                                    {tab === "orders" && (
+                                      <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                                        <h2 className="font-display text-2xl font-bold">Customer orders</h2>
+                                        {orders.length ? (
+                                          <div className="mt-4 space-y-4">
+                                            {orders.map((order) => (
+                                              <article key={order.id} className="rounded-lg border border-border p-4">
+                                                <div className="flex flex-wrap justify-between gap-3">
+                                                  <div>
+                                                    <p className="font-bold">
+                                                      {order.id} · {order.customer.name}
+                                                    </p>
+                                                    <p className="text-sm text-muted-foreground">
+                                                      {order.customer.email} · {order.customer.phone}
+                                                    </p>
+                                                    <p className="mt-1 text-xs text-muted-foreground">
+                                                      {order.customer.address}, {order.customer.city},{" "}
+                                                      {order.customer.state} {order.customer.pincode} ·{" "}
+                                                      {formatDateTime(order.createdAt)}
+                                                    </p>
+                                                  </div>
+                                                  <strong>{formatINR(order.total)}</strong>
+                                                </div>
+                                                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                                                  <select
+                                                    aria-label={`Status for order ${order.id}`}
+                                                    value={order.status}
+                                                    onChange={(event) =>
+                                                      updateOrderStatus(order.id, event.target.value as OrderStatus)
+                                                    }
+                                                    className="field w-auto"
+                                                  >
+                                                    {ORDER_STATUSES.map((status) => (
+                                                      <option key={status}>{status}</option>
+                                                    ))}
+                                                  </select>
+                                                  <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() => {
+                                                      if (window.confirm(`Delete order ${order.id}?`))
+                                                        runAdminAction(() => deleteOrder(order.id), "Order deleted.");
+                                                    }}
+                                                  >
+                                                    Delete order
+                                                  </Button>
+                                                </div>
+                                                <ul className="mt-3 space-y-1 text-sm">
+                                                  {order.items.map((item, index) => (
+                                                    <li key={`${item.productId}-${index}`}>
+                                                      {item.qty} × {item.name} · {item.size} / {item.color} ·{" "}
+                                                      {formatINR(item.price * item.qty)}
+                                                    </li>
+                                                  ))}
+                                                </ul>
+                                              </article>
+                                            ))}
+                                          </div>
+                                        ) : (
+                                          <p className="mt-4 text-sm text-muted-foreground">No orders yet.</p>
+                                        )}
+                                      </section>
+                                    )}
 
-            {tab === "custom" && (
-              <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                <h2 className="font-display text-2xl font-bold">Custom teamwear requests</h2>
-                {customOrders.length ? (
-                  <div className="mt-4 space-y-4">
-                    {customOrders.map((order) => (
-                      <article key={order.id} className="rounded-lg border border-border p-4">
-                        <div className="flex flex-wrap items-start justify-between gap-4">
-                          <div className="flex gap-4">
-                            {order.logoDataUrl && (
-                              <img
-                                src={order.logoDataUrl}
-                                alt={`${order.teamName} logo`}
-                                className="h-16 w-16 rounded border border-border object-contain p-1"
-                              />
-                            )}
-                            <div>
-                              <p className="font-bold">
-                                {order.customizationType === "single"
-                                  ? "Single jersey"
-                                  : "Team kit"}{" "}
-                                · {order.teamName}
-                                {order.jerseyNumber ? ` · #${order.jerseyNumber}` : ""} ·{" "}
-                                {order.jerseyType}
-                              </p>
-                              <p className="text-sm text-muted-foreground">
-                                {order.customer.name} · {order.customer.email} ·{" "}
-                                {order.customer.phone}
-                              </p>
-                              <p className="mt-1 text-sm">
-                                {order.totalQty} pieces · {order.primaryColor} /{" "}
-                                {order.secondaryColor} · logo: {order.logoPlacement}
-                              </p>
-                              <p className="text-sm font-semibold">
-                                {formatINR(order.estimatedTotal)} · {order.id} ·{" "}
-                                {formatDateTime(order.createdAt)}
-                              </p>
-                              {order.notes && (
-                                <p className="mt-2 text-sm text-muted-foreground">{order.notes}</p>
-                              )}
-                            </div>
-                          </div>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              if (window.confirm(`Delete request ${order.id}?`))
-                                runAdminAction(
-                                  () => deleteCustomOrder(order.id),
-                                  "Request deleted.",
-                                );
-                            }}
-                          >
-                            Delete
-                          </Button>
-                        </div>
-                        <details className="mt-3 text-sm">
-                          <summary className="cursor-pointer font-semibold">
-                            Player roster ({order.members.length})
-                          </summary>
-                          <ul className="mt-2 grid gap-1 sm:grid-cols-2">
-                            {order.members.map((member) => (
-                              <li key={member.id}>
-                                {member.number}. {member.name} · {member.size} · {member.color}
-                              </li>
-                            ))}
-                          </ul>
-                        </details>
-                        <select
-                          aria-label={`Status for teamwear request ${order.id}`}
-                          value={order.status}
-                          onChange={(event) =>
-                            updateCustomOrderStatus(order.id, event.target.value as OrderStatus)
-                          }
-                          className="field mt-3 w-auto"
-                        >
-                          {ORDER_STATUSES.map((status) => (
-                            <option key={status}>{status}</option>
-                          ))}
-                        </select>
-                      </article>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="mt-4 text-sm text-muted-foreground">No custom requests yet.</p>
-                )}
-              </section>
-            )}
+                                    {tab === "custom" && (
+                                      <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                                        <h2 className="font-display text-2xl font-bold">Custom teamwear requests</h2>
+                                        {customOrders.length ? (
+                                          <div className="mt-4 space-y-4">
+                                            {customOrders.map((order) => (
+                                              <article key={order.id} className="rounded-lg border border-border p-4">
+                                                <div className="flex flex-wrap items-start justify-between gap-4">
+                                                  <div className="flex gap-4">
+                                                    {order.logoDataUrl && (
+                                                      <img
+                                                        src={order.logoDataUrl}
+                                                        alt={`${order.teamName} logo`}
+                                                        className="h-16 w-16 rounded border border-border object-contain p-1"
+                                                      />
+                                                    )}
+                                                    <div>
+                                                      <p className="font-bold">
+                                                        {order.customizationType === "single"
+                                                          ? "Single jersey"
+                                                          : "Team kit"}{" "}
+                                                        · {order.teamName}
+                                                        {order.jerseyNumber ? ` · #${order.jerseyNumber}` : ""} ·{" "}
+                                                        {order.jerseyType}
+                                                      </p>
+                                                      <p className="text-sm text-muted-foreground">
+                                                        {order.customer.name} · {order.customer.email} ·{" "}
+                                                        {order.customer.phone}
+                                                      </p>
+                                                      <p className="mt-1 text-sm">
+                                                        {order.totalQty} pieces · {order.primaryColor} /{" "}
+                                                        {order.secondaryColor} · logo: {order.logoPlacement}
+                                                      </p>
+                                                      <p className="text-sm font-semibold">
+                                                        {formatINR(order.estimatedTotal)} · {order.id} ·{" "}
+                                                        {formatDateTime(order.createdAt)}
+                                                      </p>
+                                                      {order.notes && (
+                                                        <p className="mt-2 text-sm text-muted-foreground">{order.notes}</p>
+                                                      )}
+                                                    </div>
+                                                  </div>
+                                                  <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() => {
+                                                      if (window.confirm(`Delete request ${order.id}?`))
+                                                        runAdminAction(
+                                                          () => deleteCustomOrder(order.id),
+                                                          "Request deleted.",
+                                                        );
+                                                    }}
+                                                  >
+                                                    Delete
+                                                  </Button>
+                                                </div>
+                                                <details className="mt-3 text-sm">
+                                                  <summary className="cursor-pointer font-semibold">
+                                                    Player roster ({order.members.length})
+                                                  </summary>
+                                                  <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+                                                    {order.members.map((member) => (
+                                                      <li key={member.id}>
+                                                        {member.number}. {member.name} · {member.size} · {member.color}
+                                                      </li>
+                                                    ))}
+                                                  </ul>
+                                                </details>
+                                                <select
+                                                  aria-label={`Status for teamwear request ${order.id}`}
+                                                  value={order.status}
+                                                  onChange={(event) =>
+                                                    updateCustomOrderStatus(order.id, event.target.value as OrderStatus)
+                                                  }
+                                                  className="field mt-3 w-auto"
+                                                >
+                                                  {ORDER_STATUSES.map((status) => (
+                                                    <option key={status}>{status}</option>
+                                                  ))}
+                                                </select>
+                                              </article>
+                                            ))}
+                                          </div>
+                                        ) : (
+                                          <p className="mt-4 text-sm text-muted-foreground">No custom requests yet.</p>
+                                        )}
+                                      </section>
+                                    )}
 
-            {tab === "customers" && (
-              <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                <h2 className="font-display text-2xl font-bold">Customers</h2>
-                {customers.length ? (
-                  <div className="mt-4 overflow-x-auto">
-                    <table className="w-full min-w-[640px] text-left text-sm">
-                      <thead>
-                        <tr className="border-b border-border text-muted-foreground">
-                          <th className="py-3">Customer</th>
-                          <th>Contact</th>
-                          <th>Orders</th>
-                          <th>Last order</th>
-                          <th className="text-right">Spend</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {customers.map((customer) => (
-                          <tr key={customer.id} className="border-b border-border/70">
-                            <td className="py-3 font-semibold">{customer.name}</td>
-                            <td>
-                              {customer.email}
-                              <br />
-                              {customer.phone}
-                            </td>
-                            <td>{customer.orderCount}</td>
-                            <td>{formatDateTime(customer.lastOrderAt)}</td>
-                            <td className="text-right">{formatINR(customer.totalSpent)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <p className="mt-4 text-sm text-muted-foreground">No customers yet.</p>
-                )}
-              </section>
-            )}
+                                    {tab === "customers" && (
+                                      <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                                        <h2 className="font-display text-2xl font-bold">Customers</h2>
+                                        {customers.length ? (
+                                          <div className="mt-4 overflow-x-auto">
+                                            <table className="w-full min-w-[640px] text-left text-sm">
+                                              <thead>
+                                                <tr className="border-b border-border text-muted-foreground">
+                                                  <th className="py-3">Customer</th>
+                                                  <th>Contact</th>
+                                                  <th>Orders</th>
+                                                  <th>Last order</th>
+                                                  <th className="text-right">Spend</th>
+                                                </tr>
+                                              </thead>
+                                              <tbody>
+                                                {customers.map((customer) => (
+                                                  <tr key={customer.id} className="border-b border-border/70">
+                                                    <td className="py-3 font-semibold">{customer.name}</td>
+                                                    <td>
+                                                      {customer.email}
+                                                      <br />
+                                                      {customer.phone}
+                                                    </td>
+                                                    <td>{customer.orderCount}</td>
+                                                    <td>{formatDateTime(customer.lastOrderAt)}</td>
+                                                    <td className="text-right">{formatINR(customer.totalSpent)}</td>
+                                                  </tr>
+                                                ))}
+                                              </tbody>
+                                            </table>
+                                          </div>
+                                        ) : (
+                                          <p className="mt-4 text-sm text-muted-foreground">No customers yet.</p>
+                                        )}
+                                      </section>
+                                    )}
 
-            {tab === "settings" && (
-              <form
-                onSubmit={submitSettings}
-                className="mt-6 grid max-w-3xl gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2"
-              >
-                <h2 className="font-display text-2xl font-bold sm:col-span-2">Store settings</h2>
-                <label className="label-text sm:col-span-2">
-                  Announcement bar
-                  <input
-                    name="announcement"
-                    required
-                    defaultValue={settings.announcement}
-                    className="field mt-1"
-                  />
-                </label>
-                <label className="label-text">
-                  Homepage headline
-                  <input
-                    name="heroTitle"
-                    required
-                    defaultValue={settings.heroTitle}
-                    className="field mt-1"
-                  />
-                </label>
-                <label className="label-text">
-                  Free shipping threshold (₹)
-                  <input
-                    name="freeShippingAbove"
-                    type="number"
-                    min="0"
-                    defaultValue={settings.freeShippingAbove}
-                    className="field mt-1"
-                  />
-                </label>
-                <label className="label-text sm:col-span-2">
-                  Homepage subtitle
-                  <textarea
-                    name="heroSubtitle"
-                    required
-                    defaultValue={settings.heroSubtitle}
-                    className="field mt-1"
-                  />
-                </label>
-                <label className="label-text">
-                  Contact email
-                  <input
-                    name="contactEmail"
-                    type="email"
-                    required
-                    defaultValue={settings.contactEmail}
-                    className="field mt-1"
-                  />
-                </label>
-                <label className="label-text">
-                  Contact phone
-                  <input
-                    name="contactPhone"
-                    required
-                    defaultValue={settings.contactPhone}
-                    className="field mt-1"
-                  />
-                </label>
-                <label className="label-text sm:col-span-2">
-                  Contact address
-                  <textarea
-                    name="contactAddress"
-                    required
-                    defaultValue={settings.contactAddress}
-                    className="field mt-1"
-                  />
-                </label>
-                <Button className="sm:col-span-2">Save settings</Button>
-              </form>
-            )}
-          </div>
+                                    {tab === "settings" && (
+                                      <form
+                                        onSubmit={submitSettings}
+                                        className="mt-6 grid max-w-3xl gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2"
+                                      >
+                                        <h2 className="font-display text-2xl font-bold sm:col-span-2">Store settings</h2>
+                                        <label className="label-text sm:col-span-2">
+                                          Announcement bar
+                                          <input
+                                            name="announcement"
+                                            required
+                                            defaultValue={settings.announcement}
+                                            className="field mt-1"
+                                          />
+                                        </label>
+                                        <label className="label-text">
+                                          Homepage headline
+                                          <input
+                                            name="heroTitle"
+                                            required
+                                            defaultValue={settings.heroTitle}
+                                            className="field mt-1"
+                                          />
+                                        </label>
+                                        <label className="label-text">
+                                          Free shipping threshold (₹)
+                                          <input
+                                            name="freeShippingAbove"
+                                            type="number"
+                                            min="0"
+                                            defaultValue={settings.freeShippingAbove}
+                                            className="field mt-1"
+                                          />
+                                        </label>
+                                        <label className="label-text sm:col-span-2">
+                                          Homepage subtitle
+                                          <textarea
+                                            name="heroSubtitle"
+                                            required
+                                            defaultValue={settings.heroSubtitle}
+                                            className="field mt-1"
+                                          />
+                                        </label>
+                                        <label className="label-text">
+                                          Contact email
+                                          <input
+                                            name="contactEmail"
+                                            type="email"
+                                            required
+                                            defaultValue={settings.contactEmail}
+                                            className="field mt-1"
+                                          />
+                                        </label>
+                                        <label className="label-text">
+                                          Contact phone
+                                          <input
+                                            name="contactPhone"
+                                            required
+                                            defaultValue={settings.contactPhone}
+                                            className="field mt-1"
+                                          />
+                                        </label>
+                                        <label className="label-text sm:col-span-2">
+                                          Contact address
+                                          <textarea
+                                            name="contactAddress"
+                                            required
+                                            defaultValue={settings.contactAddress}
+                                            className="field mt-1"
+                                          />
+                                        </label>
+                                        <Button className="sm:col-span-2">Save settings</Button>
+                                      </form>
+                                    )}
+                                  </div>
         </div>
-      </div>
-    </main>
-  );
+                          </div>
+                        </main>
+                        );
 }

@@ -6,7 +6,9 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SiteLayout } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
+import { findProductVariant, getVariantStatus } from "@/lib/inventory";
 import { addToCart, formatINR, useStore } from "@/lib/store";
+import { cn } from "@/lib/utils";
 
 const PRODUCT_VIEWS = ["Front", "Back", "Left", "Right"];
 
@@ -19,6 +21,7 @@ export default function ProductPage() {
   const firstColor = product?.colors[0] ?? "";
   const [size, setSize] = useState(firstSize);
   const [color, setColor] = useState(firstColor);
+  const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
   const touchStartX = useRef<number | null>(null);
@@ -26,6 +29,7 @@ export default function ProductPage() {
   useEffect(() => {
     setActiveImage(0);
     setAdded(false);
+    setQty(1);
     setSize(firstSize);
     setColor(firstColor);
   }, [slug, firstSize, firstColor]);
@@ -45,6 +49,17 @@ export default function ProductPage() {
 
   const category = categories.find((item) => item.slug === product.categorySlug);
   const images = product.images.length ? product.images : [""];
+  const hasVariants = (product.variants ?? []).length > 0;
+  const selectedVariant = hasVariants ? findProductVariant(product, size, color) : undefined;
+  const displayPrice = selectedVariant ? selectedVariant.salePrice : product.price;
+  const displayComparePrice = selectedVariant
+    ? selectedVariant.originalPrice
+    : product.comparePrice;
+  const variantStatus = selectedVariant ? getVariantStatus(selectedVariant) : "Available";
+  const maxAvailable = selectedVariant ? selectedVariant.stockQuantity : 99;
+  const isOutOfStock =
+    hasVariants &&
+    (!selectedVariant || !selectedVariant.isActive || selectedVariant.stockQuantity <= 0);
   const showImage = (index: number) => {
     setActiveImage((index + images.length) % images.length);
   };
@@ -108,9 +123,8 @@ export default function ProductPage() {
                   onClick={() => showImage(index)}
                   aria-label={`View product image ${index + 1}`}
                   aria-pressed={activeImage === index}
-                  className={`shrink-0 overflow-hidden rounded-lg border-2 ${
-                    activeImage === index ? "border-primary" : "border-transparent"
-                  }`}
+                  className={`shrink-0 overflow-hidden rounded-lg border-2 ${activeImage === index ? "border-primary" : "border-transparent"
+                    }`}
                 >
                   <img src={image} alt="" className="h-20 w-20 object-cover" />
                 </button>
@@ -130,13 +144,54 @@ export default function ProductPage() {
           <h1 className="mt-3 font-display text-4xl font-extrabold uppercase">{product.name}</h1>
           <p className="mt-2 text-sm text-muted-foreground">{product.fabric}</p>
           <p className="mt-6 leading-relaxed text-muted-foreground">{product.description}</p>
-          <p className="mt-6 text-2xl font-bold">{formatINR(product.price)}</p>
+          <div className="mt-6 flex flex-wrap items-baseline gap-3">
+            <span className="text-2xl font-bold">{formatINR(displayPrice)}</span>
+            {displayComparePrice && displayComparePrice > displayPrice && (
+              <span className="text-base text-muted-foreground line-through">
+                {formatINR(displayComparePrice)}
+              </span>
+            )}
+          </div>
+          {hasVariants && (
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+              {selectedVariant ? (
+                <>
+                  <span
+                    className={cn(
+                      "rounded-full px-2.5 py-0.5 font-bold",
+                      variantStatus === "Available"
+                        ? "bg-emerald-100 text-emerald-700"
+                        : variantStatus === "Low Stock"
+                          ? "bg-amber-100 text-amber-800"
+                          : "bg-destructive/10 text-destructive",
+                    )}
+                  >
+                    {variantStatus === "Available"
+                      ? `In Stock (${selectedVariant.stockQuantity} available)`
+                      : variantStatus === "Low Stock"
+                        ? `Low Stock — Only ${selectedVariant.stockQuantity} left`
+                        : variantStatus}
+                  </span>
+                  <span className="font-mono text-muted-foreground">
+                    SKU: {selectedVariant.sku}
+                  </span>
+                </>
+              ) : (
+                <span className="rounded-full bg-slate-200 px-2.5 py-0.5 font-bold text-slate-600">
+                  Combination unavailable
+                </span>
+              )}
+            </div>
+          )}
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             <label className="label-text">
               Size
               <select
                 value={size}
-                onChange={(event) => setSize(event.target.value)}
+                onChange={(event) => {
+                  setSize(event.target.value);
+                  setAdded(false);
+                }}
                 className="field mt-2"
               >
                 {product.sizes.map((option) => (
@@ -148,7 +203,10 @@ export default function ProductPage() {
               Colour
               <select
                 value={color}
-                onChange={(event) => setColor(event.target.value)}
+                onChange={(event) => {
+                  setColor(event.target.value);
+                  setAdded(false);
+                }}
                 className="field mt-2"
               >
                 {product.colors.map((option) => (
@@ -157,15 +215,38 @@ export default function ProductPage() {
               </select>
             </label>
           </div>
-          <Button
-            className="mt-6 w-full"
-            onClick={() => {
-              addToCart(product.id, size, color, 1);
-              setAdded(true);
-            }}
-          >
-            {added ? "Added to cart" : "Add to cart"}
-          </Button>
+          <div className="mt-4 flex items-center gap-3">
+            <label className="label-text flex items-center gap-2">
+              Qty
+              <input
+                type="number"
+                min={1}
+                max={Math.max(1, maxAvailable)}
+                value={qty}
+                onChange={(e) =>
+                  setQty(Math.max(1, Math.min(maxAvailable, Math.floor(Number(e.target.value) || 1))))
+                }
+                className="field w-20"
+              />
+            </label>
+            <Button
+              className="flex-1"
+              disabled={isOutOfStock}
+              onClick={() => {
+                addToCart(
+                  product.id,
+                  size,
+                  color,
+                  qty,
+                  selectedVariant?.id,
+                  selectedVariant?.sku,
+                );
+                setAdded(true);
+              }}
+            >
+              {isOutOfStock ? "Out of stock" : added ? "Added to cart" : "Add to cart"}
+            </Button>
+          </div>
           {added && (
             <Link
               href="/cart"

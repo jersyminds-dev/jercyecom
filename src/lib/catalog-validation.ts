@@ -43,6 +43,32 @@ function isSubcategory(value: unknown): value is Subcategory {
   );
 }
 
+function isProductVariant(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value["id"] === "string" &&
+    typeof value["size"] === "string" &&
+    typeof value["color"] === "string" &&
+    typeof value["sku"] === "string" &&
+    (value["barcode"] === undefined || typeof value["barcode"] === "string") &&
+    typeof value["originalPrice"] === "number" &&
+    Number.isFinite(value["originalPrice"]) &&
+    value["originalPrice"] >= 0 &&
+    typeof value["salePrice"] === "number" &&
+    Number.isFinite(value["salePrice"]) &&
+    value["salePrice"] >= 0 &&
+    typeof value["stockQuantity"] === "number" &&
+    Number.isInteger(value["stockQuantity"]) &&
+    value["stockQuantity"] >= 0 &&
+    typeof value["lowStockThreshold"] === "number" &&
+    Number.isInteger(value["lowStockThreshold"]) &&
+    value["lowStockThreshold"] >= 0 &&
+    (value["weight"] === undefined ||
+      (typeof value["weight"] === "number" && Number.isFinite(value["weight"]))) &&
+    typeof value["isActive"] === "boolean"
+  );
+}
+
 function isProduct(value: unknown): value is Product {
   return (
     isRecord(value) &&
@@ -60,7 +86,9 @@ function isProduct(value: unknown): value is Product {
     isStringArray(value["sizes"]) &&
     isStringArray(value["colors"]) &&
     isBadgeArray(value["badges"]) &&
-    (value["subcategoryId"] === undefined || typeof value["subcategoryId"] === "string")
+      (value["subcategoryId"] === undefined || typeof value["subcategoryId"] === "string") &&
+    (value["variants"] === undefined ||
+      (Array.isArray(value["variants"]) && value["variants"].every(isProductVariant)))
   );
 }
 
