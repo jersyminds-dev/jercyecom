@@ -9,19 +9,11 @@ export interface NavMenuColumn {
 }
 
 export interface NavMenuSection {
-  id:
-    | "men"
-    | "women"
-    | "kids"
-    | "sports"
-    | "categories"
-    | "about-us"
-    | "clients"
-    | "certificates"
-    | "catalogues";
+  id: "men" | "women" | "kids" | "sports" | "kit-builder" | "sale";
   label: string;
   href: string;
   audience?: "men" | "women" | "kids";
+  sale?: boolean;
   columns?: NavMenuColumn[];
 }
 
@@ -30,7 +22,7 @@ function shopHref(params: Record<string, string>): string {
   return qs ? `/shop?${qs}` : "/shop";
 }
 
-const ALL_NAV_SECTIONS: NavMenuSection[] = [
+export const NAV_SECTIONS: NavMenuSection[] = [
   {
     id: "men",
     label: "Men",
@@ -352,50 +344,14 @@ const ALL_NAV_SECTIONS: NavMenuSection[] = [
     ],
   },
   {
-    id: "about-us",
-    label: "About Us",
-    href: "/about-us",
+    id: "kit-builder",
+    label: "Kit Builder",
+    href: "/custom-teamwear",
   },
   {
-    id: "clients",
-    label: "Clients",
-    href: "/clients",
+    id: "sale",
+    label: "Sale",
+    href: "/shop?sale=true",
+    sale: true,
   },
-  {
-    id: "certificates",
-    label: "Certificates",
-    href: "/certificates",
-  },
-  {
-    id: "catalogues",
-    label: "Catalogues PDF",
-    href: "/catalogues",
-  },
-];
-
-const audienceColumns = ALL_NAV_SECTIONS.filter(
-  (section) => section.id === "men" || section.id === "women",
-).flatMap((section) =>
-  (section.columns ?? []).map((column) => ({
-    heading: `${section.label.toUpperCase()} - ${column.heading}`,
-    items: column.items,
-  })),
-);
-
-const categoriesSection: NavMenuSection = {
-  id: "categories",
-  label: "Categories",
-  href: "/shop",
-  columns: audienceColumns,
-};
-
-const nonAudienceSections = ALL_NAV_SECTIONS.filter(
-  (section) => section.id !== "men" && section.id !== "women",
-);
-const sportsIndex = nonAudienceSections.findIndex((section) => section.id === "sports");
-
-export const NAV_SECTIONS: NavMenuSection[] = [
-  ...nonAudienceSections.slice(0, sportsIndex + 1),
-  categoriesSection,
-  ...nonAudienceSections.slice(sportsIndex + 1),
 ];

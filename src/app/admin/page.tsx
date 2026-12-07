@@ -13,6 +13,7 @@ import {
   FolderTree,
   ImagePlus,
   LayoutDashboard,
+  MessageSquareText,
   Package,
   Settings2,
   Shirt,
@@ -25,13 +26,14 @@ import { CategoryManagement } from "@/components/admin/category-management";
 import { CertificateManagement } from "@/components/admin/certificate-management";
 import { CatalogueManagement } from "@/components/admin/catalogue-management";
 import { ClientManagement } from "@/components/admin/client-management";
+import { ContactMessageManagement } from "@/components/admin/contact-message-management";
 import { InventoryModal } from "@/components/admin/inventory-drawer";
 import { InventoryManagement } from "@/components/admin/inventory-management";
 import { ProductEditorModal } from "@/components/admin/product-editor-modal";
 import { Button } from "@/components/ui/button";
 import { isCategoryActive, sortByDisplayOrder } from "@/lib/category-helpers";
 import { calculateTotalStock, getProductPriceRange } from "@/lib/inventory";
-import { colorHex } from "@/lib/seed";
+import { colorHex } from "@/lib/defaults";
 import { optimizeImageForStorage } from "@/lib/image-optimization";
 import {
   deleteCategory,
@@ -66,6 +68,7 @@ type AdminTab =
   | "subcategories"
   | "orders"
   | "custom"
+  | "contact-messages"
   | "customers"
   | "clients"
   | "certificates"
@@ -79,6 +82,7 @@ const TABS: { id: AdminTab; label: string; icon: LucideIcon }[] = [
   { id: "subcategories", label: "Subcategories", icon: FolderTree },
   { id: "orders", label: "Orders", icon: ClipboardList },
   { id: "custom", label: "Teamwear requests", icon: Shirt },
+  { id: "contact-messages", label: "Contact messages", icon: MessageSquareText },
   { id: "customers", label: "Customers", icon: Users },
   { id: "clients", label: "Clients", icon: ImagePlus },
   { id: "certificates", label: "Certificates", icon: Award },
@@ -458,8 +462,8 @@ export default function AdminDashboard() {
   }
 
   return (
-    <main className="admin-interface min-h-screen bg-[#f4f6fa]">
-      <header className="border-b border-white/10 bg-[#111827] text-white shadow-lg shadow-slate-950/10">
+    <main className="admin-interface flex h-screen flex-col overflow-hidden bg-[#f4f6fa]">
+      <header className="z-40 shrink-0 border-b border-white/10 bg-[#111827] text-white shadow-lg shadow-slate-950/10">
         <div className="container-page flex min-h-[76px] flex-wrap items-center justify-between gap-4 py-3">
           <div>
             <Link href="/" className="flex items-center gap-3">
@@ -501,7 +505,8 @@ export default function AdminDashboard() {
           </div>
         </div>
       </header>
-      <div className="container-page py-8 lg:py-10">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="container-page py-8 lg:py-10">
         <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
@@ -536,40 +541,42 @@ export default function AdminDashboard() {
               ))}
             </select>
           </label>
-          <nav
-            aria-label="Admin sections"
-            className="hidden gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm lg:sticky lg:top-6 lg:flex lg:flex-col lg:overflow-visible"
-          >
-            <p className="hidden px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400 lg:block">
-              Workspace
-            </p>
-            {TABS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                aria-current={tab === item.id ? "page" : undefined}
-                onClick={() => {
-                  setTab(item.id);
-                  setNotice("");
-                }}
-                className={`group flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition-all ${tab === item.id
-                  ? "bg-[#111827] text-white shadow-md shadow-slate-900/10"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"
-                  }`}
-              >
-                <span
-                  className={`grid h-8 w-8 place-items-center rounded-lg ${tab === item.id ? "bg-white/10 text-primary" : "bg-slate-100 text-slate-500 group-hover:text-primary"}`}
+          <div className="hidden self-start lg:sticky lg:top-6 lg:block">
+            <nav
+              aria-label="Admin sections"
+              className="flex max-h-[calc(100vh-6rem)] flex-col gap-2 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"
+            >
+              <p className="px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
+                Workspace
+              </p>
+              {TABS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-current={tab === item.id ? "page" : undefined}
+                  onClick={() => {
+                    setTab(item.id);
+                    setNotice("");
+                  }}
+                  className={`group flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition-all ${tab === item.id
+                    ? "bg-[#111827] text-white shadow-md shadow-slate-900/10"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"
+                    }`}
                 >
-                  <item.icon className="h-4 w-4" />
-                </span>
-                <span className="whitespace-nowrap">{item.label}</span>
-              </button>
-            ))}
-            <div className="mt-auto hidden border-t border-slate-100 px-3 pt-4 lg:block">
-              <p className="text-xs font-semibold text-slate-700">JERZCRAFT Admin</p>
-              <p className="mt-1 text-[11px] text-slate-400">Store management</p>
-            </div>
-          </nav>
+                  <span
+                    className={`grid h-8 w-8 place-items-center rounded-lg ${tab === item.id ? "bg-white/10 text-primary" : "bg-slate-100 text-slate-500 group-hover:text-primary"}`}
+                  >
+                    <item.icon className="h-4 w-4" />
+                  </span>
+                  <span className="whitespace-nowrap">{item.label}</span>
+                </button>
+              ))}
+              <div className="mt-auto border-t border-slate-100 px-3 pt-4">
+                <p className="text-xs font-semibold text-slate-700">JERZCRAFT Admin</p>
+                <p className="mt-1 text-[11px] text-slate-400">Store management</p>
+              </div>
+            </nav>
+          </div>
           <div className="min-w-0">
             <div className="mb-4 flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
               <div>
@@ -1446,6 +1453,8 @@ export default function AdminDashboard() {
               </section>
             )}
 
+            {tab === "contact-messages" && <ContactMessageManagement />}
+
             {tab === "customers" && (
               <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                 <h2 className="font-display text-2xl font-bold">Customers</h2>
@@ -1565,6 +1574,7 @@ export default function AdminDashboard() {
               </form>
             )}
           </div>
+        </div>
         </div>
       </div>
     </main>

@@ -1,6 +1,6 @@
 import { hasAdminSession } from "@/lib/admin-session";
 import { getSettingsCollection } from "@/lib/mongodb";
-import { SEED_SETTINGS } from "@/lib/seed";
+import { DEFAULT_SETTINGS } from "@/lib/defaults";
 import type { WebsiteSettings } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -11,7 +11,7 @@ export async function GET() {
   try {
     const col = await getSettingsCollection();
     const doc = await col.findOne({ _id: SETTINGS_ID });
-    if (!doc) return Response.json({ settings: SEED_SETTINGS });
+    if (!doc) return Response.json({ settings: DEFAULT_SETTINGS });
     const { _id: _omit, ...settings } = doc;
     void _omit;
     return Response.json({ settings });
@@ -35,7 +35,9 @@ export async function PUT(request: Request) {
   try {
     const col = await getSettingsCollection();
     const existing = await col.findOne({ _id: SETTINGS_ID });
-    const base = existing ? (({ _id: _omit, ...rest }) => (void _omit, rest))(existing) : SEED_SETTINGS;
+    const base = existing
+      ? (({ _id: _omit, ...rest }) => (void _omit, rest))(existing)
+      : DEFAULT_SETTINGS;
     const next: WebsiteSettings = { ...base, ...body };
     await col.updateOne({ _id: SETTINGS_ID }, { $set: next }, { upsert: true });
     return Response.json({ settings: next });

@@ -5,7 +5,6 @@ import {
   getInventoryMovementsCollection,
   type CatalogDocument,
 } from "./mongodb";
-import { SEED_CATEGORIES, SEED_PRODUCTS } from "./seed";
 import type { CatalogSnapshot, StockMovement, StockTransactionType } from "./types";
 
 export const CATALOG_ID = "store-catalog";
@@ -19,8 +18,8 @@ export async function readServerCatalog(): Promise<{
   if (!doc) {
     return {
       catalog: {
-        products: SEED_PRODUCTS,
-        categories: SEED_CATEGORIES,
+        products: [],
+        categories: [],
         subcategories: [],
       },
       revision: 0,

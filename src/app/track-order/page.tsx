@@ -172,7 +172,7 @@ function TrackOrderContent() {
                     <div className="mt-8 rounded-xl border border-border bg-muted/30 p-5">
                         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                             <Truck className="h-4 w-4 text-primary" />
-                            Recent Demo Orders (Click to Track)
+                            Recent orders (Click to Track)
                         </div>
                         <div className="mt-3 flex flex-wrap gap-2">
                             {orders.slice(0, 3).map((o) => (

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, Heart, ShoppingBag } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Product } from "@/lib/types";
-import { colorHex } from "@/lib/seed";
+import { colorHex } from "@/lib/defaults";
 import { addToCart, formatINR, toggleWishlist, useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 

@@ -2,72 +2,21 @@ import { describe, expect, it } from "vitest";
 import { NAV_SECTIONS } from "@/lib/nav-menu";
 
 describe("Navbar mega-menu sections", () => {
-  it("omits Kit Builder and Sale from the navbar", () => {
+  it("contains the six top-level sections", () => {
     expect(NAV_SECTIONS.map((s) => s.label)).toEqual([
+      "Men",
+      "Women",
       "Kids",
       "Sports",
-      "Categories",
-      "About Us",
-      "Clients",
-      "Certificates",
-      "Catalogues PDF",
+      "Kit Builder",
+      "Sale",
     ]);
-    expect(
-      NAV_SECTIONS.some((section) => section.label === "Kit Builder" || section.label === "Sale"),
-    ).toBe(false);
-  });
-
-  it("places Men and Women under Categories", () => {
-    const categories = NAV_SECTIONS.find((section) => section.id === "categories");
-    expect(categories?.columns?.map((column) => column.heading)).toEqual([
-      "MEN - TRENDING",
-      "MEN - CLOTHING",
-      "MEN - ACCESSORIES AND EQUIPMENTS",
-      "MEN - SHOP BY SPORTS",
-      "WOMEN - TRENDING",
-      "WOMEN - CLOTHING",
-      "WOMEN - ACCESSORIES AND EQUIPMENTS",
-      "WOMEN - SHOP BY SPORTS",
-    ]);
-  });
-
-  it("links About Us to the company story page", () => {
-    expect(NAV_SECTIONS.find((section) => section.id === "about-us")).toMatchObject({
-      label: "About Us",
-      href: "/about-us",
-    });
-  });
-
-  it("links the Clients section to the client gallery", () => {
-    expect(NAV_SECTIONS.find((section) => section.id === "clients")).toMatchObject({
-      label: "Clients",
-      href: "/clients",
-    });
-  });
-
-  it("links the Certificates section to the certificates gallery", () => {
-    expect(NAV_SECTIONS.find((section) => section.id === "certificates")).toMatchObject({
-      label: "Certificates",
-      href: "/certificates",
-    });
-  });
-
-  it("links Catalogues PDF to the catalogue viewer", () => {
-    expect(NAV_SECTIONS.find((section) => section.id === "catalogues")).toMatchObject({
-      label: "Catalogues PDF",
-      href: "/catalogues",
-    });
   });
 
   it("includes every Men menu column and item", () => {
-    const men = NAV_SECTIONS.find((s) => s.id === "categories")?.columns?.filter((column) =>
-      column.heading.startsWith("MEN - "),
-    );
+    const men = NAV_SECTIONS.find((s) => s.id === "men");
     expect(
-      men?.map((column) => ({
-        heading: column.heading.replace("MEN - ", ""),
-        items: column.items.map((item) => item.label),
-      })),
+      men?.columns?.map((c) => ({ heading: c.heading, items: c.items.map((i) => i.label) })),
     ).toEqual([
       { heading: "TRENDING", items: ["New Releases", "Best Sellers"] },
       {
@@ -96,14 +45,9 @@ describe("Navbar mega-menu sections", () => {
   });
 
   it("includes every Women menu column and item", () => {
-    const women = NAV_SECTIONS.find((s) => s.id === "categories")?.columns?.filter((column) =>
-      column.heading.startsWith("WOMEN - "),
-    );
+    const women = NAV_SECTIONS.find((s) => s.id === "women");
     expect(
-      women?.map((column) => ({
-        heading: column.heading.replace("WOMEN - ", ""),
-        items: column.items.map((item) => item.label),
-      })),
+      women?.columns?.map((c) => ({ heading: c.heading, items: c.items.map((i) => i.label) })),
     ).toEqual([
       { heading: "TRENDING", items: ["New Releases", "Best Sellers"] },
       {
@@ -119,7 +63,12 @@ describe("Navbar mega-menu sections", () => {
       },
       {
         heading: "ACCESSORIES AND EQUIPMENTS",
-        items: ["All Accessories And Equipments", "Bags And Backpacks", "Socks", "Caps & Hats"],
+        items: [
+          "All Accessories And Equipments",
+          "Bags And Backpacks",
+          "Socks",
+          "Caps & Hats",
+        ],
       },
       { heading: "SHOP BY SPORTS", items: ["Cricket", "Hockey"] },
     ]);

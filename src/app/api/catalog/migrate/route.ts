@@ -2,16 +2,16 @@ import { hasAdminSession } from "@/lib/admin-session";
 import { isCatalogSnapshot, mergeCatalogById } from "@/lib/catalog-validation";
 import { getCatalogCollection } from "@/lib/mongodb";
 import type { CatalogSnapshot } from "@/lib/types";
-import { SEED_CATEGORIES, SEED_PRODUCTS } from "@/lib/seed";
+import { removeDemoCatalogEntries } from "@/lib/demo-data-ids";
 import { MongoServerError } from "mongodb";
 
 export const runtime = "nodejs";
 
 const CATALOG_ID = "store-catalog";
 const MAX_CATALOG_BYTES = 14 * 1024 * 1024;
-const SEED_CATALOG: CatalogSnapshot = {
-  categories: SEED_CATEGORIES,
-  products: SEED_PRODUCTS,
+const EMPTY_CATALOG: CatalogSnapshot = {
+  categories: [],
+  products: [],
   subcategories: [],
 };
 
@@ -44,15 +44,17 @@ export async function POST(request: Request) {
     const collection = await getCatalogCollection();
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const existing = await collection.findOne({ _id: CATALOG_ID });
+      const cleanLegacyCatalog = removeDemoCatalogEntries(legacyCatalog);
+      const cleanExistingCatalog = existing
+        ? removeDemoCatalogEntries({
+            categories: existing.categories,
+            products: existing.products,
+            subcategories: existing.subcategories,
+          })
+        : EMPTY_CATALOG;
       const catalog = mergeCatalogById(
-        existing
-          ? {
-              categories: existing.categories,
-              products: existing.products,
-              subcategories: existing.subcategories,
-            }
-          : SEED_CATALOG,
-        legacyCatalog,
+        cleanExistingCatalog,
+        cleanLegacyCatalog,
       );
       const revision = existing?.revision ?? 0;
       try {

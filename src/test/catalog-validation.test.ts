@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isCatalogSnapshot, mergeCatalogById } from "@/lib/catalog-validation";
+import { removeDemoCatalogEntries } from "@/lib/demo-data-ids";
 import type { CatalogSnapshot } from "@/lib/types";
 
 describe("legacy catalog migration", () => {
@@ -73,5 +74,62 @@ describe("legacy catalog migration", () => {
       current.categories[0],
       legacy.categories[1],
     ]);
+  });
+
+  it("removes built-in sample catalog entries while retaining admin-created records", () => {
+    const catalog: CatalogSnapshot = {
+      categories: [
+        { id: "cat-cricket", slug: "cricket", name: "Cricket", description: "", image: "" },
+        { id: "cat-real", slug: "real", name: "Real category", description: "", image: "" },
+      ],
+      products: [
+        {
+          id: "prd-1",
+          slug: "sample-jersey",
+          name: "Sample jersey",
+          categorySlug: "cricket",
+          price: 100,
+          images: [],
+          description: "",
+          sizes: [],
+          colors: [],
+          badges: [],
+        },
+        {
+          id: "prod-admin-1796297327046",
+          slug: "red-short",
+          name: "Red short",
+          categorySlug: "volleyball",
+          price: 100,
+          images: [],
+          description: "",
+          sizes: [],
+          colors: [],
+          badges: [],
+        },
+        {
+          id: "prod-real",
+          slug: "real-product",
+          name: "Real product",
+          categorySlug: "real",
+          price: 100,
+          images: [],
+          description: "",
+          sizes: [],
+          colors: [],
+          badges: [],
+        },
+      ],
+      subcategories: [
+        { id: "sub-demo", categoryId: "cat-cricket", name: "Jerseys" },
+        { id: "sub-real", categoryId: "cat-real", name: "New" },
+      ],
+    };
+
+    expect(removeDemoCatalogEntries(catalog)).toEqual({
+      categories: [catalog.categories[1]],
+      products: [catalog.products[2]],
+      subcategories: [catalog.subcategories[1]],
+    });
   });
 });
