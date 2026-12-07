@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { SiteLayout } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
 import { findProductVariant, getVariantStatus } from "@/lib/inventory";
-import { colorHex } from "@/lib/seed";
+import { colorHex } from "@/lib/defaults";
 import { addToCart, formatINR, useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 

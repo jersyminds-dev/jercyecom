@@ -216,6 +216,15 @@ export interface Order {
   total: number;
 }
 
+export interface ContactMessage {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  description: string;
+  createdAt: string;
+}
+
 export interface TeamMember {
   id: string;
   name: string;

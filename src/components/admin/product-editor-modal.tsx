@@ -20,7 +20,7 @@ import {
   getVariantStatus,
   validateProductVariants,
 } from "@/lib/inventory";
-import { colorHex } from "@/lib/seed";
+import { colorHex } from "@/lib/defaults";
 import { formatINR } from "@/lib/store";
 import {
   SIZE_OPTIONS,
@@ -140,6 +140,16 @@ export function ProductEditorModal({
 
   const totalStock = useMemo(() => calculateTotalStock(variants), [variants]);
   const activeVariantCount = useMemo(() => variants.filter((v) => v.isActive).length, [variants]);
+  const origPriceNumber = Math.max(0, Number(originalPrice) || 0);
+  const salePriceNumber = Math.max(0, Number(salePrice) || 0);
+  const discountPercentage =
+    origPriceNumber > 0 && salePriceNumber <= origPriceNumber
+      ? Math.max(0, Math.round((1 - salePriceNumber / origPriceNumber) * 100))
+      : 0;
+  const productSalePriceError =
+    origPriceNumber > 0 && salePriceNumber > origPriceNumber
+      ? "Sale price cannot exceed the product original price."
+      : "";
   const lowStockCount = useMemo(
     () =>
       variants.filter((v) => v.isActive && v.stockQuantity <= (v.lowStockThreshold ?? 5)).length,
@@ -168,6 +178,12 @@ export function ProductEditorModal({
 
   function handleGenerateCombinations() {
     setError("");
+    const orig = Math.max(0, Number(originalPrice) || Number(salePrice) || 0);
+    const sale = Math.max(0, Number(salePrice) || orig);
+    if (orig > 0 && sale > orig) {
+      setError("Sale price cannot exceed the product original price.");
+      return;
+    }
     const sizesToUse = hasSizes ? selectedSizes : ["Standard"];
     if (sizesToUse.length === 0) {
       setError("Select at least one size before generating combinations.");
@@ -177,8 +193,6 @@ export function ProductEditorModal({
       setError("Add at least one colour before generating combinations.");
       return;
     }
-    const orig = Math.max(0, Number(originalPrice) || Number(salePrice) || 0);
-    const sale = Math.max(0, Number(salePrice) || orig);
     const stock = Math.max(0, Math.floor(Number(bulkStock) || 0));
     const threshold = Math.max(0, Math.floor(Number(defaultLowStock) || 5));
     const weight = Number(defaultWeight) >= 0 ? Number(defaultWeight) : undefined;
@@ -230,6 +244,17 @@ export function ProductEditorModal({
       setError("Bulk prices cannot be negative.");
       return;
     }
+    for (const variant of variants) {
+      if (selectedVariantIds.size > 0 && !selectedVariantIds.has(variant.id)) continue;
+      const effectiveOriginal = orig ?? variant.originalPrice;
+      const effectiveSale = sale ?? variant.salePrice;
+      if (effectiveOriginal > 0 && effectiveSale > effectiveOriginal) {
+        setError(
+          `Sale price cannot exceed original price for ${variant.color} / ${variant.size}.`,
+        );
+        return;
+      }
+    }
     setVariants((prev) =>
       prev.map((v) => {
         if (selectedVariantIds.size > 0 && !selectedVariantIds.has(v.id)) return v;
@@ -258,7 +283,8 @@ export function ProductEditorModal({
   }
 
   async function handleColorImageUpload(colorName: string, event: ChangeEvent<HTMLInputElement>) {
-    const files = event.currentTarget.files;
+    const input = event.currentTarget;
+    const files = input.files;
     if (!files || files.length === 0) return;
     const result = await uploadImages(files);
     if (result.error) setImageError(result.error);
@@ -267,7 +293,7 @@ export function ProductEditorModal({
     if (first) {
       setColorImages((prev) => ({ ...prev, [colorName]: first.dataUrl }));
     }
-    event.currentTarget.value = "";
+    input.value = "";
   }
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -295,12 +321,21 @@ export function ProductEditorModal({
       setError("Category is required.");
       return;
     }
+    if (origPriceNumber > 0 && salePriceNumber > origPriceNumber) {
+      setError("Sale price cannot exceed the product original price.");
+      return;
+    }
     if (hasSizes && variants.length === 0) {
       setError("Add or generate at least one size-wise variant.");
       return;
     }
 
-    const variantErr = validateProductVariants(variants, allProducts, initialProduct?.id);
+    const finalVariants = hasSizes ? variants : [];
+    const variantErr = validateProductVariants(
+      finalVariants,
+      allProducts,
+      initialProduct?.id,
+    );
     if (variantErr) {
       setError(variantErr);
       return;
@@ -345,14 +380,12 @@ export function ProductEditorModal({
       description: description.trim(),
       fabric: fabric.trim(),
       ...(sizeLength.trim() ? { sizeLength: sizeLength.trim() } : {}),
-      sizes:
-        variants.length > 0
-          ? Array.from(new Set(variants.filter((v) => v.isActive).map((v) => v.size)))
-          : selectedSizes,
-      colors:
-        variants.length > 0
-          ? Array.from(new Set(variants.filter((v) => v.isActive).map((v) => v.color)))
-          : colors,
+      sizes: hasSizes
+        ? Array.from(new Set(finalVariants.filter((v) => v.isActive).map((v) => v.size)))
+        : selectedSizes,
+      colors: hasSizes
+        ? Array.from(new Set(finalVariants.filter((v) => v.isActive).map((v) => v.color)))
+        : colors,
       badges,
       ...(offerTitle.trim() ? { offerTitle: offerTitle.trim() } : {}),
       tags: tagsInput
@@ -360,8 +393,8 @@ export function ProductEditorModal({
         .map((t) => t.trim())
         .filter(Boolean),
       hasSizes,
-      variants,
-      totalStock,
+      variants: finalVariants,
+      totalStock: hasSizes ? totalStock : 0,
       ...(Object.keys(colorImages).length > 0
         ? {
           colorImages: Object.fromEntries(
@@ -427,10 +460,10 @@ export function ProductEditorModal({
         )}
 
         <div className="mt-5 space-y-6">
-          {/* 1. Basic Product Information */}
+          {/* 1. Basic Product Details */}
           <section className="rounded-xl border border-slate-200 p-4">
             <h4 className="text-xs font-bold uppercase tracking-wider text-primary">
-              1. Basic Product Information
+              1. Basic Product Details
             </h4>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <label className="label-text sm:col-span-2 lg:col-span-3">
@@ -504,22 +537,28 @@ export function ProductEditorModal({
           {/* 2. Pricing Information */}
           <section className="rounded-xl border border-slate-200 p-4">
             <h4 className="text-xs font-bold uppercase tracking-wider text-primary">
-              2. Pricing Information
+              2. Product Pricing
             </h4>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="label-text">
                 Original Price (₹)
+                <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                  Regular or pre-discount price.
+                </span>
                 <input
                   type="number"
                   min="0"
                   value={originalPrice}
                   onChange={(e) => setOriginalPrice(e.target.value)}
                   placeholder="e.g. 4000"
-                  className="field mt-1"
+                  className="field mt-2"
                 />
               </label>
               <label className="label-text">
                 Sale Price (₹) *
+                <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                  The price customers will pay.
+                </span>
                 <input
                   type="number"
                   min="0"
@@ -527,8 +566,22 @@ export function ProductEditorModal({
                   value={salePrice}
                   onChange={(e) => setSalePrice(e.target.value)}
                   placeholder="e.g. 1999"
-                  className="field mt-1"
+                  className={cn(
+                    "field mt-2",
+                    productSalePriceError && "border-destructive focus-visible:ring-destructive",
+                  )}
                 />
+                {productSalePriceError ? (
+                  <span className="mt-1 block text-xs font-medium text-destructive">
+                    {productSalePriceError}
+                  </span>
+                ) : (
+                  discountPercentage > 0 && (
+                    <span className="mt-1 block text-xs font-semibold text-emerald-700">
+                      {discountPercentage}% discount
+                    </span>
+                  )
+                )}
               </label>
             </div>
           </section>
@@ -536,7 +589,7 @@ export function ProductEditorModal({
           {/* 3. Colors and Fabric */}
           <section className="rounded-xl border border-slate-200 p-4">
             <h4 className="text-xs font-bold uppercase tracking-wider text-primary">
-              3. Colors, Fabric &amp; Size Length
+              3. Product Options
             </h4>
             <div className="mt-3 space-y-3">
               <div>
@@ -682,18 +735,25 @@ export function ProductEditorModal({
                 </label>
               </div>
 
-              <label className="flex items-center gap-2 text-sm font-semibold">
+              <label className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
                 <input
                   type="checkbox"
                   checked={hasSizes}
                   onChange={(e) => setHasSizes(e.target.checked)}
+                  className="mt-0.5"
                 />
-                This product has sizes (enable size-wise variant inventory)
+                <span>
+                  <strong className="block text-sm">Enable size-wise inventory</strong>
+                  <span className="block text-xs text-muted-foreground">
+                    Create separate stock records for each size and color.
+                  </span>
+                </span>
               </label>
             </div>
           </section>
 
           {/* 4. Product Variants / Size-Wise Inventory */}
+          {hasSizes && (
           <section className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -918,8 +978,18 @@ export function ProductEditorModal({
                                   salePrice: Math.max(0, Number(e.target.value) || 0),
                                 })
                               }
-                              className="field w-20 px-2 py-1 text-xs"
+                              className={cn(
+                                "field w-20 px-2 py-1 text-xs",
+                                v.originalPrice > 0 &&
+                                  v.salePrice > v.originalPrice &&
+                                  "border-destructive",
+                              )}
                             />
+                            {v.originalPrice > 0 && v.salePrice > v.originalPrice && (
+                              <span className="mt-1 block w-20 text-[10px] leading-tight text-destructive">
+                                Sale exceeds original
+                              </span>
+                            )}
                           </td>
                           <td className="p-1.5">
                             <input
@@ -1006,11 +1076,13 @@ export function ProductEditorModal({
               </div>
             )}
           </section>
+          )}
 
           {/* 5. Inventory Summary */}
+          {hasSizes && (
           <section className="rounded-xl border border-amber-200/80 bg-amber-50/50 p-4">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-              5. Inventory Summary (Auto-Calculated)
+              Inventory Summary
             </h4>
             <div className="mt-2 grid gap-3 sm:grid-cols-3">
               <div className="rounded-lg bg-white p-3 shadow-sm">
@@ -1031,11 +1103,12 @@ export function ProductEditorModal({
               </div>
             </div>
           </section>
+          )}
 
           {/* 6. Product Description & Images */}
           <section className="rounded-xl border border-slate-200 p-4">
             <h4 className="text-xs font-bold uppercase tracking-wider text-primary">
-              6. Description &amp; Images
+              5. Description &amp; Product Images
             </h4>
             <div className="mt-3 space-y-3">
               <label className="label-text block">
@@ -1119,7 +1192,7 @@ export function ProductEditorModal({
           {/* 7 & 8. Offers, Tags & Settings */}
           <section className="rounded-xl border border-slate-200 p-4">
             <h4 className="text-xs font-bold uppercase tracking-wider text-primary">
-              7 &amp; 8. Offers, Tags &amp; Product Settings
+              Additional Product Settings
             </h4>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="label-text">
@@ -1219,7 +1292,29 @@ export function ProductEditorModal({
           </section>
         </div>
 
-        <div className="mt-6 flex flex-wrap justify-end gap-3 border-t border-slate-200 pt-4">
+        <section className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-primary">
+            6. Review and Save
+          </h4>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-lg border border-slate-200 bg-white p-3">
+              <p className="text-xs text-muted-foreground">Product price</p>
+              <p className="mt-1 text-sm font-bold">{formatINR(salePriceNumber)}</p>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-white p-3">
+              <p className="text-xs text-muted-foreground">Total stock</p>
+              <p className="mt-1 text-sm font-bold">{hasSizes ? totalStock : 0}</p>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-white p-3">
+              <p className="text-xs text-muted-foreground">Active variants</p>
+              <p className="mt-1 text-sm font-bold">
+                {hasSizes ? activeVariantCount : 0}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <div className="sticky bottom-0 z-10 -mx-5 mt-6 flex flex-wrap justify-end gap-3 border-t border-slate-200 bg-white/95 px-5 py-4 backdrop-blur sm:-mx-7 sm:px-7">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>

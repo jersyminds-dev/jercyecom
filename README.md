@@ -35,3 +35,15 @@ into MongoDB. After that, MongoDB is the source of truth for catalog changes.
 For production, also configure `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and a random
 `ADMIN_SESSION_SECRET` of at least 32 characters. The development-only demo sign-in must not be
 used for a production deployment.
+
+Contact form submissions are saved in MongoDB and available in the admin dashboard under
+**Contact messages**. Email notifications are sent through Resend when the configuration below is
+present; message storage still works if email delivery is temporarily unavailable.
+
+## Contact form email
+
+The Contact page sends submissions through [Resend](https://resend.com/) from the server. Configure
+`RESEND_API_KEY` and `RESEND_FROM_EMAIL` in `.env` and in your production hosting environment.
+`RESEND_FROM_EMAIL` must be a sender/domain verified with Resend. Messages are delivered to the
+contact email configured in the store settings. Keep the API key private and never expose it with a
+`NEXT_PUBLIC_` prefix.

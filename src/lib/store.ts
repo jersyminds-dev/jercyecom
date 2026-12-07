@@ -15,13 +15,13 @@ import type {
   Subcategory,
   WebsiteSettings,
 } from "./types";
+import { DEFAULT_SETTINGS } from "./defaults";
 import {
-  SEED_CATEGORIES,
-  SEED_CUSTOM_ORDERS,
-  SEED_ORDERS,
-  SEED_PRODUCTS,
-  SEED_SETTINGS,
-} from "./seed";
+  DEMO_CATEGORY_IDS,
+  DEMO_CUSTOM_ORDER_IDS,
+  DEMO_ORDER_IDS,
+  DEMO_PRODUCT_IDS,
+} from "./demo-data-ids";
 import { isCatalogSnapshot } from "./catalog-validation";
 
 const KEYS = {
@@ -71,48 +71,86 @@ interface StoreState {
 
 const LEGACY_CATALOG_MIGRATION_KEY = "jerzova_catalog_migrated_to_mongodb";
 const listeners = new Set<() => void>();
-const savedProducts = load(KEYS.products, SEED_PRODUCTS);
-const previousDefaultAddress =
-  "JERZOVA Sportswear, Plot 14, Textile Park Road, Surat, Gujarat 395002";
-const savedSettings = load(KEYS.settings, SEED_SETTINGS);
-const settingsWithCurrentBrand =
-  savedSettings.contactAddress === previousDefaultAddress
-    ? { ...savedSettings, contactAddress: SEED_SETTINGS.contactAddress }
-    : savedSettings;
-const productsWithoutPlaceholderHero = savedProducts.map((product) => {
-  const isSeedProduct = SEED_PRODUCTS.some((seedProduct) => seedProduct.id === product.id);
-  if (!isSeedProduct || !product.images.includes("/images/hero.jpg")) return product;
-  return { ...product, images: product.images.filter((image) => image !== "/images/hero.jpg") };
-});
-
-const DEMO_ORDER_IDS = new Set(SEED_ORDERS.map((o) => o.id));
-const DEMO_CUSTOM_ORDER_IDS = new Set(SEED_CUSTOM_ORDERS.map((o) => o.id));
-const loadedOrders = load<Order[]>(KEYS.orders, []).filter((o) => !DEMO_ORDER_IDS.has(o.id));
+const savedProducts = load<Product[]>(KEYS.products, []);
+const productsWithoutDemo = savedProducts.filter((product) => !DEMO_PRODUCT_IDS.has(product.id));
+const savedCategories = load<Category[]>(KEYS.categories, []);
+const categoriesWithoutDemo = savedCategories.filter((category) => !DEMO_CATEGORY_IDS.has(category.id));
+const savedSubcategories = load<Subcategory[]>(KEYS.subcategories, []);
+const subcategoriesWithoutDemo = savedSubcategories.filter(
+  (subcategory) => !DEMO_CATEGORY_IDS.has(subcategory.categoryId),
+);
+const savedSettings = load(KEYS.settings, DEFAULT_SETTINGS);
+const settingsWithoutDemo = {
+  ...savedSettings,
+  announcement:
+    savedSettings.announcement ===
+    "Free shipping on orders above ₹4,999 · Custom teamwear from just 20 pieces"
+      ? DEFAULT_SETTINGS.announcement
+      : savedSettings.announcement,
+  heroTitle:
+    savedSettings.heroTitle === "Design Your Team. Define Your Identity."
+      ? DEFAULT_SETTINGS.heroTitle
+      : savedSettings.heroTitle,
+  heroSubtitle:
+    savedSettings.heroSubtitle ===
+    "Premium sportswear and fully customised team kits, engineered for every sport and every squad."
+      ? DEFAULT_SETTINGS.heroSubtitle
+      : savedSettings.heroSubtitle,
+  contactEmail:
+    savedSettings.contactEmail === "hello@jerzova.com"
+      ? DEFAULT_SETTINGS.contactEmail
+      : savedSettings.contactEmail,
+  contactPhone:
+    savedSettings.contactPhone === "+91 98765 43210"
+      ? DEFAULT_SETTINGS.contactPhone
+      : savedSettings.contactPhone,
+  contactAddress:
+    savedSettings.contactAddress ===
+      "JERZCRAFT Sportswear, Plot 14, Textile Park Road, Surat, Gujarat 395002" ||
+    savedSettings.contactAddress ===
+      "JERZOVA Sportswear, Plot 14, Textile Park Road, Surat, Gujarat 395002"
+      ? DEFAULT_SETTINGS.contactAddress
+      : savedSettings.contactAddress,
+};
+const settingsChanged =
+  settingsWithoutDemo.announcement !== savedSettings.announcement ||
+  settingsWithoutDemo.heroTitle !== savedSettings.heroTitle ||
+  settingsWithoutDemo.heroSubtitle !== savedSettings.heroSubtitle ||
+  settingsWithoutDemo.contactEmail !== savedSettings.contactEmail ||
+  settingsWithoutDemo.contactPhone !== savedSettings.contactPhone ||
+  settingsWithoutDemo.contactAddress !== savedSettings.contactAddress;
+const loadedOrders = load<Order[]>(KEYS.orders, []).filter((order) => !DEMO_ORDER_IDS.has(order.id));
 const loadedCustomOrders = load<CustomOrder[]>(KEYS.customOrders, []).filter(
-  (o) => !DEMO_CUSTOM_ORDER_IDS.has(o.id),
+  (order) => !DEMO_CUSTOM_ORDER_IDS.has(order.id),
+);
+const loadedCart = load<CartItem[]>(KEYS.cart, []).filter(
+  (item) => !DEMO_PRODUCT_IDS.has(item.productId),
+);
+const loadedWishlist = load<string[]>(KEYS.wishlist, []).filter(
+  (productId) => !DEMO_PRODUCT_IDS.has(productId),
 );
 
 const serverState: StoreState = {
-  products: SEED_PRODUCTS,
-  categories: SEED_CATEGORIES,
+  products: [],
+  categories: [],
   subcategories: [],
   cart: [],
   wishlist: [],
   orders: [],
   customOrders: [],
-  settings: SEED_SETTINGS,
+  settings: DEFAULT_SETTINGS,
   catalogSyncError: null,
 };
 
 let state: StoreState = {
-  products: productsWithoutPlaceholderHero,
-  categories: load(KEYS.categories, SEED_CATEGORIES),
-  subcategories: load(KEYS.subcategories, []),
-  cart: load(KEYS.cart, []),
-  wishlist: load(KEYS.wishlist, []),
+  products: productsWithoutDemo,
+  categories: categoriesWithoutDemo,
+  subcategories: subcategoriesWithoutDemo,
+  cart: loadedCart,
+  wishlist: loadedWishlist,
   orders: loadedOrders,
   customOrders: loadedCustomOrders,
-  settings: settingsWithCurrentBrand,
+  settings: settingsWithoutDemo,
   catalogSyncError: null,
 };
 
@@ -125,12 +163,23 @@ let catalogRevision = 0;
 let catalogLoadPromise: Promise<void> | null = null;
 let adminCatalogSyncPromise: Promise<void> | null = null;
 
-// Seed every collection on first visit so admin + storefront share the same demo data.
 if (typeof window !== "undefined") {
-  if (productsWithoutPlaceholderHero.some((product, index) => product !== savedProducts[index])) {
-    save(KEYS.products, productsWithoutPlaceholderHero);
+  if (productsWithoutDemo.length !== savedProducts.length) save(KEYS.products, productsWithoutDemo);
+  if (categoriesWithoutDemo.length !== savedCategories.length) {
+    save(KEYS.categories, categoriesWithoutDemo);
   }
-  if (settingsWithCurrentBrand !== savedSettings) save(KEYS.settings, settingsWithCurrentBrand);
+  if (subcategoriesWithoutDemo.length !== savedSubcategories.length) {
+    save(KEYS.subcategories, subcategoriesWithoutDemo);
+  }
+  if (loadedOrders.length !== load<Order[]>(KEYS.orders, []).length) save(KEYS.orders, loadedOrders);
+  if (loadedCustomOrders.length !== load<CustomOrder[]>(KEYS.customOrders, []).length) {
+    save(KEYS.customOrders, loadedCustomOrders);
+  }
+  if (loadedCart.length !== load<CartItem[]>(KEYS.cart, []).length) save(KEYS.cart, loadedCart);
+  if (loadedWishlist.length !== load<string[]>(KEYS.wishlist, []).length) {
+    save(KEYS.wishlist, loadedWishlist);
+  }
+  if (settingsChanged) save(KEYS.settings, settingsWithoutDemo);
   for (const [key, value] of [
     [KEYS.products, state.products],
     [KEYS.categories, state.categories],
@@ -148,16 +197,37 @@ if (typeof window !== "undefined") {
     if (event.key === null) {
       state = {
         ...state,
-        products: load(KEYS.products, SEED_PRODUCTS),
-        categories: load(KEYS.categories, SEED_CATEGORIES),
-        subcategories: load(KEYS.subcategories, []),
+        products: load<Product[]>(KEYS.products, []).filter(
+          (product) => !DEMO_PRODUCT_IDS.has(product.id),
+        ),
+        categories: load<Category[]>(KEYS.categories, []).filter(
+          (category) => !DEMO_CATEGORY_IDS.has(category.id),
+        ),
+        subcategories: load<Subcategory[]>(KEYS.subcategories, []).filter(
+          (subcategory) => !DEMO_CATEGORY_IDS.has(subcategory.categoryId),
+        ),
       };
     } else if (event.key === KEYS.products) {
-      state = { ...state, products: load(KEYS.products, SEED_PRODUCTS) };
+      state = {
+        ...state,
+        products: load<Product[]>(KEYS.products, []).filter(
+          (product) => !DEMO_PRODUCT_IDS.has(product.id),
+        ),
+      };
     } else if (event.key === KEYS.categories) {
-      state = { ...state, categories: load(KEYS.categories, SEED_CATEGORIES) };
+      state = {
+        ...state,
+        categories: load<Category[]>(KEYS.categories, []).filter(
+          (category) => !DEMO_CATEGORY_IDS.has(category.id),
+        ),
+      };
     } else if (event.key === KEYS.subcategories) {
-      state = { ...state, subcategories: load(KEYS.subcategories, []) };
+      state = {
+        ...state,
+        subcategories: load<Subcategory[]>(KEYS.subcategories, []).filter(
+          (subcategory) => !DEMO_CATEGORY_IDS.has(subcategory.categoryId),
+        ),
+      };
     } else {
       return;
     }
@@ -530,7 +600,11 @@ export function placeOrder(customer: CustomerInfo, products: Product[]): Order {
   });
   const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
   const shipping =
-    subtotal >= state.settings.freeShippingAbove || subtotal === 0 ? 0 : SHIPPING_FLAT;
+    state.settings.freeShippingAbove > 0 && subtotal >= state.settings.freeShippingAbove
+      ? 0
+      : subtotal === 0
+        ? 0
+        : SHIPPING_FLAT;
   const order: Order = {
     id: newId("JZ"),
     createdAt: new Date().toISOString(),
@@ -575,7 +649,11 @@ export async function placeOrderWithInventory(
   });
   const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
   const shipping =
-    subtotal >= state.settings.freeShippingAbove || subtotal === 0 ? 0 : SHIPPING_FLAT;
+    state.settings.freeShippingAbove > 0 && subtotal >= state.settings.freeShippingAbove
+      ? 0
+      : subtotal === 0
+        ? 0
+        : SHIPPING_FLAT;
   const order: Order = {
     id: newId("JZ"),
     createdAt: new Date().toISOString(),

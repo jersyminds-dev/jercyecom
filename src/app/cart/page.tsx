@@ -21,7 +21,10 @@ export default function CartPage() {
   const [checkoutError, setCheckoutError] = useState("");
   const [placing, setPlacing] = useState(false);
   const total = getCartTotal(products, cart);
-  const shipping = total === 0 || total >= settings.freeShippingAbove ? 0 : SHIPPING_FLAT;
+  const shipping =
+    total === 0 || (settings.freeShippingAbove > 0 && total >= settings.freeShippingAbove)
+      ? 0
+      : SHIPPING_FLAT;
 
     async function checkout(event: FormEvent<HTMLFormElement>) {
       event.preventDefault();
@@ -57,7 +60,7 @@ export default function CartPage() {
             <div className="mt-8 rounded-xl border border-primary/30 bg-card p-8">
               <h2 className="font-display text-2xl font-bold">Order placed</h2>
               <p className="mt-2 text-muted-foreground">
-                Your demo order number is {confirmation}. Payment is not collected by this demo store.
+                Your order number is {confirmation}. Online payment is unavailable, so no payment was collected.
               </p>
               <Button asChild className="mt-5">
                 <Link href="/shop">Continue shopping</Link>
