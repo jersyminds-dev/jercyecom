@@ -108,7 +108,7 @@ export function HomePage() {
       <section className="container-page py-16">
         <SectionHeader
           title="Shop by Category"
-          subtitle="Ten categories covering every sport your team plays."
+          subtitle="Find the products and categories available in our store."
           linkTo="/shop"
           linkLabel="View all"
         />

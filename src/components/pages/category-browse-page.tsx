@@ -14,7 +14,7 @@ import {
   isSubcategoryActive,
 } from "@/lib/category-helpers";
 import { calculateTotalStock } from "@/lib/inventory";
-import { colorHex } from "@/lib/seed";
+import { colorHex } from "@/lib/defaults";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 

@@ -95,7 +95,7 @@ export function CustomTeamwearPage() {
         width = Math.max(1, Math.floor(width * 0.75));
         height = Math.max(1, Math.floor(height * 0.75));
       }
-      throw new Error("This logo could not be optimized to fit the demo store.");
+      throw new Error("This logo could not be optimized for upload.");
     } catch {
       setError("We couldn't process this logo. Try a PNG, JPG or WEBP image under 10 MB.");
       input.value = "";

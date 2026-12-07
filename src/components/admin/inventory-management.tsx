@@ -13,7 +13,7 @@ import {
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { getVariantStatus } from "@/lib/inventory";
-import { colorHex } from "@/lib/seed";
+import { colorHex } from "@/lib/defaults";
 import { adjustVariantStock, formatINR } from "@/lib/store";
 import {
   STOCK_TRANSACTION_TYPES,

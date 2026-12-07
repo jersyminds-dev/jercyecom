@@ -131,7 +131,7 @@ export function Header() {
         category.id,
       );
       return {
-        id: category.slug as NavMenuSection["id"],
+        id: category.slug,
         label: category.name,
         href: `/${category.slug}`,
         ...(subcategoriesForCategory.length > 0
