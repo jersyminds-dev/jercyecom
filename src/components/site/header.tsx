@@ -389,7 +389,7 @@ return (
           className="max-h-[calc(100vh-5rem)] overflow-y-auto border-t border-white/25 bg-white/60 px-4 py-3 text-charcoal backdrop-blur-xl backdrop-saturate-150 lg:hidden"
           aria-label="Mobile navigation"
         >
-          {NAV_SECTIONS.map((item) => {
+          {navSections.map((item) => {
             const isExpanded = expandedMobile === item.id;
             return (
               <div key={item.id} className="border-b border-charcoal/10 last:border-b-0">

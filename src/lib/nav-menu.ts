@@ -22,7 +22,7 @@ function shopHref(params: Record<string, string>): string {
   return qs ? `/shop?${qs}` : "/shop";
 }
 
-export const NAV_SECTIONS: NavMenuSection[] = [
+const ALL_NAV_SECTIONS: NavMenuSection[] = [
   {
     id: "men",
     label: "Men",
@@ -344,14 +344,50 @@ export const NAV_SECTIONS: NavMenuSection[] = [
     ],
   },
   {
-    id: "kit-builder",
-    label: "Kit Builder",
-    href: "/custom-teamwear",
+    id: "about-us",
+    label: "About Us",
+    href: "/about-us",
   },
   {
-    id: "sale",
-    label: "Sale",
-    href: "/shop?sale=true",
-    sale: true,
+    id: "clients",
+    label: "Clients",
+    href: "/clients",
   },
+  {
+    id: "certificates",
+    label: "Certificates",
+    href: "/certificates",
+  },
+  {
+    id: "catalogues",
+    label: "Catalogues PDF",
+    href: "/catalogues",
+  },
+];
+
+const audienceColumns = ALL_NAV_SECTIONS.filter(
+  (section) => section.id === "men" || section.id === "women",
+).flatMap((section) =>
+  (section.columns ?? []).map((column) => ({
+    heading: `${section.label.toUpperCase()} - ${column.heading}`,
+    items: column.items,
+  })),
+);
+
+const categoriesSection: NavMenuSection = {
+  id: "categories",
+  label: "Categories",
+  href: "/shop",
+  columns: audienceColumns,
+};
+
+const nonAudienceSections = ALL_NAV_SECTIONS.filter(
+  (section) => section.id !== "men" && section.id !== "women",
+);
+const sportsIndex = nonAudienceSections.findIndex((section) => section.id === "sports");
+
+export const NAV_SECTIONS: NavMenuSection[] = [
+  ...nonAudienceSections.slice(0, sportsIndex + 1),
+  categoriesSection,
+  ...nonAudienceSections.slice(sportsIndex + 1),
 ];
