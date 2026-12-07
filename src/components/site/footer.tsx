@@ -90,18 +90,24 @@ export function Footer() {
         <div>
           <h3 className="text-sm font-bold tracking-widest text-primary">Get in Touch</h3>
           <ul className="mt-4 space-y-3 text-sm text-white/75">
-            <li className="flex gap-3">
-              <Phone className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              <span>{settings.contactPhone}</span>
-            </li>
-            <li className="flex gap-3">
-              <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              <span>{settings.contactEmail}</span>
-            </li>
-            <li className="flex gap-3">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              <span>{settings.contactAddress}</span>
-            </li>
+            {settings.contactPhone.trim() && (
+              <li className="flex gap-3">
+                <Phone className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <span>{settings.contactPhone}</span>
+              </li>
+            )}
+            {settings.contactEmail.trim() && (
+              <li className="flex gap-3">
+                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <span>{settings.contactEmail}</span>
+              </li>
+            )}
+            {settings.contactAddress.trim() && (
+              <li className="flex gap-3">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <span>{settings.contactAddress}</span>
+              </li>
+            )}
           </ul>
         </div>
       </div>
@@ -109,7 +115,7 @@ export function Footer() {
       <div className="border-t border-white/10">
         <div className="container-page flex flex-col items-center justify-between gap-2 py-5 text-xs text-white/50 sm:flex-row">
           <span>© {new Date().getFullYear()} JERZCRAFT. All rights reserved.</span>
-          <span>Demo store — orders are simulated and no real payment is processed.</span>
+          <span>Online payment is unavailable; orders are recorded without collecting payment.</span>
         </div>
       </div>
     </footer>

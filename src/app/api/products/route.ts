@@ -7,6 +7,7 @@ import {
   deriveSizesFromVariants,
   slugifyProduct,
   validateProductVariants,
+  validateProductPrice,
 } from "@/lib/inventory";
 import type { Product } from "@/lib/types";
 
@@ -104,6 +105,12 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+  const originalPrice = Math.max(0, Number(raw.comparePrice ?? raw.price) || 0);
+  const salePrice = Math.max(0, Number(raw.price) || 0);
+  const productPriceError = validateProductPrice(originalPrice, salePrice);
+  if (productPriceError) {
+    return Response.json({ error: `Product pricing: ${productPriceError}` }, { status: 400 });
+  }
   const variantError = validateProductVariants(variants, catalog.products);
   if (variantError) return Response.json({ error: variantError }, { status: 400 });
 
@@ -121,6 +128,11 @@ export async function POST(request: Request) {
     categorySlug: category.slug,
     ...(subcategoryId ? { subcategoryId } : {}),
     price: Math.max(0, Number(raw.price) || 0),
+    ...(originalPrice > salePrice
+      ? { comparePrice: originalPrice }
+      : originalPrice > 0
+        ? { comparePrice: originalPrice }
+        : {}),
     images: Array.isArray(raw.images) ? raw.images : [],
     description: typeof raw.description === "string" ? raw.description.trim() : "",
     sizes: deriveSizesFromVariants(variants, Array.isArray(raw.sizes) ? raw.sizes : []),

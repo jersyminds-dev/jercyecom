@@ -7,6 +7,7 @@ import {
   getProductPriceRange,
   getVariantStatus,
   validateProductVariants,
+  validateProductPrice,
 } from "@/lib/inventory";
 import type { Product, ProductVariant } from "@/lib/types";
 
@@ -143,6 +144,43 @@ describe("Size-wise variant & inventory management", () => {
     // Cross-product SKU collision check
     const existingProduct: Product = { ...BASE_PRODUCT, id: "prod-other", variants: [v1] };
     expect(validateProductVariants([v1], [existingProduct], "prod-new")).toMatch(/Duplicate SKU/i);
+  });
+
+  it("validates product and variant sale prices independently", () => {
+    expect(validateProductPrice(800, 500)).toBeNull();
+    expect(validateProductPrice(800, 900)).toMatch(/cannot exceed/i);
+    expect(
+      validateProductVariants(
+        [{
+          id: "v1",
+          size: "S",
+          color: "Red",
+          sku: "CJ-RED-S",
+          originalPrice: 700,
+          salePrice: 650,
+          stockQuantity: 10,
+          lowStockThreshold: 5,
+          isActive: true,
+        }],
+        [],
+      ),
+    ).toBeNull();
+    expect(
+      validateProductVariants(
+        [{
+          id: "v1",
+          size: "S",
+          color: "Red",
+          sku: "CJ-RED-S",
+          originalPrice: 700,
+          salePrice: 750,
+          stockQuantity: 10,
+          lowStockThreshold: 5,
+          isActive: true,
+        }],
+        [],
+      ),
+    ).toMatch(/Sale price cannot exceed original price \(Red \/ S\)/);
   });
 
   it("finds specific variants and computes price range", () => {

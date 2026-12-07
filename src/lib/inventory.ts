@@ -40,6 +40,22 @@ export function calculateTotalStock(variants: ProductVariant[] | undefined): num
   }, 0);
 }
 
+export function validateProductPrice(
+  originalPrice: number,
+  salePrice: number,
+): string | null {
+  if (!Number.isFinite(originalPrice) || originalPrice < 0) {
+    return "Original price must be a non-negative number.";
+  }
+  if (!Number.isFinite(salePrice) || salePrice < 0) {
+    return "Sale price must be a non-negative number.";
+  }
+  if (originalPrice > 0 && salePrice > originalPrice) {
+    return "Sale price cannot exceed original price.";
+  }
+  return null;
+}
+
 export function getVariantStatus(
   variant: Pick<ProductVariant, "isActive" | "stockQuantity" | "lowStockThreshold">,
 ): "Inactive" | "Out of Stock" | "Low Stock" | "Available" {

@@ -6,6 +6,7 @@ import type {
   CatalogueItem,
   CertificateShowcaseItem,
   ClientShowcaseItem,
+  ContactMessage,
   CustomOrder,
   Order,
   StockMovement,
@@ -68,6 +69,7 @@ async function getDb() {
       db.collection("inventory_movements").createIndex({ variantId: 1 }),
       db.collection("inventory_movements").createIndex({ sku: 1 }),
       db.collection("orders").createIndex({ id: 1 }, { unique: true }),
+      db.collection("contact_messages").createIndex({ createdAt: -1 }),
     ]).catch(() => {
       globalThis.__jerzovaIndexesReady = false;
     });
@@ -111,6 +113,11 @@ export async function getInventoryMovementsCollection(): Promise<Collection<Stoc
 export async function getOrdersCollection(): Promise<Collection<Order>> {
   const db = await getDb();
   return db.collection<Order>("orders");
+}
+
+export async function getContactMessagesCollection(): Promise<Collection<ContactMessage>> {
+  const db = await getDb();
+  return db.collection<ContactMessage>("contact_messages");
 }
 
 export async function getCustomOrdersCollection(): Promise<Collection<CustomOrder>> {

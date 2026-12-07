@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowRight, ChevronDown, Heart, Menu, Search, ShoppingBag, X } from "lucide-react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -10,8 +10,21 @@ import {
   getSubcategorySlug,
 } from "@/lib/category-helpers";
 import { NAV_SECTIONS, type NavMenuSection } from "@/lib/nav-menu";
-import { getCartCount, getUniqueCategories, useStore } from "@/lib/store";
+import { getCartCount, useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
+
+function isNavActive(
+  item: NavMenuSection,
+  pathname: string,
+  audienceParam: string,
+  saleParam: boolean,
+): boolean {
+  if (item.id === "kit-builder") return pathname.startsWith("/custom-teamwear");
+  if (pathname !== "/shop") return false;
+  if (item.sale) return saleParam;
+  if (item.audience) return audienceParam === item.audience;
+  return !audienceParam && !saleParam;
+}
 
 function DesktopNavLinks({
   sections,
@@ -24,35 +37,33 @@ function DesktopNavLinks({
   onHoverSection: (id: string | null) => void;
   onClose: () => void;
 }) {
-  const [clickedSection, setClickedSection] = useState<string | null>(null);
+  const pathname = usePathname() ?? "/";
+  const searchParams = useSearchParams();
+  const audienceParam = searchParams.get("audience") ?? "";
+  const saleParam = searchParams.get("sale") === "true";
 
   return (
     <>
       {
         sections.map((item) => {
+          const active =
+            pathname === item.href ||
+            pathname.startsWith(`${item.href}/`) ||
+            isNavActive(item, pathname, audienceParam, saleParam);
           const isOpen = openSection === item.id;
           return (
             <Link
               key={item.id}
               href={item.href}
               aria-expanded={item.columns ? isOpen : undefined}
-              onMouseEnter={() => {
-                setClickedSection(null);
-                onHoverSection(item.columns ? item.id : null);
-              }}
-              onFocus={() => {
-                setClickedSection(null);
-                onHoverSection(item.columns ? item.id : null);
-              }}
-              onClick={() => {
-                setClickedSection(item.id);
-                onClose();
-              }}
+              onMouseEnter={() => onHoverSection(item.columns ? item.id : null)}
+              onFocus={() => onHoverSection(item.columns ? item.id : null)}
+              onClick={onClose}
               className={cn(
-                "relative flex h-16 items-center gap-1 whitespace-nowrap border-b-2 text-xs font-semibold tracking-wide transition-colors hover:border-primary hover:text-primary focus-visible:border-primary focus-visible:text-primary active:border-primary active:text-primary 2xl:text-sm",
-                isOpen || clickedSection === item.id
+                "relative flex h-16 items-center gap-1 whitespace-nowrap border-b-2 text-sm font-semibold tracking-wide transition-colors",
+                isOpen || active
                   ? "border-primary text-primary"
-                  : "border-transparent text-white/80",
+                  : "border-transparent text-white/80 hover:text-white",
               )}
             >
               <span>{item.label}</span>
@@ -73,23 +84,13 @@ function DesktopNavLinks({
 }
 
 function StaticDesktopNavLinks() {
-  const [clickedSection, setClickedSection] = useState<string | null>(null);
-
   return (
     <>
       {NAV_SECTIONS.map((item) => (
         <Link
           key={item.id}
           href={item.href}
-          onMouseEnter={() => setClickedSection(null)}
-          onFocus={() => setClickedSection(null)}
-          onClick={() => setClickedSection(item.id)}
-          className={cn(
-            "relative flex h-16 items-center gap-1 whitespace-nowrap border-b-2 text-xs font-semibold tracking-wide transition-colors hover:border-primary hover:text-primary focus-visible:border-primary focus-visible:text-primary active:border-primary active:text-primary 2xl:text-sm",
-            clickedSection === item.id
-              ? "border-primary text-primary"
-              : "border-transparent text-white/80",
-          )}
+          className="relative flex h-16 items-center gap-1 whitespace-nowrap border-b-2 border-transparent text-sm font-semibold tracking-wide text-white/80 transition-colors hover:text-white"
         >
           <span>{item.label}</span>
           {item.columns && <ChevronDown className="h-3.5 w-3.5 opacity-60" />}
@@ -109,83 +110,60 @@ export function Header() {
   const count = getCartCount(cart);
 
   const navSections: NavMenuSection[] = useMemo(() => {
-    const hiddenNavSlugs = new Set(["kit-builder", "sale"]);
-    const mainNavSlugs = new Set(["men", "women", "kids-sports"]);
-    const activeCats = getUniqueCategories(getActiveCategories(categories)).filter(
-      (category) => !hiddenNavSlugs.has(category.slug),
-    );
-    const mainCats = activeCats.filter((category) => mainNavSlugs.has(category.slug));
+    const MAIN_NAV_SLUGS = new Set(["men", "women", "kids-sports", "kit-builder"]);
+    const activeCats = getActiveCategories(categories);
+    const mainCats = activeCats.filter((c) => MAIN_NAV_SLUGS.has(c.slug));
     if (mainCats.length === 0) return NAV_SECTIONS;
 
-    const audienceCats = mainCats.filter(
-      (category) => category.slug === "men" || category.slug === "women",
-    );
-    const topLevelCats = mainCats.filter(
-      (category) => category.slug !== "men" && category.slug !== "women",
-    );
-    const otherCats = activeCats.filter((category) => !mainNavSlugs.has(category.slug));
+      const sportCats = activeCats.filter((c) => !MAIN_NAV_SLUGS.has(c.slug));
 
-    const mainSections: NavMenuSection[] = topLevelCats.map((category) => {
-      const subcategoriesForCategory = getActiveSubcategoriesForCategory(
-        subcategories,
-        category.id,
-      );
-      return {
-        id: category.slug as NavMenuSection["id"],
-        label: category.name,
-        href: `/${category.slug}`,
-        ...(subcategoriesForCategory.length > 0
-          ? {
+      const mainSections: NavMenuSection[] = mainCats.map((cat) => {
+        const subs = getActiveSubcategoriesForCategory(subcategories, cat.id);
+        return {
+          id: cat.slug as NavMenuSection["id"],
+          label: cat.name,
+          href: `/${cat.slug}`,
+          ...(subs.length > 0
+            ? {
               columns: [
-                {
-                  heading: category.name.toUpperCase(),
-                  items: subcategoriesForCategory.map((subcategory) => ({
-                    label: subcategory.name,
-                    href: `/${category.slug}/${getSubcategorySlug(subcategory)}`,
-                  })),
-                },
-              ],
-            }
-          : {}),
-      };
+            {
+              heading: cat.name.toUpperCase(),
+              items: subs.map((s) => ({
+                label: s.name,
+                href: `/${cat.slug}/${getSubcategorySlug(s)}`,
+              })),
+            },
+          ],
+        }
+          : { }),
+};
     });
 
-    const categoryColumns = audienceCats.map((category) => ({
-      heading: category.name.toUpperCase(),
-      items: [
-        { label: `All ${category.name}`, href: `/${category.slug}` },
-        ...getActiveSubcategoriesForCategory(subcategories, category.id).map((subcategory) => ({
-          label: subcategory.name,
-          href: `/${category.slug}/${getSubcategorySlug(subcategory)}`,
-        })),
+if (sportCats.length > 0) {
+  mainSections.splice(
+    Math.min(3, mainSections.length),
+    0,
+    {
+      id: "sports",
+      label: "Categories",
+      href: "/shop",
+      columns: [
+        {
+          heading: "SHOP BY CATEGORY",
+          items: sportCats.map((c) => ({
+            label: c.name,
+            href: `/shop?category=${encodeURIComponent(c.slug)}`,
+          })),
+        },
       ],
-    }));
+    },
+  );
+}
 
-    if (otherCats.length > 0) {
-      categoryColumns.push({
-        heading: "SHOP BY CATEGORY",
-        items: otherCats.map((category) => ({
-          label: category.name,
-          href: `/shop?category=${encodeURIComponent(category.slug)}`,
-        })),
-      });
-    }
+const saleSection = NAV_SECTIONS.find((s) => s.id === "sale");
+if (saleSection) mainSections.push(saleSection);
 
-    if (categoryColumns.length > 0) {
-      mainSections.splice(Math.min(3, mainSections.length), 0, {
-        id: "categories",
-        label: "Categories",
-        href: "/shop",
-        columns: categoryColumns,
-      });
-    }
-
-    for (const id of ["about-us", "clients", "certificates", "catalogues"] as const) {
-      const section = NAV_SECTIONS.find((item) => item.id === id);
-      if (section) mainSections.push(section);
-    }
-
-    return mainSections;
+return mainSections;
   }, [categories, subcategories]);
 
 const cancelClose = () => {
@@ -228,9 +206,11 @@ return (
       if (!event.currentTarget.contains(event.relatedTarget)) setOpenSection(null);
     }}
   >
-    <div className="bg-charcoal-soft text-center text-xs font-medium tracking-wide text-white/90">
-      <div className="container-page py-2">{settings.announcement}</div>
-    </div>
+    {settings.announcement.trim() && (
+      <div className="bg-charcoal-soft text-center text-xs font-medium tracking-wide text-white/90">
+        <div className="container-page py-2">{settings.announcement}</div>
+      </div>
+    )}
     <div className="relative border-b border-white/10 bg-charcoal">
       <div className="container-page flex h-16 items-center justify-between gap-2 sm:gap-4">
         <Link
@@ -240,10 +220,7 @@ return (
           JERZ<span className="text-primary">CRAFT</span>
         </Link>
 
-        <nav
-          className="hidden min-w-0 flex-1 items-center justify-center gap-4 xl:flex 2xl:gap-5"
-          aria-label="Main navigation"
-        >
+        <nav className="hidden items-center gap-6 lg:gap-8 md:flex" aria-label="Main navigation">
           <Suspense fallback={<StaticDesktopNavLinks />}>
             <DesktopNavLinks
               sections={navSections}
@@ -290,7 +267,7 @@ return (
             type="button"
             aria-label={menuOpen ? "Close menu" : "Menu"}
             onClick={() => setMenuOpen((open) => !open)}
-            className="flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-white/10 xl:hidden sm:h-10 sm:w-10"
+            className="flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-white/10 md:hidden sm:h-10 sm:w-10"
           >
             {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -373,6 +350,14 @@ return (
                   Explore all {activeMegaMenu.label}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
+                <Link
+                  href="/custom-teamwear"
+                  onClick={() => setOpenSection(null)}
+                  className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline"
+                >
+                  Design your own kit in Kit Builder
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
               </div>
             </div>
           </div>
@@ -382,7 +367,7 @@ return (
       {/* Mobile drawer */}
       {menuOpen && (
         <nav
-          className="max-h-[calc(100vh-7rem)] overflow-y-auto border-t border-white/10 bg-charcoal px-4 py-3 xl:hidden"
+          className="max-h-[calc(100vh-7rem)] overflow-y-auto border-t border-white/10 bg-charcoal px-4 py-3 md:hidden"
           aria-label="Mobile navigation"
         >
           {NAV_SECTIONS.map((item) => {
