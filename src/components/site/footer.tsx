@@ -12,10 +12,20 @@ export function Footer() {
     <footer className="bg-charcoal text-white">
       <div className="container-page grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <p className="font-display text-3xl font-extrabold tracking-wider">
-            JERZ<span className="text-primary">CRAFT</span>
-          </p>
-          <p className="mt-1 text-xs font-semibold uppercase tracking-[0.2em] text-white/60">
+          <Link
+            href="/"
+            aria-label="Jersey Minds Home"
+            className="inline-flex items-center rounded-xl bg-white px-3.5 py-2 shadow-md ring-1 ring-white/15 transition-opacity hover:opacity-95"
+          >
+            <img
+              src="/images/logo%20(1).svg?v=2"
+              alt="Jersey Minds — Custom Sports & Corporate Jerseys"
+              width={981}
+              height={683}
+              className="h-20 w-auto object-contain sm:h-24"
+            />
+          </Link>
+          <p className="mt-3 text-xs font-semibold uppercase tracking-[0.2em] text-white/60">
             Design Your Team. Define Your Identity.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-white/70">
