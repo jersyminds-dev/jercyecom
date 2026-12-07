@@ -9,7 +9,7 @@ export interface NavMenuColumn {
 }
 
 export interface NavMenuSection {
-  id: "men" | "women" | "kids" | "sports" | "kit-builder" | "sale";
+  id: string;
   label: string;
   href: string;
   audience?: "men" | "women" | "kids";
