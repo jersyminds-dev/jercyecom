@@ -1,11 +1,38 @@
 import "server-only";
 
-import { MongoClient, type Collection } from "mongodb";
-import type { CatalogSnapshot, CustomOrder, Order, StockMovement, WebsiteSettings } from "./types";
+import { GridFSBucket, MongoClient, type Collection } from "mongodb";
+import type {
+  CatalogSnapshot,
+  CatalogueItem,
+  CertificateShowcaseItem,
+  ClientShowcaseItem,
+  CustomOrder,
+  Order,
+  StockMovement,
+  WebsiteSettings,
+} from "./types";
 
 export interface CatalogDocument extends CatalogSnapshot {
   _id: string;
   revision: number;
+}
+
+export interface ClientGalleryDocument {
+  _id: string;
+  revision: number;
+  clients: ClientShowcaseItem[];
+}
+
+export interface CertificateGalleryDocument {
+  _id: string;
+  revision: number;
+  certificates: CertificateShowcaseItem[];
+}
+
+export interface CatalogueGalleryDocument {
+  _id: string;
+  revision: number;
+  catalogues: CatalogueItem[];
 }
 
 declare global {
@@ -51,6 +78,29 @@ async function getDb() {
 export async function getCatalogCollection(): Promise<Collection<CatalogDocument>> {
   const db = await getDb();
   return db.collection<CatalogDocument>("catalog");
+}
+
+export async function getClientGalleryCollection(): Promise<Collection<ClientGalleryDocument>> {
+  const db = await getDb();
+  return db.collection<ClientGalleryDocument>("client_gallery");
+}
+
+export async function getCertificateGalleryCollection(): Promise<
+  Collection<CertificateGalleryDocument>
+> {
+  const db = await getDb();
+  return db.collection<CertificateGalleryDocument>("certificate_gallery");
+}
+
+export async function getCatalogueGalleryCollection(): Promise<
+  Collection<CatalogueGalleryDocument>
+> {
+  const db = await getDb();
+  return db.collection<CatalogueGalleryDocument>("catalogue_gallery");
+}
+
+export async function getCataloguePdfsBucket(): Promise<GridFSBucket> {
+  return new GridFSBucket(await getDb(), { bucketName: "catalogue_pdfs" });
 }
 
 export async function getInventoryMovementsCollection(): Promise<Collection<StockMovement>> {

@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   ArrowUpRight,
+  Award,
+  BookOpen,
   Boxes,
   ChartNoAxesCombined,
   ClipboardList,
@@ -20,6 +22,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { CategoryManagement } from "@/components/admin/category-management";
+import { CertificateManagement } from "@/components/admin/certificate-management";
+import { CatalogueManagement } from "@/components/admin/catalogue-management";
+import { ClientManagement } from "@/components/admin/client-management";
 import { InventoryModal } from "@/components/admin/inventory-drawer";
 import { InventoryManagement } from "@/components/admin/inventory-management";
 import { ProductEditorModal } from "@/components/admin/product-editor-modal";
@@ -27,6 +32,7 @@ import { Button } from "@/components/ui/button";
 import { isCategoryActive, sortByDisplayOrder } from "@/lib/category-helpers";
 import { calculateTotalStock, getProductPriceRange } from "@/lib/inventory";
 import { colorHex } from "@/lib/seed";
+import { optimizeImageForStorage } from "@/lib/image-optimization";
 import {
   deleteCategory,
   deleteCustomOrder,
@@ -61,6 +67,9 @@ type AdminTab =
   | "orders"
   | "custom"
   | "customers"
+  | "clients"
+  | "certificates"
+  | "catalogues"
   | "settings";
 const TABS: { id: AdminTab; label: string; icon: LucideIcon }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
@@ -71,11 +80,13 @@ const TABS: { id: AdminTab; label: string; icon: LucideIcon }[] = [
   { id: "orders", label: "Orders", icon: ClipboardList },
   { id: "custom", label: "Teamwear requests", icon: Shirt },
   { id: "customers", label: "Customers", icon: Users },
+  { id: "clients", label: "Clients", icon: ImagePlus },
+  { id: "certificates", label: "Certificates", icon: Award },
+  { id: "catalogues", label: "Catalogues PDF", icon: BookOpen },
   { id: "settings", label: "Store settings", icon: Settings2 },
 ];
 const BADGES: Badge[] = ["featured", "bestseller", "new"];
 const MAX_PRODUCT_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024;
-const MAX_PRODUCT_IMAGE_STORAGE_BYTES = 300 * 1024;
 const MAX_PRODUCT_IMAGE_UPLOADS = 4;
 
 type CategoryMenuGroupDraft = {
@@ -106,49 +117,6 @@ function groupSubcategoriesByHeading(subcategories: Subcategory[]) {
   }
 
   return groups;
-}
-
-async function optimizeImageForStorage(file: File): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  try {
-    const canvas = document.createElement("canvas");
-    const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
-    let width = Math.max(1, Math.round(bitmap.width * scale));
-    let height = Math.max(1, Math.round(bitmap.height * scale));
-
-    for (let attempt = 0; attempt < 12; attempt += 1) {
-      canvas.width = width;
-      canvas.height = height;
-      const context = canvas.getContext("2d");
-      if (!context) throw new Error("Image processing is unavailable.");
-      context.drawImage(bitmap, 0, 0, width, height);
-
-      for (const quality of [0.85, 0.7, 0.55, 0.4]) {
-        const blob = await new Promise<Blob | null>((resolve) =>
-          canvas.toBlob(resolve, "image/webp", quality),
-        );
-        if (blob && blob.size <= MAX_PRODUCT_IMAGE_STORAGE_BYTES) {
-          const reader = new FileReader();
-          return await new Promise<string>((resolve, reject) => {
-            reader.onload = () =>
-              typeof reader.result === "string"
-                ? resolve(reader.result)
-                : reject(new Error("Could not read the optimized image."));
-            reader.onerror = () => reject(new Error("Could not read the optimized image."));
-            reader.readAsDataURL(blob);
-          });
-        }
-      }
-
-      if (width === 1 && height === 1) break;
-      width = Math.max(1, Math.floor(width * 0.75));
-      height = Math.max(1, Math.floor(height * 0.75));
-    }
-
-    throw new Error(`Could not optimize "${file.name}" for browser storage.`);
-  } finally {
-    bitmap.close();
-  }
 }
 
 export default function AdminDashboard() {
@@ -550,7 +518,7 @@ export default function AdminDashboard() {
             <span className="h-2 w-2 rounded-full bg-emerald-500" /> Store is active
           </div>
         </div>
-        <div className="grid min-w-0 items-stretch gap-6 lg:grid-cols-[244px_minmax(0,1fr)]">
+        <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[244px_minmax(0,1fr)]">
           <label className="label-text block lg:hidden">
             Admin section
             <select
@@ -570,7 +538,7 @@ export default function AdminDashboard() {
           </label>
           <nav
             aria-label="Admin sections"
-            className="hidden gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-sm lg:flex lg:flex-col lg:overflow-visible"
+            className="hidden gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm lg:sticky lg:top-6 lg:flex lg:flex-col lg:overflow-visible"
           >
             <p className="hidden px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400 lg:block">
               Workspace
@@ -1515,6 +1483,12 @@ export default function AdminDashboard() {
                 )}
               </section>
             )}
+
+            {tab === "clients" && <ClientManagement />}
+
+            {tab === "certificates" && <CertificateManagement />}
+
+            {tab === "catalogues" && <CatalogueManagement />}
 
             {tab === "settings" && (
               <form
