@@ -40,6 +40,37 @@ export interface CatalogSnapshot {
   subcategories: Subcategory[];
 }
 
+export interface ClientShowcaseItem {
+  id: string;
+  name: string;
+  image: string;
+  caption?: string;
+  displayOrder: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CertificateShowcaseItem {
+  id: string;
+  name: string;
+  image: string;
+  caption?: string;
+  displayOrder: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CatalogueItem {
+  id: string;
+  name: string;
+  pdfUrl?: string;
+  pdfFileId?: string;
+  pdfData?: string;
+  displayOrder: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface ProductVariant {
   id: string;
   size: string;

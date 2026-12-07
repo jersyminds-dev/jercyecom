@@ -55,7 +55,7 @@ export function HomePage() {
           aria-hidden="true"
           width={1920}
           height={912}
-          className="absolute inset-y-4 left-4 right-4 -z-10 hidden rounded-2xl border border-white/25 object-cover object-[center_35%] shadow-2xl sm:left-8 sm:right-8 lg:left-[8%] lg:right-[8%] motion-reduce:block"
+          className="absolute left-4 top-4 -z-10 h-[calc(100%_-_2rem)] w-[calc(100%_-_2rem)] hidden rounded-2xl border border-white/25 object-cover object-[center_35%] shadow-2xl sm:left-8 sm:w-[calc(100%_-_4rem)] lg:left-[8%] lg:w-[84%] motion-reduce:block"
         />
         <video
           autoPlay
@@ -64,9 +64,12 @@ export function HomePage() {
           playsInline
           preload="metadata"
           aria-hidden="true"
-          className="absolute inset-y-4 left-4 right-4 -z-10 rounded-2xl border border-white/25 object-cover object-[center_35%] shadow-2xl contrast-[1.04] saturate-[1.06] sm:left-8 sm:right-8 lg:left-[8%] lg:right-[8%] motion-reduce:hidden"
+          className="absolute left-4 top-4 -z-10 h-[calc(100%_-_2rem)] w-[calc(100%_-_2rem)] rounded-2xl border border-white/25 object-cover object-[center_35%] shadow-2xl contrast-[1.04] saturate-[1.06] sm:left-8 sm:w-[calc(100%_-_4rem)] lg:left-[8%] lg:w-[84%] motion-reduce:hidden"
         >
-          <source src="/images/gemini_generated_video_dd3cb143.mp4" type="video/mp4" />
+          <source
+            src="/Football_jersey_promotional_anim…_0ac3e2d3_1080p.mp4"
+            type="video/mp4"
+          />
         </video>
         <div className="absolute inset-0 -z-10 bg-gradient-to-tl from-charcoal/55 via-transparent to-transparent" />
         <div className="flex min-h-[540px] flex-col items-end justify-end px-8 pb-8 sm:min-h-[610px] sm:px-14 sm:pb-10 lg:min-h-[660px] lg:px-[calc(8%+2rem)] lg:pb-12">
