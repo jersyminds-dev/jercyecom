@@ -15,7 +15,12 @@ export const metadata: Metadata = {
     card: "summary_large_image",
   },
   icons: {
-    icon: "/favicon.ico",
+    icon: [
+      { url: "/images/site-icon.png?v=2", type: "image/png" },
+      { url: "/favicon.ico?v=2", type: "image/x-icon" },
+    ],
+    shortcut: "/favicon.ico?v=2",
+    apple: "/images/site-icon.png?v=2",
   },
 };
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, Award, ImagePlus, Palette, ShieldCheck, Truck } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ProductCard } from "@/components/site/product-card";
 import { SectionHeader } from "@/components/site/section-header";
 import { SiteLayout } from "@/components/site/site-layout";
@@ -36,6 +36,27 @@ export function HomePage() {
   const { products, categories, settings } = useStore();
   const displayCategories = getUniqueCategories(categories);
   const [subscribed, setSubscribed] = useState(false);
+  const [whyVisible, setWhyVisible] = useState(false);
+  const whySectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const node = whySectionRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setWhyVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setWhyVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.15 },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   const featured = products.filter((p) => p.badges.includes("featured")).slice(0, 4);
   const bestSellers = products.filter((p) => p.badges.includes("bestseller")).slice(0, 4);
@@ -192,23 +213,41 @@ export function HomePage() {
       </section>
 
       {/* Why JERZCRAFT */}
-      <section className="container-page py-16">
+      <section ref={whySectionRef} className="container-page py-16">
         <SectionHeader
           title="Why Choose JERZCRAFT"
           subtitle="Built by sportswear specialists who supply teams, clubs and academies."
         />
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
           {WHY.map((item, index) => (
             <div
               key={item.title}
-              className="home-card-enter rounded-xl border border-border bg-card p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg"
-              style={{ animationDelay: `${index * 70}ms` }}
+              className={`h-full transition-all duration-500 ease-out ${
+                whyVisible
+                  ? "translate-y-0 scale-100 opacity-100"
+                  : "translate-y-6 scale-[0.97] opacity-0"
+              }`}
+              style={{ transitionDelay: whyVisible ? `${index * 90}ms` : "0ms" }}
             >
-              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <item.icon className="h-6 w-6" />
+              <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-card via-card to-primary/[0.03] p-7 shadow-xs transition-all duration-300 ease-out hover:-translate-y-2 hover:border-primary/45 hover:to-primary/[0.08] hover:shadow-[0_24px_48px_-16px_rgba(10,92,255,0.22)]">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-primary/10 opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-100"
+                />
+                <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-4 ring-primary/0 transition-all duration-300 ease-out group-hover:scale-110 group-hover:bg-primary group-hover:text-white group-hover:ring-primary/15 group-hover:shadow-[0_12px_24px_-6px_rgba(10,92,255,0.45)]">
+                  <item.icon className="h-6 w-6 transition-transform duration-300 group-hover:scale-110" />
+                </div>
+                <h3 className="relative mt-6 font-display text-xl font-extrabold tracking-wide text-foreground transition-colors duration-300 group-hover:text-primary">
+                  {item.title}
+                </h3>
+                <p className="relative mt-2.5 flex-1 text-sm leading-relaxed text-muted-foreground">
+                  {item.text}
+                </p>
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-primary to-sky-400 transition-transform duration-300 ease-out group-hover:scale-x-100"
+                />
               </div>
-              <h3 className="mt-4 text-lg font-bold">{item.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.text}</p>
             </div>
           ))}
         </div>

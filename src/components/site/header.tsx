@@ -228,7 +228,7 @@ return (
       if (!event.currentTarget.contains(event.relatedTarget)) setOpenSection(null);
     }}
   >
-    <div className="relative border-b border-charcoal/10 bg-[#F5F0E6]">
+    <div className="relative border-b border-black/10 bg-white/60 shadow-[0_4px_24px_-4px_rgba(15,23,42,0.08)] backdrop-blur-xl backdrop-saturate-150 supports-[backdrop-filter]:bg-white/55">
       <div className="container-page flex h-16 items-center justify-between gap-2 sm:h-20 sm:gap-4">
         <Link
           href="/"
@@ -386,7 +386,7 @@ return (
       {/* Mobile drawer */}
       {menuOpen && (
         <nav
-          className="max-h-[calc(100vh-5rem)] overflow-y-auto border-t border-charcoal/10 bg-[#F5F0E6] px-4 py-3 text-charcoal lg:hidden"
+          className="max-h-[calc(100vh-5rem)] overflow-y-auto border-t border-black/10 bg-white/80 px-4 py-3 text-charcoal backdrop-blur-xl backdrop-saturate-150 lg:hidden"
           aria-label="Mobile navigation"
         >
           {NAV_SECTIONS.map((item) => {
