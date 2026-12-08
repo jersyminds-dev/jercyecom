@@ -47,3 +47,5 @@ export const DEFAULT_SETTINGS: WebsiteSettings = {
   contactAddress: "",
   freeShippingAbove: 0,
 };
+
+export const SHIPPING_FLAT = 99;

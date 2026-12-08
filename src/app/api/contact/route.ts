@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { hasAdminSession } from "@/lib/admin-session";
-import { getContactMessagesCollection, getSettingsCollection } from "@/lib/mongodb";
-import { DEFAULT_SETTINGS } from "@/lib/defaults";
+import { getContactMessagesCollection } from "@/lib/mongodb";
+import { sendOwnerNotification } from "@/lib/owner-notification";
 import type { ContactMessage } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -94,55 +94,16 @@ export async function POST(request: Request) {
 }
 
 async function sendContactNotification(contact: ContactRequest): Promise<boolean> {
-  const apiKey = process.env["RESEND_API_KEY"];
-  const from = process.env["RESEND_FROM_EMAIL"];
-  if (!apiKey || !from) return false;
-
-  let recipient: string;
-  try {
-    const collection = await getSettingsCollection();
-    const savedSettings = await collection.findOne({ _id: "store-settings" });
-    recipient = (savedSettings?.contactEmail ?? DEFAULT_SETTINGS.contactEmail).trim();
-  } catch (error) {
-    console.error(
-      "Could not load contact email setting:",
-      error instanceof Error ? error.name : error,
-    );
-    return false;
-  }
-  if (!recipient) return false;
-
-  const emailResponse = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from,
-      to: [recipient],
-      reply_to: contact.email,
-      subject: `Contact request from ${contact.name}`,
-      text: [
-        `Name: ${contact.name}`,
-        `Contact number: ${contact.phone}`,
-        `Email: ${contact.email}`,
-        "",
-        "Message:",
-        contact.description,
-      ].join("\n"),
-    }),
-  }).catch((error: unknown) => {
-    console.error(
-      "Contact form email request failed:",
-      error instanceof Error ? error.name : error,
-    );
-    return null;
+  return sendOwnerNotification({
+    replyTo: contact.email,
+    subject: `Contact request from ${contact.name}`,
+    text: [
+      `Name: ${contact.name}`,
+      `Contact number: ${contact.phone}`,
+      `Email: ${contact.email}`,
+      "",
+      "Message:",
+      contact.description,
+    ].join("\n"),
   });
-
-  if (!emailResponse?.ok) {
-    console.error("Contact form email provider returned an error.");
-    return false;
-  }
-  return true;
 }

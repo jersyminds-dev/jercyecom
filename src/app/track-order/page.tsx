@@ -7,10 +7,32 @@ import { Suspense, useMemo, useState, type FormEvent } from "react";
 import { SiteLayout } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
 import { formatINR, useStore } from "@/lib/store";
-import { ORDER_STATUSES, type OrderStatus } from "@/lib/types";
+import type { OrderStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const PROGRESS_STEPS: OrderStatus[] = ["New", "Confirmed", "In Production", "Shipped", "Completed"];
+const PROGRESS_STEPS: OrderStatus[] = [
+  "Pending Confirmation",
+  "Confirmed",
+  "Processing",
+  "Dispatched",
+  "Delivered",
+];
+
+function getProgressIndex(status: OrderStatus): number {
+  const normalized: Record<OrderStatus, OrderStatus> = {
+    "Pending Confirmation": "Pending Confirmation",
+    Confirmed: "Confirmed",
+    Processing: "Processing",
+    Dispatched: "Dispatched",
+    Delivered: "Delivered",
+    Cancelled: "Cancelled",
+    New: "Pending Confirmation",
+    "In Production": "Processing",
+    Shipped: "Dispatched",
+    Completed: "Delivered",
+  };
+  return PROGRESS_STEPS.indexOf(normalized[status]);
+}
 
 function TrackOrderContent() {
     const searchParams = useSearchParams();
@@ -106,7 +128,7 @@ function TrackOrderContent() {
                         {match.order.status !== "Cancelled" && (
                             <div className="my-6 grid grid-cols-5 gap-2">
                                 {PROGRESS_STEPS.map((step, idx) => {
-                                    const activeIdx = ORDER_STATUSES.indexOf(match.order.status);
+                                    const activeIdx = getProgressIndex(match.order.status);
                                     const reached = idx <= activeIdx;
                                     return (
                                         <div key={step} className="text-center">

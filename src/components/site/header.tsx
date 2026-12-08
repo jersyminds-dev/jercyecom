@@ -228,7 +228,7 @@ return (
       if (!event.currentTarget.contains(event.relatedTarget)) setOpenSection(null);
     }}
   >
-    <div className="relative border-b border-white/25 bg-white/30 shadow-[0_4px_24px_-4px_rgba(15,23,42,0.12)] backdrop-blur-md backdrop-saturate-150 supports-[backdrop-filter]:bg-white/25">
+    <div className="relative border-b border-slate-200 bg-white shadow-sm">
       <div className="container-page flex h-16 items-center justify-between gap-2 sm:h-20 sm:gap-4">
         <Link
           href="/"
@@ -386,7 +386,7 @@ return (
       {/* Mobile drawer */}
       {menuOpen && (
         <nav
-          className="max-h-[calc(100vh-5rem)] overflow-y-auto border-t border-white/25 bg-white/60 px-4 py-3 text-charcoal backdrop-blur-xl backdrop-saturate-150 lg:hidden"
+          className="max-h-[calc(100vh-5rem)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-3 text-charcoal lg:hidden"
           aria-label="Mobile navigation"
         >
           {navSections.map((item) => {
@@ -419,7 +419,7 @@ return (
                   )}
                 </div>
                 {item.columns && isExpanded && (
-                  <div className="mb-3 space-y-3 rounded-xl border border-charcoal/10 bg-white/75 p-3">
+                  <div className="mb-3 space-y-3 rounded-xl border border-charcoal/10 bg-white p-3">
                     {item.columns.map((column) => (
                       <div key={column.heading}>
                         <p className="border-b border-charcoal/10 pb-1 font-display text-xs font-bold uppercase tracking-wider text-primary">

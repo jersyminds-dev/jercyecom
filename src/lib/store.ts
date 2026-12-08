@@ -8,14 +8,14 @@ import type {
   Customer,
   CustomerInfo,
   Order,
-  OrderItem,
   OrderStatus,
   Product,
   StockTransactionType,
   Subcategory,
   WebsiteSettings,
 } from "./types";
-import { DEFAULT_SETTINGS } from "./defaults";
+import { DEFAULT_SETTINGS, SHIPPING_FLAT } from "./defaults";
+export { SHIPPING_FLAT };
 import {
   DEMO_CATEGORY_IDS,
   DEMO_CUSTOM_ORDER_IDS,
@@ -35,8 +35,6 @@ const KEYS = {
   settings: "jerzova_settings",
   adminSession: "jerzova_admin_session",
 };
-
-export const SHIPPING_FLAT = 99;
 
 function load<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -265,7 +263,7 @@ function isApiRecord(value: unknown): value is Record<string, unknown> {
 
 async function readApiResponse(response: Response): Promise<Record<string, unknown>> {
   const body: unknown = await response.json();
-  if (!isApiRecord(body)) throw new Error("The catalog service returned an invalid response.");
+  if (!isApiRecord(body)) throw new Error("The service returned an invalid response.");
   return body;
 }
 
@@ -577,104 +575,35 @@ function newId(prefix: string): string {
   return `${prefix}-${stamp}${rand}`;
 }
 
-export function placeOrder(customer: CustomerInfo, products: Product[]): Order {
+export async function placeOrderWithInventory(customer: CustomerInfo): Promise<Order> {
   if (state.cart.length === 0) {
     throw new Error("Cannot place an order with an empty cart.");
   }
-  const items: OrderItem[] = state.cart.flatMap((item) => {
-    const product = products.find((p) => p.id === item.productId);
-    if (!product) return [];
-    const variant = findProductVariant(product, item.size, item.color, item.variantId);
-    return [
-      {
-        productId: product.id,
-        ...(variant ? { variantId: variant.id, sku: variant.sku } : item.variantId ? { variantId: item.variantId, sku: item.sku } : {}),
-        name: product.name,
-        image: product.images[0] ?? "",
-        price: variant ? variant.salePrice : product.price,
-        size: item.size,
-        color: item.color,
-        qty: item.qty,
-      },
-    ];
-  });
-  const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
-  const shipping =
-    state.settings.freeShippingAbove > 0 && subtotal >= state.settings.freeShippingAbove
-      ? 0
-      : subtotal === 0
-        ? 0
-        : SHIPPING_FLAT;
-  const order: Order = {
-    id: newId("JZ"),
-    createdAt: new Date().toISOString(),
-    status: "New",
-    customer,
-    items,
-    subtotal,
-    shipping,
-    total: subtotal + shipping,
-  };
-  commit({ orders: [order, ...state.orders], cart: [] });
-  return order;
-}
-
-export async function placeOrderWithInventory(
-  customer: CustomerInfo,
-  products: Product[],
-): Promise<Order> {
-  if (state.cart.length === 0) {
-    throw new Error("Cannot place an order with an empty cart.");
-  }
-  const items: OrderItem[] = state.cart.flatMap((item) => {
-    const product = products.find((p) => p.id === item.productId);
-    if (!product) return [];
-    const variant = findProductVariant(product, item.size, item.color, item.variantId);
-    return [
-      {
-        productId: product.id,
-        ...(variant
-          ? { variantId: variant.id, sku: variant.sku }
-          : item.variantId
-            ? { variantId: item.variantId, sku: item.sku }
-            : {}),
-        name: product.name,
-        image: product.images[0] ?? "",
-        price: variant ? variant.salePrice : product.price,
-        size: item.size,
-        color: item.color,
-        qty: item.qty,
-      },
-    ];
-  });
-  const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
-  const shipping =
-    state.settings.freeShippingAbove > 0 && subtotal >= state.settings.freeShippingAbove
-      ? 0
-      : subtotal === 0
-        ? 0
-        : SHIPPING_FLAT;
-  const order: Order = {
-    id: newId("JZ"),
-    createdAt: new Date().toISOString(),
-    status: "New",
-    customer,
-    items,
-    subtotal,
-    shipping,
-    total: subtotal + shipping,
-  };
-
   const response = await fetch("/api/orders", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ order }),
+    body: JSON.stringify({ customer, items: state.cart }),
   });
   const body = await readApiResponse(response);
   if (!response.ok) {
     throw new Error(getApiError(body, "Could not place order."));
   }
 
+  const savedOrder = body["order"];
+  if (
+    !isApiRecord(savedOrder) ||
+    typeof savedOrder["id"] !== "string" ||
+    typeof savedOrder["createdAt"] !== "string" ||
+    typeof savedOrder["status"] !== "string" ||
+    !Array.isArray(savedOrder["items"]) ||
+    !isApiRecord(savedOrder["customer"]) ||
+    typeof savedOrder["subtotal"] !== "number" ||
+    typeof savedOrder["shipping"] !== "number" ||
+    typeof savedOrder["total"] !== "number"
+  ) {
+    throw new Error("The order service did not confirm that your order was saved.");
+  }
+  const order = savedOrder as unknown as Order;
   const nextProducts = Array.isArray(body["products"])
     ? (body["products"] as Product[])
     : state.products;
@@ -703,7 +632,7 @@ export function submitCustomOrder(input: CustomOrderInput): CustomOrder {
   const order: CustomOrder = {
     id: newId("JZC"),
     createdAt: new Date().toISOString(),
-    status: "New",
+    status: "Pending Confirmation",
     ...input,
     totalQty,
     estimatedTotal: totalQty * input.perPiecePrice,
@@ -719,17 +648,19 @@ export function submitCustomOrder(input: CustomOrderInput): CustomOrder {
   return order;
 }
 
-export function updateOrderStatus(orderId: string, status: OrderStatus) {
-  commit({
-    orders: state.orders.map((o) => (o.id === orderId ? { ...o, status } : o)),
+export async function updateOrderStatus(orderId: string, status: OrderStatus): Promise<void> {
+  const response = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status }),
   });
-  if (typeof window !== "undefined") {
-    void fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
-    }).catch(() => undefined);
+  const body = await readApiResponse(response);
+  if (!response.ok) {
+    throw new Error(getApiError(body, "Could not update order status."));
   }
+  commit({
+    orders: state.orders.map((order) => (order.id === orderId ? { ...order, status } : order)),
+  });
 }
 
 export function deleteOrder(orderId: string) {
@@ -741,17 +672,21 @@ export function deleteOrder(orderId: string) {
   }
 }
 
-export function updateCustomOrderStatus(orderId: string, status: OrderStatus) {
-  commit({
-    customOrders: state.customOrders.map((o) => (o.id === orderId ? { ...o, status } : o)),
+export async function updateCustomOrderStatus(orderId: string, status: OrderStatus): Promise<void> {
+  const response = await fetch(`/api/custom-orders/${encodeURIComponent(orderId)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status }),
   });
-  if (typeof window !== "undefined") {
-    void fetch(`/api/custom-orders/${encodeURIComponent(orderId)}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
-    }).catch(() => undefined);
+  const body = await readApiResponse(response);
+  if (!response.ok) {
+    throw new Error(getApiError(body, "Could not update request status."));
   }
+  commit({
+    customOrders: state.customOrders.map((order) =>
+      order.id === orderId ? { ...order, status } : order,
+    ),
+  });
 }
 
 export function deleteCustomOrder(orderId: string) {
