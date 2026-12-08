@@ -10,7 +10,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import {
   calculateTotalStock,
@@ -33,6 +33,8 @@ import {
 import { cn } from "@/lib/utils";
 
 const DEFAULT_COLORS = ["Red", "Blue", "Black", "White", "Navy", "Green"];
+const MAX_PRODUCT_GALLERY_IMAGES = 4;
+const MAX_COLOR_SIDE_IMAGES = MAX_PRODUCT_GALLERY_IMAGES - 1;
 
 interface UploadedImage {
   name: string;
@@ -81,16 +83,7 @@ export function ProductEditorModal({
   const [description, setDescription] = useState(initialProduct?.description ?? "");
   const [offerTitle, setOfferTitle] = useState(initialProduct?.offerTitle ?? "");
   const [tagsInput, setTagsInput] = useState((initialProduct?.tags ?? []).join(", "));
-  const [imageUrls, setImageUrls] = useState(
-    (initialProduct?.images ?? []).filter((img) => !img.startsWith("data:image/")).join(", "),
-  );
-  const [uploadedImages, setUploadedImages] = useState<UploadedImage[]>(
-    (initialProduct?.images ?? [])
-      .filter((img) => img.startsWith("data:image/"))
-      .map((dataUrl, i) => ({ name: `Saved image ${i + 1}`, dataUrl })),
-  );
   const [imageError, setImageError] = useState("");
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Colors & Sizes selection
   const [colors, setColors] = useState<string[]>(
@@ -105,6 +98,9 @@ export function ProductEditorModal({
   );
   const [colorImages, setColorImages] = useState<Record<string, string>>(
     initialProduct?.colorImages ?? {},
+  );
+  const [colorGalleryImages, setColorGalleryImages] = useState<Record<string, string[]>>(
+    initialProduct?.colorGalleryImages ?? {},
   );
 
   // Variants
@@ -296,16 +292,40 @@ export function ProductEditorModal({
     input.value = "";
   }
 
-  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const files = event.currentTarget.files;
+  async function handleColorSideImageUpload(
+    colorName: string,
+    index: number,
+    event: ChangeEvent<HTMLInputElement>,
+  ) {
+    const input = event.currentTarget;
+    const files = input.files;
     if (!files || files.length === 0) return;
     const result = await uploadImages(files);
     if (result.error) setImageError(result.error);
     else setImageError("");
-    if (result.images.length > 0) {
-      setUploadedImages((prev) => [...prev, ...result.images].slice(0, 4));
+    const first = result.images[0];
+    if (first) {
+      setColorGalleryImages((prev) => {
+        const next = [...(prev[colorName] ?? [])];
+        next[index] = first.dataUrl;
+        return { ...prev, [colorName]: next };
+      });
     }
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    input.value = "";
+  }
+
+  function removeColorSideImage(colorName: string, index: number) {
+    setColorGalleryImages((prev) => {
+      const next = (prev[colorName] ?? []).filter(
+        (_, imageIndex) => imageIndex !== index,
+      );
+      if (next.length === 0) {
+        const updated = { ...prev };
+        delete updated[colorName];
+        return updated;
+      }
+      return { ...prev, [colorName]: next };
+    });
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -353,13 +373,31 @@ export function ProductEditorModal({
     if (trendingProduct) badges.push("bestseller");
     if (newProduct) badges.push("new");
 
-    const parsedImages = [
-      ...imageUrls
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
-      ...uploadedImages.map((u) => u.dataUrl),
-    ];
+    const productColors = hasSizes
+      ? Array.from(new Set(finalVariants.filter((variant) => variant.isActive).map((variant) => variant.color)))
+      : colors;
+    const primaryColorImage = productColors
+      .map(
+        (colorName) =>
+          colorImages[colorName]?.trim() ||
+          colorGalleryImages[colorName]?.find((image) => image.trim())?.trim(),
+      )
+      .find((image): image is string => Boolean(image));
+    const parsedImages = primaryColorImage
+      ? [primaryColorImage]
+      : (initialProduct?.images ?? [])
+          .map((image) => image.trim())
+          .filter(Boolean)
+          .slice(0, MAX_PRODUCT_GALLERY_IMAGES);
+    const parsedColorGalleryImages: Record<string, string[]> = {};
+    for (const [colorName, images] of Object.entries(colorGalleryImages)) {
+      const sideImages = images
+        .map((image) => image.trim())
+        .filter(Boolean)
+        .slice(0, MAX_COLOR_SIDE_IMAGES);
+      if (sideImages.length > 0)
+        parsedColorGalleryImages[colorName] = sideImages;
+    }
 
     const product: Product = {
       id: initialProduct?.id ?? `prod-admin-${Date.now()}`,
@@ -401,6 +439,9 @@ export function ProductEditorModal({
             Object.entries(colorImages).filter(([, url]) => url.trim().length > 0),
           ),
         }
+        : {}),
+      ...(Object.keys(parsedColorGalleryImages).length > 0
+        ? { colorGalleryImages: parsedColorGalleryImages }
         : {}),
       featured,
       newProduct,
@@ -645,71 +686,174 @@ export function ProductEditorModal({
                 {colors.length > 0 && (
                   <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                      Colour-Wise Image (URL or Upload — switches product photo when customer clicks colour)
+                      Colour-Specific Product Images
+                    </p>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      Set a main image and up to three side images for each
+                      colour.
                     </p>
                     <div className="mt-2 grid gap-2 sm:grid-cols-2">
                       {colors.map((c) => {
                         const imgVal = colorImages[c] ?? "";
+                        const sideImages = colorGalleryImages[c] ?? [];
                         return (
                           <div
                             key={c}
-                            className="flex items-center gap-2 rounded-md border bg-white p-1.5"
+                            className="rounded-md border border-slate-200 bg-white p-2"
                           >
-                            {imgVal ? (
-                              <img
-                                src={imgVal}
-                                alt={c}
-                                className="h-8 w-8 shrink-0 rounded border object-cover"
-                              />
-                            ) : (
-                              <span
-                                className="h-4 w-4 shrink-0 rounded-full border border-black/20"
-                                style={{ backgroundColor: colorHex(c) }}
-                                title={c}
-                              />
-                            )}
-                            <span className="w-16 truncate text-xs font-semibold">{c}</span>
-                            <input
-                              value={imgVal.startsWith("data:image/") ? "" : imgVal}
-                              onChange={(e) =>
-                                setColorImages((prev) => ({ ...prev, [c]: e.target.value }))
-                              }
-                              placeholder={
-                                imgVal.startsWith("data:image/")
-                                  ? "Uploaded image"
-                                  : "Image URL"
-                              }
-                              className="field min-w-0 flex-1 px-2 py-1 text-xs"
-                            />
-                            <label className="cursor-pointer rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
-                              Upload
+                            <div className="flex items-center gap-2">
+                              {imgVal ? (
+                                <img
+                                  src={imgVal}
+                                  alt={`${c} main product image`}
+                                  className="h-9 w-9 shrink-0 rounded border object-cover"
+                                />
+                              ) : (
+                                <span
+                                  className="h-4 w-4 shrink-0 rounded-full border border-black/20"
+                                  style={{ backgroundColor: colorHex(c) }}
+                                  title={c}
+                                />
+                              )}
+                              <span className="w-16 shrink-0 truncate text-xs font-semibold">
+                                {c} main
+                              </span>
                               <input
-                                type="file"
-                                accept="image/png,image/jpeg,image/webp"
-                                className="hidden"
-                                onChange={(e) => void handleColorImageUpload(c, e)}
-                              />
-                            </label>
-                            {imgVal && (
-                              <button
-                                type="button"
-                                aria-label={`Clear ${c} image`}
-                                onClick={() =>
-                                  setColorImages((prev) => {
-                                    const next = { ...prev };
-                                    delete next[c];
-                                    return next;
-                                  })
+                                aria-label={`${c} main image URL`}
+                                value={
+                                  imgVal.startsWith("data:image/") ? "" : imgVal
                                 }
-                                className="rounded p-1 text-slate-400 hover:text-destructive"
-                              >
-                                <X className="h-3.5 w-3.5" />
-                              </button>
-                            )}
+                                onChange={(e) =>
+                                  setColorImages((prev) => ({
+                                    ...prev,
+                                    [c]: e.target.value,
+                                  }))
+                                }
+                                placeholder={
+                                  imgVal.startsWith("data:image/")
+                                    ? "Uploaded image"
+                                    : "Image URL"
+                                }
+                                className="field min-w-0 flex-1 px-2 py-1 text-xs"
+                              />
+                              <label className="cursor-pointer rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
+                                Upload
+                                <input
+                                  type="file"
+                                  accept="image/png,image/jpeg,image/webp"
+                                  className="hidden"
+                                  onChange={(e) =>
+                                    void handleColorImageUpload(c, e)
+                                  }
+                                />
+                              </label>
+                              {imgVal && (
+                                <button
+                                  type="button"
+                                  aria-label={`Clear ${c} main image`}
+                                  onClick={() =>
+                                    setColorImages((prev) => {
+                                      const next = { ...prev };
+                                      delete next[c];
+                                      return next;
+                                    })
+                                  }
+                                  className="rounded p-1 text-slate-400 hover:text-destructive"
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </div>
+                            <p className="mt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                              {c} side images (up to {MAX_COLOR_SIDE_IMAGES})
+                            </p>
+                            <div className="mt-1.5 grid gap-1.5 sm:grid-cols-3">
+                              {Array.from(
+                                { length: MAX_COLOR_SIDE_IMAGES },
+                                (_, index) => {
+                                  const sideImage = sideImages[index] ?? "";
+                                  return (
+                                    <div
+                                      key={index}
+                                      className="min-w-0 rounded border border-slate-100 bg-slate-50 p-1.5"
+                                    >
+                                      <div className="flex items-center gap-1.5">
+                                        {sideImage ? (
+                                          <img
+                                            src={sideImage}
+                                            alt={`${c} side image ${index + 1}`}
+                                            className="h-7 w-7 shrink-0 rounded border object-cover"
+                                          />
+                                        ) : (
+                                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-dashed border-slate-300 bg-white">
+                                            <ImagePlus
+                                              className="h-3.5 w-3.5 text-slate-400"
+                                              aria-hidden="true"
+                                            />
+                                          </span>
+                                        )}
+                                        <label className="cursor-pointer rounded border border-slate-200 bg-white px-2 py-1 text-[10px] font-semibold text-slate-600 hover:bg-slate-100">
+                                          Upload
+                                          <input
+                                            type="file"
+                                            accept="image/png,image/jpeg,image/webp"
+                                            aria-label={`Upload ${c} side image ${index + 1}`}
+                                            className="hidden"
+                                            onChange={(e) =>
+                                              void handleColorSideImageUpload(
+                                                c,
+                                                index,
+                                                e,
+                                              )
+                                            }
+                                          />
+                                        </label>
+                                        {sideImage && (
+                                          <button
+                                            type="button"
+                                            aria-label={`Remove ${c} side image ${index + 1}`}
+                                            onClick={() =>
+                                              removeColorSideImage(c, index)
+                                            }
+                                            className="ml-auto rounded p-1 text-slate-400 hover:text-destructive"
+                                          >
+                                            <X className="h-3 w-3" />
+                                          </button>
+                                        )}
+                                      </div>
+                                      <input
+                                        aria-label={`${c} side image ${index + 1} URL`}
+                                        value={
+                                          sideImage.startsWith("data:image/")
+                                            ? ""
+                                            : sideImage
+                                        }
+                                        onChange={(e) =>
+                                          setColorGalleryImages((prev) => {
+                                            const next = [...(prev[c] ?? [])];
+                                            next[index] = e.target.value;
+                                            return { ...prev, [c]: next };
+                                          })
+                                        }
+                                        placeholder={
+                                          sideImage.startsWith("data:image/")
+                                            ? "Uploaded"
+                                            : `Side image ${index + 1} URL`
+                                        }
+                                        className="field mt-1 w-full px-1.5 py-1 text-[10px]"
+                                      />
+                                    </div>
+                                  );
+                                },
+                              )}
+                            </div>
                           </div>
                         );
                       })}
                     </div>
+                    {imageError && (
+                      <p className="mt-2 text-xs text-destructive">{imageError}</p>
+                    )}
                   </div>
                 )}
               </div>
@@ -1105,12 +1249,12 @@ export function ProductEditorModal({
           </section>
           )}
 
-          {/* 6. Product Description & Images */}
+          {/* 6. Product Description */}
           <section className="rounded-xl border border-slate-200 p-4">
             <h4 className="text-xs font-bold uppercase tracking-wider text-primary">
-              5. Description &amp; Product Images
+              5. Product Description
             </h4>
-            <div className="mt-3 space-y-3">
+            <div className="mt-3">
               <label className="label-text block">
                 Description
                 <textarea
@@ -1120,72 +1264,6 @@ export function ProductEditorModal({
                   className="field mt-1"
                 />
               </label>
-              <label className="label-text block">
-                Image URLs (comma separated)
-                <input
-                  value={imageUrls}
-                  onChange={(e) => setImageUrls(e.target.value)}
-                  placeholder="/images/product.jpg, https://…"
-                  className="field mt-1"
-                />
-              </label>
-              <div>
-                <div className="flex items-center gap-3 rounded-lg border border-dashed border-border p-3">
-                  <ImagePlus className="h-5 w-5 text-primary" />
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    multiple
-                    onChange={handleFileChange}
-                    className="flex-1 text-xs"
-                  />
-                </div>
-                {imageError && <p className="mt-1 text-xs text-destructive">{imageError}</p>}
-                {(imageUrls.trim() || uploadedImages.length > 0) && (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {imageUrls
-                      .split(",")
-                      .map((u) => u.trim())
-                      .filter(Boolean)
-                      .map((url, i) => (
-                        <div key={`${url}-${i}`} className="relative rounded border bg-white p-1">
-                          <img src={url} alt="" className="h-16 w-16 object-contain" />
-                          <button
-                            type="button"
-                            aria-label="Remove image URL"
-                            onClick={() => {
-                              const nextUrls = imageUrls
-                                .split(",")
-                                .map((u) => u.trim())
-                                .filter(Boolean)
-                                .filter((_, idx) => idx !== i);
-                              setImageUrls(nextUrls.join(", "));
-                            }}
-                            className="absolute -right-1 -top-1 rounded-full bg-white p-0.5 text-destructive shadow"
-                          >
-                            <X className="h-3 w-3" />
-                          </button>
-                        </div>
-                      ))}
-                    {uploadedImages.map((img, i) => (
-                      <div key={i} className="relative rounded border bg-white p-1">
-                        <img src={img.dataUrl} alt="" className="h-16 w-16 object-contain" />
-                        <button
-                          type="button"
-                          aria-label="Remove uploaded image"
-                          onClick={() =>
-                            setUploadedImages((prev) => prev.filter((_, idx) => idx !== i))
-                          }
-                          className="absolute -right-1 -top-1 rounded-full bg-white p-0.5 text-destructive shadow"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
             </div>
           </section>
 
