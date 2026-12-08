@@ -139,6 +139,7 @@ export interface Product {
   sizes: string[];
   colors: string[];
   colorImages?: Record<string, string>;
+  colorGalleryImages?: Record<string, string[]>;
   badges: Badge[];
   offerTitle?: string;
   tags?: string[];
@@ -188,20 +189,30 @@ export interface OrderItem {
   name: string;
   image: string;
   price: number;
+  originalPrice?: number;
   size: string;
   color: string;
   qty: number;
 }
 
 export type OrderStatus =
-  "New" | "Confirmed" | "In Production" | "Shipped" | "Completed" | "Cancelled";
+  | "Pending Confirmation"
+  | "Confirmed"
+  | "Processing"
+  | "Dispatched"
+  | "Delivered"
+  | "Cancelled"
+  | "New"
+  | "In Production"
+  | "Shipped"
+  | "Completed";
 
 export const ORDER_STATUSES: OrderStatus[] = [
-  "New",
+  "Pending Confirmation",
   "Confirmed",
-  "In Production",
-  "Shipped",
-  "Completed",
+  "Processing",
+  "Dispatched",
+  "Delivered",
   "Cancelled",
 ];
 
@@ -212,6 +223,8 @@ export interface Order {
   customer: CustomerInfo;
   items: OrderItem[];
   subtotal: number;
+  originalSubtotal?: number;
+  discount?: number;
   shipping: number;
   total: number;
 }

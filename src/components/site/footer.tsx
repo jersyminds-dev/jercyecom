@@ -113,7 +113,7 @@ export function Footer() {
       <div className="border-t border-white/10">
         <div className="container-page flex flex-col items-center justify-between gap-2 py-5 text-xs text-white/50 sm:flex-row">
           <span>© {new Date().getFullYear()} JERZCRAFT. All rights reserved.</span>
-          <span>Online payment is unavailable; orders are recorded without collecting payment.</span>
+          <span>Our team will contact you to confirm submitted orders.</span>
         </div>
       </div>
     </footer>
