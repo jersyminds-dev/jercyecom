@@ -7,7 +7,7 @@ import { useStore } from "@/lib/store";
 const FOOTER_CONTACT_FALLBACK = {
   phone: "+91 98765 43210",
   email: "hello@jerzova.com",
-  address: "JERZCRAFT Sportswear, Plot 14, Textile Park Road, Surat, Gujarat 395002",
+  address: "JERSEYMINDS Sportswear, Plot 14, Textile Park Road, Surat, Gujarat 395002",
 } as const;
 
 export function Footer() {
@@ -18,16 +18,16 @@ export function Footer() {
 
   return (
     <footer className="border-t border-white/10 bg-charcoal text-white">
-      <div className="container-page grid gap-10 py-14 sm:grid-cols-2 lg:flex lg:items-start lg:justify-between lg:gap-12">
-        <div className="sm:col-span-2 lg:max-w-xs">
+      <div className="container-page grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(10rem,0.8fr)_minmax(15rem,1fr)] lg:gap-14">
+        <div className="sm:col-span-2 lg:col-span-1 lg:max-w-xs">
           <Link
             href="/"
-            aria-label="Jersey Minds Home"
+            aria-label="JERSEYMINDS Home"
             className="inline-flex items-center rounded-xl bg-[#F5F0E6] px-4 py-2.5 shadow-md ring-1 ring-white/10 transition-opacity hover:opacity-95"
           >
             <img
               src="/images/logo%20(1).svg?v=2"
-              alt="Jersey Minds — Custom Sports & Corporate Jerseys"
+              alt="JERSEYMINDS — Custom Sports & Corporate Jerseys"
               width={981}
               height={683}
               className="h-20 w-auto object-contain sm:h-[88px]"
@@ -105,7 +105,7 @@ export function Footer() {
 
       <div className="border-t border-white/10">
         <div className="container-page flex flex-col items-center justify-between gap-2 py-5 text-xs text-white/50 sm:flex-row">
-          <span>© {new Date().getFullYear()} JERZCRAFT. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} JERSEYMINDS. All rights reserved.</span>
           <span>Our team will contact you to confirm submitted orders.</span>
         </div>
       </div>

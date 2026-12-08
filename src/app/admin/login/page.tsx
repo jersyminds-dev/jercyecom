@@ -74,7 +74,7 @@ export default function AdminLoginPage() {
               </p>
             </div>
           </div>
-          <p className="text-xs text-white/45">JERZCRAFT store administration</p>
+          <p className="text-xs text-white/45">JERSEYMINDS store administration</p>
         </aside>
 
         <form onSubmit={handleSubmit} className="space-y-6 p-7 sm:p-10">
@@ -90,7 +90,7 @@ export default function AdminLoginPage() {
             </p>
             <h1 className="mt-2 font-display text-4xl font-extrabold">Welcome back</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Sign in to manage your JERZCRAFT store.
+              Sign in to manage your JERSEYMINDS store.
             </p>
           </div>
           <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm">

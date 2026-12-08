@@ -293,7 +293,7 @@ export async function POST(request: Request) {
 
       const ownerNotified = await sendOwnerNotification({
         replyTo: customer.email,
-        subject: `New JERZCRAFT order ${order.id} — pending confirmation`,
+        subject: `New JERSEYMINDS order ${order.id} — pending confirmation`,
         text: [
           `Order ID: ${order.id}`,
           `Status: ${order.status}`,

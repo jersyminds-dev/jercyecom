@@ -1,10 +1,10 @@
 .scope,
 .scope :global(*) {
-  font-family: var(--font-cart-inter), Arial, sans-serif;
+  font-family: var(--font-sans), Arial, sans-serif;
 }
 
 .scope :global(button) {
-  font-family: var(--font-cart-inter), Arial, sans-serif;
+  font-family: var(--font-sans), Arial, sans-serif;
   font-weight: 700;
 }
 
@@ -13,17 +13,52 @@
 .scope :global(h3),
 .scope :global(h4),
 .scope :global(.font-display) {
-  font-family: var(--font-cart-bebas), Impact, sans-serif;
-  font-weight: 700;
-  letter-spacing: 0.025em;
-  line-height: 1.05;
-  text-transform: uppercase;
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+  text-transform: none;
 }
 
 .scope :global(h1) {
-  font-size: clamp(2.25rem, 3.5vw, 3rem);
+  font-size: clamp(2.375rem, 4vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.05;
 }
 
 .scope :global(h2) {
-  font-size: clamp(1.6rem, 2.4vw, 2rem);
+  font-size: clamp(1.625rem, 2.2vw, 1.875rem);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.scope :global(h3) {
+  font-size: clamp(1.5rem, 2vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.scope :global(.cart-product-name),
+.scope :global(.cart-section-heading) {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.8vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  text-transform: none;
+}
+
+.scope :global(#delivery-information label) {
+  color: #374151;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.scope :global(#delivery-information input),
+.scope :global(#delivery-information textarea) {
+  font-family: var(--font-sans), Arial, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
 }

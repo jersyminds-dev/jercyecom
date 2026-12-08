@@ -199,7 +199,7 @@ export function InventoryModal({
                       <td className="p-3 font-bold">{v.size}</td>
                       <td className="p-3">{v.color}</td>
                       <td className="p-3 font-mono text-xs">{v.sku}</td>
-                      <td className="p-3 text-right font-semibold">{formatINR(v.salePrice)}</td>
+                      <td className="price p-3 text-right">{formatINR(v.salePrice)}</td>
                       <td className="p-3 text-right font-bold">{v.stockQuantity}</td>
                       <td className="p-3">
                         <span

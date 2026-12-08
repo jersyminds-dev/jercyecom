@@ -189,25 +189,25 @@ export function InventoryManagement({
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
           <p className="text-xs font-semibold uppercase text-slate-500">Total SKUs</p>
-          <p className="mt-1 font-display text-2xl font-extrabold text-slate-900">
+          <p className="mt-1 font-sans text-2xl font-bold text-slate-900">
             {stats.totalSkus}
           </p>
         </div>
         <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4">
           <p className="text-xs font-semibold uppercase text-primary">Total Units in Stock</p>
-          <p className="mt-1 font-display text-2xl font-extrabold text-primary">
+          <p className="mt-1 font-sans text-2xl font-bold text-primary">
             {stats.totalUnits}
           </p>
         </div>
         <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
           <p className="text-xs font-semibold uppercase text-amber-800">Low Stock SKUs</p>
-          <p className="mt-1 font-display text-2xl font-extrabold text-amber-700">
+          <p className="mt-1 font-sans text-2xl font-bold text-amber-700">
             {stats.lowCount}
           </p>
         </div>
         <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-4">
           <p className="text-xs font-semibold uppercase text-rose-700">Out of Stock SKUs</p>
-          <p className="mt-1 font-display text-2xl font-extrabold text-rose-600">
+          <p className="mt-1 font-sans text-2xl font-bold text-rose-600">
             {stats.outCount}
           </p>
         </div>
@@ -381,7 +381,7 @@ export function InventoryManagement({
                       {row.variant.color} · {row.variant.size}
                     </span>
                   </td>
-                  <td className="px-3 py-3 text-right font-semibold">
+                  <td className="price px-3 py-3 text-right">
                     {formatINR(row.variant.salePrice)}
                   </td>
                   <td className="px-3 py-3 text-right font-bold">{row.variant.stockQuantity}</td>
