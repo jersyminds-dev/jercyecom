@@ -1,15 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
+import { Mail, MapPin, Phone } from "lucide-react";
 import { useStore } from "@/lib/store";
+
+const FOOTER_CONTACT_FALLBACK = {
+  phone: "+91 98765 43210",
+  email: "hello@jerzova.com",
+  address: "JERZCRAFT Sportswear, Plot 14, Textile Park Road, Surat, Gujarat 395002",
+} as const;
 
 export function Footer() {
   const { settings } = useStore();
-  const hasContactInfo =
-    Boolean(settings.contactPhone.trim()) ||
-    Boolean(settings.contactEmail.trim()) ||
-    Boolean(settings.contactAddress.trim());
+  const contactPhone = settings.contactPhone.trim() || FOOTER_CONTACT_FALLBACK.phone;
+  const contactEmail = settings.contactEmail.trim() || FOOTER_CONTACT_FALLBACK.email;
+  const contactAddress = settings.contactAddress.trim() || FOOTER_CONTACT_FALLBACK.address;
 
   return (
     <footer className="border-t border-white/10 bg-charcoal text-white">
@@ -78,34 +83,22 @@ export function Footer() {
             Get in Touch
           </h3>
           <ul className="mt-4 space-y-3 text-sm text-white/80">
-            {settings.contactPhone.trim() && (
-              <li className="flex items-start gap-3">
-                <Phone className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <span>{settings.contactPhone}</span>
-              </li>
-            )}
-            {settings.contactEmail.trim() && (
-              <li className="flex items-start gap-3">
-                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <span>{settings.contactEmail}</span>
-              </li>
-            )}
-            {settings.contactAddress.trim() && (
-              <li className="flex items-start gap-3">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <span className="leading-relaxed">{settings.contactAddress}</span>
-              </li>
-            )}
-            {!hasContactInfo && (
-              <li>
-                <Link
-                  href="/contact"
-                  className="inline-flex items-center gap-1.5 text-white/80 transition-colors hover:text-white"
-                >
-                  Message our team <ArrowRight className="h-3.5 w-3.5 text-primary" />
-                </Link>
-              </li>
-            )}
+            <li className="flex items-start gap-3">
+              <Phone className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <a href={`tel:${contactPhone}`} className="transition-colors hover:text-white">
+                {contactPhone}
+              </a>
+            </li>
+            <li className="flex items-start gap-3">
+              <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <a href={`mailto:${contactEmail}`} className="transition-colors hover:text-white">
+                {contactEmail}
+              </a>
+            </li>
+            <li className="flex items-start gap-3">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <span className="leading-relaxed">{contactAddress}</span>
+            </li>
           </ul>
         </div>
       </div>

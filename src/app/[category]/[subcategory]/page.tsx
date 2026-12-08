@@ -20,14 +20,14 @@ export async function generateMetadata({
             getSubcategorySlug(s) === subSlug,
         )
       : undefined;
-    if (!cat || !sub) return { title: "Collection | JERZCRAFT" };
+    if (!cat || !sub) return { title: "Collection | Jersey Minds" };
     return {
-      title: sub.seoTitle || `${cat.name} ${sub.name} | JERZCRAFT`,
+      title: sub.seoTitle || `${cat.name} ${sub.name} | Jersey Minds`,
       description: sub.seoDescription || sub.description || cat.description,
       ...(sub.seoKeywords ? { keywords: sub.seoKeywords } : {}),
     };
   } catch {
-    return { title: "Shop Collection | JERZCRAFT" };
+    return { title: "Shop Collection | Jersey Minds" };
   }
 }
 

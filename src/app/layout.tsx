@@ -3,11 +3,11 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "JERZCRAFT — Custom Teamwear & Premium Sportswear",
+  title: "Jersey Minds — Custom Teamwear & Premium Sportswear",
   description:
-    "JERZCRAFT: design your team, define your identity. Shop premium cricket, football, basketball and more teamwear — or build fully custom jerseys for your squad.",
+    "Jersey Minds: design your team, define your identity. Shop premium cricket, football, basketball and more teamwear — or build fully custom jerseys for your squad.",
   openGraph: {
-    title: "JERZCRAFT — Custom Teamwear & Premium Sportswear",
+    title: "Jersey Minds — Custom Teamwear & Premium Sportswear",
     description: "Custom Teamwear. Premium Sportswear. Made for Every Team.",
     type: "website",
   },
