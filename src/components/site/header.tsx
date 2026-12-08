@@ -13,6 +13,12 @@ import { NAV_SECTIONS, type NavMenuSection } from "@/lib/nav-menu";
 import { getCartCount, getUniqueCategories, useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
+const HOME_NAV_SECTION: NavMenuSection = { id: "home", label: "Home", href: "/" };
+const STATIC_NAV_SECTIONS: NavMenuSection[] = [
+  HOME_NAV_SECTION,
+  ...NAV_SECTIONS.filter((section) => section.id !== "kids"),
+];
+
 function DesktopNavLinks({
   sections,
   openSection,
@@ -28,46 +34,44 @@ function DesktopNavLinks({
 
   return (
     <>
-      {
-        sections.map((item) => {
-          const isOpen = openSection === item.id;
-          return (
-            <Link
-              key={item.id}
-              href={item.href}
-              aria-expanded={item.columns ? isOpen : undefined}
-              onMouseEnter={() => {
-                setClickedSection(null);
-                onHoverSection(item.columns ? item.id : null);
-              }}
-              onFocus={() => {
-                setClickedSection(null);
-                onHoverSection(item.columns ? item.id : null);
-              }}
-              onClick={() => {
-                setClickedSection(item.id);
-                onClose();
-              }}
-              className={cn(
-                "relative flex h-16 items-center gap-1.5 whitespace-nowrap border-b-2 text-[15px] font-semibold tracking-wide transition-colors hover:border-primary hover:text-primary focus-visible:border-primary focus-visible:text-primary active:border-primary active:text-primary sm:h-20 lg:text-base",
-                isOpen || clickedSection === item.id
-                  ? "border-primary text-primary"
-                  : "border-transparent text-charcoal/85",
-              )}
-            >
-              <span>{item.label}</span>
-              {item.columns && (
-                <ChevronDown
-                  className={cn(
-                    "h-4 w-4 opacity-60 transition-transform duration-150",
-                    isOpen && "rotate-180 opacity-100",
-                  )}
-                />
-              )}
-            </Link>
-          );
-        })
-      }
+      {sections.map((item) => {
+        const isOpen = openSection === item.id;
+        return (
+          <Link
+            key={item.id}
+            href={item.href}
+            aria-expanded={item.columns ? isOpen : undefined}
+            onMouseEnter={() => {
+              setClickedSection(null);
+              onHoverSection(item.columns ? item.id : null);
+            }}
+            onFocus={() => {
+              setClickedSection(null);
+              onHoverSection(item.columns ? item.id : null);
+            }}
+            onClick={() => {
+              setClickedSection(item.id);
+              onClose();
+            }}
+            className={cn(
+              "relative flex h-16 items-center gap-1.5 whitespace-nowrap border-b-2 text-[15px] font-semibold tracking-wide transition-colors hover:border-primary hover:text-primary focus-visible:border-primary focus-visible:text-primary active:border-primary active:text-primary sm:h-20 lg:text-base",
+              isOpen || clickedSection === item.id
+                ? "border-primary text-primary"
+                : "border-transparent text-charcoal/85",
+            )}
+          >
+            <span>{item.label}</span>
+            {item.columns && (
+              <ChevronDown
+                className={cn(
+                  "h-4 w-4 opacity-60 transition-transform duration-150",
+                  isOpen && "rotate-180 opacity-100",
+                )}
+              />
+            )}
+          </Link>
+        );
+      })}
     </>
   );
 }
@@ -77,7 +81,7 @@ function StaticDesktopNavLinks() {
 
   return (
     <>
-      {NAV_SECTIONS.map((item) => (
+      {STATIC_NAV_SECTIONS.map((item) => (
         <Link
           key={item.id}
           href={item.href}
@@ -110,12 +114,12 @@ export function Header() {
 
   const navSections: NavMenuSection[] = useMemo(() => {
     const hiddenNavSlugs = new Set(["kit-builder", "sale"]);
-    const mainNavSlugs = new Set(["men", "women", "kids-sports"]);
+    const mainNavSlugs = new Set(["men", "women"]);
     const activeCats = getUniqueCategories(getActiveCategories(categories)).filter(
       (category) => !hiddenNavSlugs.has(category.slug),
     );
     const mainCats = activeCats.filter((category) => mainNavSlugs.has(category.slug));
-    if (mainCats.length === 0) return NAV_SECTIONS;
+    if (mainCats.length === 0) return STATIC_NAV_SECTIONS;
 
     const audienceCats = mainCats.filter(
       (category) => category.slug === "men" || category.slug === "women",
@@ -125,30 +129,33 @@ export function Header() {
     );
     const otherCats = activeCats.filter((category) => !mainNavSlugs.has(category.slug));
 
-    const mainSections: NavMenuSection[] = topLevelCats.map((category) => {
-      const subcategoriesForCategory = getActiveSubcategoriesForCategory(
-        subcategories,
-        category.id,
-      );
-      return {
-        id: category.slug,
-        label: category.name,
-        href: `/${category.slug}`,
-        ...(subcategoriesForCategory.length > 0
-          ? {
-            columns: [
-              {
-                heading: category.name.toUpperCase(),
-                items: subcategoriesForCategory.map((subcategory) => ({
-                  label: subcategory.name,
-                  href: `/${category.slug}/${getSubcategorySlug(subcategory)}`,
-                })),
-              },
-            ],
-          }
-          : {}),
-      };
-    });
+    const mainSections: NavMenuSection[] = [
+      HOME_NAV_SECTION,
+      ...topLevelCats.map((category) => {
+        const subcategoriesForCategory = getActiveSubcategoriesForCategory(
+          subcategories,
+          category.id,
+        );
+        return {
+          id: category.slug,
+          label: category.name,
+          href: `/${category.slug}`,
+          ...(subcategoriesForCategory.length > 0
+            ? {
+                columns: [
+                  {
+                    heading: category.name.toUpperCase(),
+                    items: subcategoriesForCategory.map((subcategory) => ({
+                      label: subcategory.name,
+                      href: `/${category.slug}/${getSubcategorySlug(subcategory)}`,
+                    })),
+                  },
+                ],
+              }
+            : {}),
+        };
+      }),
+    ];
 
     const categoryColumns = audienceCats.map((category) => ({
       heading: category.name.toUpperCase(),
@@ -228,16 +235,16 @@ export function Header() {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpenSection(null);
       }}
     >
-      <div className="relative border-b border-white/25 bg-white/30 shadow-[0_4px_24px_-4px_rgba(15,23,42,0.12)] backdrop-blur-md backdrop-saturate-150 supports-[backdrop-filter]:bg-white/25">
-        <div className="container-page flex h-16 items-center justify-between gap-2 sm:h-20 sm:gap-4">
+      <div className="relative border-b border-slate-200 bg-white shadow-[0_4px_20px_-8px_rgba(15,23,42,0.18)]">
+        <div className="container-page mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 sm:h-20 sm:gap-4">
           <Link
             href="/"
-            aria-label="Jersey Minds Home"
+            aria-label="JERSEYMINDS Home"
             className="inline-flex h-full shrink-0 items-center py-1.5 transition-opacity hover:opacity-90 sm:py-2"
           >
             <img
               src="/images/logo%20(1).svg?v=2"
-              alt="Jersey Minds — Custom Sports & Corporate Jerseys"
+              alt="JERSEYMINDS — Custom Sports & Corporate Jerseys"
               width={981}
               height={683}
               className="h-full w-auto object-contain"
@@ -386,7 +393,7 @@ export function Header() {
         {/* Mobile drawer */}
         {menuOpen && (
           <nav
-            className="max-h-[calc(100vh-5rem)] overflow-y-auto border-t border-white/25 bg-white/60 px-4 py-3 text-charcoal backdrop-blur-xl backdrop-saturate-150 lg:hidden"
+            className="max-h-[calc(100vh-5rem)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-3 text-charcoal lg:hidden"
             aria-label="Mobile navigation"
           >
             {navSections.map((item) => {
@@ -422,7 +429,7 @@ export function Header() {
                     <div className="mb-3 space-y-3 rounded-xl border border-charcoal/10 bg-white/75 p-3">
                       {item.columns.map((column) => (
                         <div key={column.heading}>
-                          <p className="border-b border-charcoal/10 pb-1 font-display text-xs font-bold uppercase tracking-wider text-primary">
+                          <p className="border-b border-charcoal/10 pb-1 font-sans text-xs font-semibold uppercase tracking-wider text-primary">
                             {column.heading}
                           </p>
                           <ul className="mt-1.5 space-y-1">

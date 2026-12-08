@@ -1231,17 +1231,17 @@ export function ProductEditorModal({
             <div className="mt-2 grid gap-3 sm:grid-cols-3">
               <div className="rounded-lg bg-white p-3 shadow-sm">
                 <p className="text-xs text-muted-foreground">Total Available Stock</p>
-                <p className="font-display text-2xl font-extrabold text-primary">{totalStock}</p>
+                <p className="font-sans text-2xl font-bold text-primary">{totalStock}</p>
               </div>
               <div className="rounded-lg bg-white p-3 shadow-sm">
                 <p className="text-xs text-muted-foreground">Active Variants</p>
-                <p className="font-display text-2xl font-extrabold">
+                <p className="font-sans text-2xl font-bold">
                   {activeVariantCount} / {variants.length}
                 </p>
               </div>
               <div className="rounded-lg bg-white p-3 shadow-sm">
                 <p className="text-xs text-muted-foreground">Low / Out of Stock Alerts</p>
-                <p className="font-display text-2xl font-extrabold text-amber-600">
+                <p className="font-sans text-2xl font-bold text-amber-600">
                   {lowStockCount}
                 </p>
               </div>

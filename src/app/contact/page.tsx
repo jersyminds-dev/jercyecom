@@ -60,7 +60,7 @@ export default function ContactPage() {
         <p className="text-xs font-bold uppercase tracking-[0.3em] text-primary">
           We’re here to help
         </p>
-        <h1 className="mt-3 font-display text-4xl font-extrabold">Contact JERZCRAFT</h1>
+        <h1 className="mt-3 font-display text-4xl font-extrabold">Contact JERSEYMINDS</h1>
         <p className="mt-3 max-w-xl text-muted-foreground">
           Questions about sizing, an existing order or a custom team kit? Get in touch with us.
         </p>

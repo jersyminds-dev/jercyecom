@@ -206,7 +206,7 @@ export default function ProductPage() {
                         height={1024}
                         fetchPriority="high"
                         decoding="async"
-                        className="aspect-square w-full object-contain p-3 transition-transform duration-500 group-hover:scale-[1.025] sm:p-6 lg:aspect-auto lg:h-full"
+                        className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-[1.025] lg:aspect-auto lg:h-full"
                       />
                     </button>
                   ) : (
@@ -301,7 +301,7 @@ export default function ProductPage() {
                 )}
               </div>
 
-              <h1 className="mt-2 font-display text-4xl font-extrabold uppercase leading-[0.98] tracking-tight">
+              <h1 className="font-display mt-2 text-4xl font-extrabold uppercase leading-[0.98] tracking-tight">
                 {product.name}
               </h1>
               {product.rating != null && product.reviews != null && (
@@ -316,7 +316,7 @@ export default function ProductPage() {
               </p>
 
               <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-border/70 py-3">
-                <span className="text-3xl font-extrabold tracking-tight text-foreground">
+                <span className="price-featured tracking-tight text-foreground">
                   {formatINR(displayPrice)}
                 </span>
                 {displayComparePrice != null && displayComparePrice > displayPrice && (

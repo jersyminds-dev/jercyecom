@@ -3,14 +3,15 @@
 @import "tw-animate-css";
 
 /*
- * JERZCRAFT design system.
+ * JERSEYMINDS design system.
  * Black = structure (nav, banners), white = content, electric blue = action,
  * light grey = secondary surfaces. All colors are oklch tokens.
  */
 
 @theme {
-  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
-  --font-sans: "Barlow", system-ui, sans-serif;
+  --font-display: var(--font-barlow-condensed), "Arial Narrow", sans-serif;
+  --font-sans: var(--font-manrope), system-ui, sans-serif;
+  --font-weight-extrabold: 800;
 }
 
 @theme inline {
@@ -84,6 +85,8 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    font-weight: 400;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
 
@@ -92,14 +95,27 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    text-transform: uppercase;
-    letter-spacing: 0.01em;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: -0.015em;
+  }
+
+  label,
+  button,
+  input,
+  select,
+  textarea {
+    font-family: var(--font-sans);
+  }
+
+  label {
+    font-weight: 600;
   }
 }
 
 .admin-interface {
   font-family:
-    Inter,
+    var(--font-manrope),
     ui-sans-serif,
     system-ui,
     -apple-system,
@@ -110,8 +126,9 @@
 }
 
 .admin-interface .font-display {
-  font-family: inherit;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.01em;
   text-transform: none;
 }
 
@@ -119,9 +136,96 @@
 .admin-interface h2,
 .admin-interface h3,
 .admin-interface h4 {
-  font-family: inherit;
+  font-family: var(--font-display);
+  font-weight: 600;
   letter-spacing: -0.025em;
   text-transform: none;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+  text-transform: none;
+}
+
+h1 {
+  font-size: clamp(2.375rem, 4vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+h2 {
+  font-size: clamp(1.625rem, 2.2vw, 1.875rem);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+h3 {
+  font-size: clamp(1.5rem, 2vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+h4 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.product-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.1vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+  text-transform: none;
+}
+
+.admin-interface h1 {
+  font-size: clamp(2.375rem, 4vw, 2.75rem);
+  font-weight: 700;
+}
+
+.admin-interface h2 {
+  font-size: clamp(1.625rem, 2.2vw, 1.875rem);
+  font-weight: 600;
+}
+
+.admin-interface h3 {
+  font-size: clamp(1.5rem, 2vw, 1.75rem);
+  font-weight: 600;
+}
+
+label {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+button {
+  font-family: var(--font-sans);
+  font-size: clamp(0.9375rem, 1vw, 1rem);
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.price {
+  font-family: var(--font-sans);
+  font-weight: 800;
+}
+
+.price-featured {
+  font-family: var(--font-sans);
+  font-size: clamp(1.375rem, 1.8vw, 1.625rem);
+  font-weight: 800;
+  line-height: 1.1;
 }
 
 @keyframes hero-copy-enter {
@@ -259,9 +363,9 @@
 
 @utility section-title {
   font-family: var(--font-display);
-  text-transform: uppercase;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  text-transform: none;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   line-height: 1.05;
 }
 
