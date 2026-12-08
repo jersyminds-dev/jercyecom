@@ -159,38 +159,6 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Custom teamwear banner */}
-      <section className="relative isolate overflow-hidden bg-charcoal">
-        <img
-          src="/images/custom-teamwear-banner.jpg"
-          alt="Custom teamwear"
-          width={1600}
-          height={800}
-          loading="lazy"
-          decoding="async"
-          className="absolute inset-0 -z-10 h-full w-full object-cover opacity-60"
-        />
-        <div className="container-page flex flex-col items-start gap-6 py-20">
-          <div className="max-w-xl">
-            <p className="text-xs font-bold uppercase tracking-[0.35em] text-primary">
-              Made for Every Team
-            </p>
-            <h2 className="mt-3 font-display text-4xl font-extrabold leading-tight text-white sm:text-5xl">
-              Your Team. Your Colours. Your Kit.
-            </h2>
-            <p className="mt-4 text-white/80">
-              Pick your sport, choose your colours, upload your logo and build your roster — we
-              deliver fully customised kits from just 20 pieces.
-            </p>
-          </div>
-          <Button asChild size="lg">
-            <Link href="/custom-teamwear">
-              Start Designing <ArrowRight className="h-4 w-4" />
-            </Link>
-          </Button>
-        </div>
-      </section>
-
       {/* Best sellers + new arrivals */}
       <section className="container-page py-16">
         <SectionHeader title="Best Sellers" linkTo="/shop" linkLabel="Shop all" />

@@ -3,11 +3,11 @@ import { Suspense } from "react";
 import { ShopPage } from "@/components/pages/shop-page";
 
 export const metadata: Metadata = {
-  title: "Shop Sportswear — JERZCRAFT",
+  title: "Shop Sportswear — Jersey Minds",
   description:
-    "Browse cricket, football, basketball, volleyball and kabaddi jerseys, tracksuits, track pants and more from JERZCRAFT.",
+    "Browse cricket, football, basketball, volleyball and kabaddi jerseys, tracksuits, track pants and more from Jersey Minds.",
   openGraph: {
-    title: "Shop Sportswear — JERZCRAFT",
+    title: "Shop Sportswear — Jersey Minds",
     description: "Premium sportswear for every team. Filter by category, search and sort.",
     type: "website",
   },

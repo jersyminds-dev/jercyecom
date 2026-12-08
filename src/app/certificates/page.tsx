@@ -3,8 +3,8 @@ import { CertificatesPage } from "@/components/pages/certificates-page";
 import { SiteLayout } from "@/components/site/site-layout";
 
 export const metadata: Metadata = {
-  title: "Certificates — JERZCRAFT",
-  description: "View JERZCRAFT registrations, certifications, and awards.",
+  title: "Certificates — Jersey Minds",
+  description: "View Jersey Minds registrations, certifications, and awards.",
 };
 
 export default function Page() {
