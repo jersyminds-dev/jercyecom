@@ -16,7 +16,7 @@ import {
   calculateTotalStock,
   generateVariantBarcode,
   generateVariantCombinations,
-  generateVariantSku,
+  generateUniqueVariantSku,
   getVariantStatus,
   validateProductVariants,
 } from "@/lib/inventory";
@@ -156,6 +156,13 @@ export function ProductEditorModal({
     () => Array.from(new Set([...SIZE_OPTIONS, ...selectedSizes])),
     [selectedSizes],
   );
+  const reservedVariantSkus = useMemo(
+    () =>
+      allProducts
+        .filter((product) => product.id !== initialProduct?.id)
+        .flatMap((product) => product.variants?.map((variant) => variant.sku) ?? []),
+    [allProducts, initialProduct?.id],
+  );
 
   function toggleSize(size: string) {
     setSelectedSizes((prev) =>
@@ -196,6 +203,8 @@ export function ProductEditorModal({
     setVariants((prev) =>
       generateVariantCombinations({
         productName: name || "Product",
+        baseSku: sku,
+        reservedSkus: reservedVariantSkus,
         sizes: sizesToUse,
         colors,
         originalPrice: orig,
@@ -217,7 +226,10 @@ export function ProductEditorModal({
       id: `var-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
       size: firstSize,
       color: firstColor,
-      sku: generateVariantSku(name || "Product", firstColor, firstSize),
+      sku: generateUniqueVariantSku(name || "Product", firstColor, firstSize, sku, [
+        ...reservedVariantSkus,
+        ...variants.map((variant) => variant.sku),
+      ]),
       barcode: generateVariantBarcode(),
       originalPrice: orig,
       salePrice: sale,
@@ -245,9 +257,7 @@ export function ProductEditorModal({
       const effectiveOriginal = orig ?? variant.originalPrice;
       const effectiveSale = sale ?? variant.salePrice;
       if (effectiveOriginal > 0 && effectiveSale > effectiveOriginal) {
-        setError(
-          `Sale price cannot exceed original price for ${variant.color} / ${variant.size}.`,
-        );
+        setError(`Sale price cannot exceed original price for ${variant.color} / ${variant.size}.`);
         return;
       }
     }
@@ -316,9 +326,7 @@ export function ProductEditorModal({
 
   function removeColorSideImage(colorName: string, index: number) {
     setColorGalleryImages((prev) => {
-      const next = (prev[colorName] ?? []).filter(
-        (_, imageIndex) => imageIndex !== index,
-      );
+      const next = (prev[colorName] ?? []).filter((_, imageIndex) => imageIndex !== index);
       if (next.length === 0) {
         const updated = { ...prev };
         delete updated[colorName];
@@ -351,11 +359,7 @@ export function ProductEditorModal({
     }
 
     const finalVariants = hasSizes ? variants : [];
-    const variantErr = validateProductVariants(
-      finalVariants,
-      allProducts,
-      initialProduct?.id,
-    );
+    const variantErr = validateProductVariants(finalVariants, allProducts, initialProduct?.id);
     if (variantErr) {
       setError(variantErr);
       return;
@@ -374,7 +378,11 @@ export function ProductEditorModal({
     if (newProduct) badges.push("new");
 
     const productColors = hasSizes
-      ? Array.from(new Set(finalVariants.filter((variant) => variant.isActive).map((variant) => variant.color)))
+      ? Array.from(
+          new Set(
+            finalVariants.filter((variant) => variant.isActive).map((variant) => variant.color),
+          ),
+        )
       : colors;
     const primaryColorImage = productColors
       .map(
@@ -395,8 +403,7 @@ export function ProductEditorModal({
         .map((image) => image.trim())
         .filter(Boolean)
         .slice(0, MAX_COLOR_SIDE_IMAGES);
-      if (sideImages.length > 0)
-        parsedColorGalleryImages[colorName] = sideImages;
+      if (sideImages.length > 0) parsedColorGalleryImages[colorName] = sideImages;
     }
 
     const product: Product = {
@@ -435,10 +442,10 @@ export function ProductEditorModal({
       totalStock: hasSizes ? totalStock : 0,
       ...(Object.keys(colorImages).length > 0
         ? {
-          colorImages: Object.fromEntries(
-            Object.entries(colorImages).filter(([, url]) => url.trim().length > 0),
-          ),
-        }
+            colorImages: Object.fromEntries(
+              Object.entries(colorImages).filter(([, url]) => url.trim().length > 0),
+            ),
+          }
         : {}),
       ...(Object.keys(parsedColorGalleryImages).length > 0
         ? { colorGalleryImages: parsedColorGalleryImages }
@@ -562,8 +569,7 @@ export function ProductEditorModal({
                   <option value="">No subcategory</option>
                   {subcategories
                     .filter(
-                      (s) =>
-                        categories.find((c) => c.slug === categorySlug)?.id === s.categoryId,
+                      (s) => categories.find((c) => c.slug === categorySlug)?.id === s.categoryId,
                     )
                     .map((s) => (
                       <option key={s.id} value={s.id}>
@@ -689,18 +695,14 @@ export function ProductEditorModal({
                       Colour-Specific Product Images
                     </p>
                     <p className="mt-1 text-[11px] text-slate-500">
-                      Set a main image and up to three side images for each
-                      colour.
+                      Set a main image and up to three side images for each colour.
                     </p>
                     <div className="mt-2 grid gap-2 sm:grid-cols-2">
                       {colors.map((c) => {
                         const imgVal = colorImages[c] ?? "";
                         const sideImages = colorGalleryImages[c] ?? [];
                         return (
-                          <div
-                            key={c}
-                            className="rounded-md border border-slate-200 bg-white p-2"
-                          >
+                          <div key={c} className="rounded-md border border-slate-200 bg-white p-2">
                             <div className="flex items-center gap-2">
                               {imgVal ? (
                                 <img
@@ -720,9 +722,7 @@ export function ProductEditorModal({
                               </span>
                               <input
                                 aria-label={`${c} main image URL`}
-                                value={
-                                  imgVal.startsWith("data:image/") ? "" : imgVal
-                                }
+                                value={imgVal.startsWith("data:image/") ? "" : imgVal}
                                 onChange={(e) =>
                                   setColorImages((prev) => ({
                                     ...prev,
@@ -730,9 +730,7 @@ export function ProductEditorModal({
                                   }))
                                 }
                                 placeholder={
-                                  imgVal.startsWith("data:image/")
-                                    ? "Uploaded image"
-                                    : "Image URL"
+                                  imgVal.startsWith("data:image/") ? "Uploaded image" : "Image URL"
                                 }
                                 className="field min-w-0 flex-1 px-2 py-1 text-xs"
                               />
@@ -742,9 +740,7 @@ export function ProductEditorModal({
                                   type="file"
                                   accept="image/png,image/jpeg,image/webp"
                                   className="hidden"
-                                  onChange={(e) =>
-                                    void handleColorImageUpload(c, e)
-                                  }
+                                  onChange={(e) => void handleColorImageUpload(c, e)}
                                 />
                               </label>
                               {imgVal && (
@@ -768,92 +764,77 @@ export function ProductEditorModal({
                               {c} side images (up to {MAX_COLOR_SIDE_IMAGES})
                             </p>
                             <div className="mt-1.5 grid gap-1.5 sm:grid-cols-3">
-                              {Array.from(
-                                { length: MAX_COLOR_SIDE_IMAGES },
-                                (_, index) => {
-                                  const sideImage = sideImages[index] ?? "";
-                                  return (
-                                    <div
-                                      key={index}
-                                      className="min-w-0 rounded border border-slate-100 bg-slate-50 p-1.5"
-                                    >
-                                      <div className="flex items-center gap-1.5">
-                                        {sideImage ? (
-                                          <img
-                                            src={sideImage}
-                                            alt={`${c} side image ${index + 1}`}
-                                            className="h-7 w-7 shrink-0 rounded border object-cover"
+                              {Array.from({ length: MAX_COLOR_SIDE_IMAGES }, (_, index) => {
+                                const sideImage = sideImages[index] ?? "";
+                                return (
+                                  <div
+                                    key={index}
+                                    className="min-w-0 rounded border border-slate-100 bg-slate-50 p-1.5"
+                                  >
+                                    <div className="flex items-center gap-1.5">
+                                      {sideImage ? (
+                                        <img
+                                          src={sideImage}
+                                          alt={`${c} side image ${index + 1}`}
+                                          className="h-7 w-7 shrink-0 rounded border object-cover"
+                                        />
+                                      ) : (
+                                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-dashed border-slate-300 bg-white">
+                                          <ImagePlus
+                                            className="h-3.5 w-3.5 text-slate-400"
+                                            aria-hidden="true"
                                           />
-                                        ) : (
-                                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-dashed border-slate-300 bg-white">
-                                            <ImagePlus
-                                              className="h-3.5 w-3.5 text-slate-400"
-                                              aria-hidden="true"
-                                            />
-                                          </span>
-                                        )}
-                                        <label className="cursor-pointer rounded border border-slate-200 bg-white px-2 py-1 text-[10px] font-semibold text-slate-600 hover:bg-slate-100">
-                                          Upload
-                                          <input
-                                            type="file"
-                                            accept="image/png,image/jpeg,image/webp"
-                                            aria-label={`Upload ${c} side image ${index + 1}`}
-                                            className="hidden"
-                                            onChange={(e) =>
-                                              void handleColorSideImageUpload(
-                                                c,
-                                                index,
-                                                e,
-                                              )
-                                            }
-                                          />
-                                        </label>
-                                        {sideImage && (
-                                          <button
-                                            type="button"
-                                            aria-label={`Remove ${c} side image ${index + 1}`}
-                                            onClick={() =>
-                                              removeColorSideImage(c, index)
-                                            }
-                                            className="ml-auto rounded p-1 text-slate-400 hover:text-destructive"
-                                          >
-                                            <X className="h-3 w-3" />
-                                          </button>
-                                        )}
-                                      </div>
-                                      <input
-                                        aria-label={`${c} side image ${index + 1} URL`}
-                                        value={
-                                          sideImage.startsWith("data:image/")
-                                            ? ""
-                                            : sideImage
-                                        }
-                                        onChange={(e) =>
-                                          setColorGalleryImages((prev) => {
-                                            const next = [...(prev[c] ?? [])];
-                                            next[index] = e.target.value;
-                                            return { ...prev, [c]: next };
-                                          })
-                                        }
-                                        placeholder={
-                                          sideImage.startsWith("data:image/")
-                                            ? "Uploaded"
-                                            : `Side image ${index + 1} URL`
-                                        }
-                                        className="field mt-1 w-full px-1.5 py-1 text-[10px]"
-                                      />
+                                        </span>
+                                      )}
+                                      <label className="cursor-pointer rounded border border-slate-200 bg-white px-2 py-1 text-[10px] font-semibold text-slate-600 hover:bg-slate-100">
+                                        Upload
+                                        <input
+                                          type="file"
+                                          accept="image/png,image/jpeg,image/webp"
+                                          aria-label={`Upload ${c} side image ${index + 1}`}
+                                          className="hidden"
+                                          onChange={(e) =>
+                                            void handleColorSideImageUpload(c, index, e)
+                                          }
+                                        />
+                                      </label>
+                                      {sideImage && (
+                                        <button
+                                          type="button"
+                                          aria-label={`Remove ${c} side image ${index + 1}`}
+                                          onClick={() => removeColorSideImage(c, index)}
+                                          className="ml-auto rounded p-1 text-slate-400 hover:text-destructive"
+                                        >
+                                          <X className="h-3 w-3" />
+                                        </button>
+                                      )}
                                     </div>
-                                  );
-                                },
-                              )}
+                                    <input
+                                      aria-label={`${c} side image ${index + 1} URL`}
+                                      value={sideImage.startsWith("data:image/") ? "" : sideImage}
+                                      onChange={(e) =>
+                                        setColorGalleryImages((prev) => {
+                                          const next = [...(prev[c] ?? [])];
+                                          next[index] = e.target.value;
+                                          return { ...prev, [c]: next };
+                                        })
+                                      }
+                                      placeholder={
+                                        sideImage.startsWith("data:image/")
+                                          ? "Uploaded"
+                                          : `Side image ${index + 1} URL`
+                                      }
+                                      className="field mt-1 w-full px-1.5 py-1 text-[10px]"
+                                    />
+                                  </div>
+                                );
+                              })}
                             </div>
                           </div>
                         );
                       })}
                     </div>
-                    {imageError && (
-                      <p className="mt-2 text-xs text-destructive">{imageError}</p>
-                    )}
+                    {imageError && <p className="mt-2 text-xs text-destructive">{imageError}</p>}
                   </div>
                 )}
               </div>
@@ -898,355 +879,369 @@ export function ProductEditorModal({
 
           {/* 4. Product Variants / Size-Wise Inventory */}
           {hasSizes && (
-          <section className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
-                  <Layers className="h-4 w-4" />
-                  4. Product Variants / Size-Wise Inventory
-                </h4>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Select sizes and colours, then generate combinations or add variants manually.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" size="sm" variant="outline" onClick={handleAddManualVariant}>
-                  <Plus className="h-3.5 w-3.5" /> Add Variant
-                </Button>
-                <Button type="button" size="sm" onClick={handleGenerateCombinations}>
-                  Generate Combinations
-                </Button>
-              </div>
-            </div>
-
-            {hasSizes && (
-              <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase text-slate-600">
-                    Available Sizes
-                  </span>
-                  <button
+            <section className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
+                    <Layers className="h-4 w-4" />
+                    4. Product Variants / Size-Wise Inventory
+                  </h4>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Select sizes and colours, then generate combinations or add variants manually.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
                     type="button"
-                    onClick={() => setSelectedSizes([...SIZE_OPTIONS])}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                    size="sm"
+                    variant="outline"
+                    onClick={handleAddManualVariant}
                   >
-                    <CheckSquare className="h-3.5 w-3.5" /> Select All Sizes
-                  </button>
+                    <Plus className="h-3.5 w-3.5" /> Add Variant
+                  </Button>
+                  <Button type="button" size="sm" onClick={handleGenerateCombinations}>
+                    Generate Combinations
+                  </Button>
                 </div>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {availableSizeChoices.map((s) => (
+              </div>
+
+              {hasSizes && (
+                <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase text-slate-600">
+                      Available Sizes
+                    </span>
                     <button
-                      key={s}
                       type="button"
-                      onClick={() => toggleSize(s)}
-                      className={cn(
-                        "min-w-11 rounded-md border px-3 py-1.5 text-xs font-bold transition-colors",
-                        selectedSizes.includes(s)
-                          ? "border-primary bg-primary text-white"
-                          : "border-slate-200 bg-white text-slate-700 hover:border-primary",
-                      )}
+                      onClick={() => setSelectedSizes([...SIZE_OPTIONS])}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                     >
-                      {s}
+                      <CheckSquare className="h-3.5 w-3.5" /> Select All Sizes
                     </button>
-                  ))}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {availableSizeChoices.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => toggleSize(s)}
+                        className={cn(
+                          "min-w-11 rounded-md border px-3 py-1.5 text-xs font-bold transition-colors",
+                          selectedSizes.includes(s)
+                            ? "border-primary bg-primary text-white"
+                            : "border-slate-200 bg-white text-slate-700 hover:border-primary",
+                        )}
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Bulk Defaults / Bulk Update Bar */}
+              <div className="mt-3 grid gap-2 rounded-lg border border-slate-200 bg-white p-3 sm:grid-cols-6">
+                <input
+                  type="number"
+                  min="0"
+                  value={bulkOriginalPrice}
+                  onChange={(e) => setBulkOriginalPrice(e.target.value)}
+                  placeholder="Bulk Orig ₹"
+                  className="field text-xs"
+                />
+                <input
+                  type="number"
+                  min="0"
+                  value={bulkSalePrice}
+                  onChange={(e) => setBulkSalePrice(e.target.value)}
+                  placeholder="Bulk Sale ₹"
+                  className="field text-xs"
+                />
+                <Button type="button" size="sm" variant="outline" onClick={applyBulkPrice}>
+                  Bulk Update Price
+                </Button>
+                <input
+                  type="number"
+                  min="0"
+                  value={bulkStock}
+                  onChange={(e) => setBulkStock(e.target.value)}
+                  placeholder="Bulk Stock"
+                  className="field text-xs"
+                />
+                <Button type="button" size="sm" variant="outline" onClick={applyBulkStock}>
+                  Bulk Update Stock
+                </Button>
+                <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                  <span>
+                    {selectedVariantIds.size > 0
+                      ? `${selectedVariantIds.size} selected`
+                      : "Applies to all"}
+                  </span>
                 </div>
               </div>
-            )}
 
-            {/* Bulk Defaults / Bulk Update Bar */}
-            <div className="mt-3 grid gap-2 rounded-lg border border-slate-200 bg-white p-3 sm:grid-cols-6">
-              <input
-                type="number"
-                min="0"
-                value={bulkOriginalPrice}
-                onChange={(e) => setBulkOriginalPrice(e.target.value)}
-                placeholder="Bulk Orig ₹"
-                className="field text-xs"
-              />
-              <input
-                type="number"
-                min="0"
-                value={bulkSalePrice}
-                onChange={(e) => setBulkSalePrice(e.target.value)}
-                placeholder="Bulk Sale ₹"
-                className="field text-xs"
-              />
-              <Button type="button" size="sm" variant="outline" onClick={applyBulkPrice}>
-                Bulk Update Price
-              </Button>
-              <input
-                type="number"
-                min="0"
-                value={bulkStock}
-                onChange={(e) => setBulkStock(e.target.value)}
-                placeholder="Bulk Stock"
-                className="field text-xs"
-              />
-              <Button type="button" size="sm" variant="outline" onClick={applyBulkStock}>
-                Bulk Update Stock
-              </Button>
-              <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                <span>
-                  {selectedVariantIds.size > 0
-                    ? `${selectedVariantIds.size} selected`
-                    : "Applies to all"}
-                </span>
-              </div>
-            </div>
-
-            {/* Editable Variant Table */}
-            {variants.length === 0 ? (
-              <p className="mt-3 rounded-lg border border-dashed border-slate-300 bg-white py-6 text-center text-xs text-muted-foreground">
-                No variants yet. Click <strong>Generate Combinations</strong> or{" "}
-                <strong>Add Variant</strong>.
-              </p>
-            ) : (
-              <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white">
-                <table className="w-full min-w-[820px] text-left text-xs">
-                  <thead className="border-b border-slate-200 bg-slate-50 uppercase text-slate-500">
-                    <tr>
-                      <th className="p-2">
-                        <input
-                          type="checkbox"
-                          aria-label="Select all variants"
-                          checked={
-                            variants.length > 0 && selectedVariantIds.size === variants.length
-                          }
-                          onChange={(e) =>
-                            setSelectedVariantIds(
-                              e.target.checked ? new Set(variants.map((v) => v.id)) : new Set(),
-                            )
-                          }
-                        />
-                      </th>
-                      <th className="p-2">Size</th>
-                      <th className="p-2">Color</th>
-                      <th className="p-2">SKU</th>
-                      <th className="p-2">Barcode</th>
-                      <th className="p-2">Orig ₹</th>
-                      <th className="p-2">Sale ₹</th>
-                      <th className="p-2">Stock</th>
-                      <th className="p-2">Low Alert</th>
-                      <th className="p-2">Weight(g)</th>
-                      <th className="p-2">Status</th>
-                      <th className="p-2">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {variants.map((v) => {
-                      const status = getVariantStatus(v);
-                      return (
-                        <tr key={v.id}>
-                          <td className="p-2">
-                            <input
-                              type="checkbox"
-                              checked={selectedVariantIds.has(v.id)}
-                              onChange={(e) =>
-                                setSelectedVariantIds((prev) => {
-                                  const next = new Set(prev);
-                                  if (e.target.checked) next.add(v.id);
-                                  else next.delete(v.id);
-                                  return next;
-                                })
-                              }
-                            />
-                          </td>
-                          <td className="p-1.5">
-                            <input
-                              value={v.size}
-                              onChange={(e) => updateVariant(v.id, { size: e.target.value })}
-                              className="field w-16 px-2 py-1 text-xs"
-                            />
-                          </td>
-                          <td className="p-1.5">
-                            <div className="flex items-center gap-1.5">
-                              <span
-                                className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/20"
-                                style={{ backgroundColor: colorHex(v.color) }}
-                              />
+              {/* Editable Variant Table */}
+              {variants.length === 0 ? (
+                <p className="mt-3 rounded-lg border border-dashed border-slate-300 bg-white py-6 text-center text-xs text-muted-foreground">
+                  No variants yet. Click <strong>Generate Combinations</strong> or{" "}
+                  <strong>Add Variant</strong>.
+                </p>
+              ) : (
+                <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+                  <table className="w-full min-w-[820px] text-left text-xs">
+                    <thead className="border-b border-slate-200 bg-slate-50 uppercase text-slate-500">
+                      <tr>
+                        <th className="p-2">
+                          <input
+                            type="checkbox"
+                            aria-label="Select all variants"
+                            checked={
+                              variants.length > 0 && selectedVariantIds.size === variants.length
+                            }
+                            onChange={(e) =>
+                              setSelectedVariantIds(
+                                e.target.checked ? new Set(variants.map((v) => v.id)) : new Set(),
+                              )
+                            }
+                          />
+                        </th>
+                        <th className="p-2">Size</th>
+                        <th className="p-2">Color</th>
+                        <th className="p-2">SKU</th>
+                        <th className="p-2">Barcode</th>
+                        <th className="p-2">Orig ₹</th>
+                        <th className="p-2">Sale ₹</th>
+                        <th className="p-2">Stock</th>
+                        <th className="p-2">Low Alert</th>
+                        <th className="p-2">Weight(g)</th>
+                        <th className="p-2">Status</th>
+                        <th className="p-2">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {variants.map((v) => {
+                        const status = getVariantStatus(v);
+                        return (
+                          <tr key={v.id}>
+                            <td className="p-2">
                               <input
-                                value={v.color}
-                                onChange={(e) => updateVariant(v.id, { color: e.target.value })}
-                                className="field w-24 px-2 py-1 text-xs"
-                              />
-                            </div>
-                          </td>
-                          <td className="p-1.5">
-                            <div className="flex items-center gap-1">
-                              <input
-                                value={v.sku}
-                                onChange={(e) => updateVariant(v.id, { sku: e.target.value })}
-                                className="field w-28 px-2 py-1 text-xs font-mono"
-                              />
-                              <button
-                                type="button"
-                                title="Auto-generate SKU"
-                                onClick={() =>
-                                  updateVariant(v.id, {
-                                    sku: generateVariantSku(name || "Product", v.color, v.size),
+                                type="checkbox"
+                                checked={selectedVariantIds.has(v.id)}
+                                onChange={(e) =>
+                                  setSelectedVariantIds((prev) => {
+                                    const next = new Set(prev);
+                                    if (e.target.checked) next.add(v.id);
+                                    else next.delete(v.id);
+                                    return next;
                                   })
                                 }
-                                className="text-slate-400 hover:text-primary"
+                              />
+                            </td>
+                            <td className="p-1.5">
+                              <input
+                                value={v.size}
+                                onChange={(e) => updateVariant(v.id, { size: e.target.value })}
+                                className="field w-16 px-2 py-1 text-xs"
+                              />
+                            </td>
+                            <td className="p-1.5">
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/20"
+                                  style={{ backgroundColor: colorHex(v.color) }}
+                                />
+                                <input
+                                  value={v.color}
+                                  onChange={(e) => updateVariant(v.id, { color: e.target.value })}
+                                  className="field w-24 px-2 py-1 text-xs"
+                                />
+                              </div>
+                            </td>
+                            <td className="p-1.5">
+                              <div className="flex items-center gap-1">
+                                <input
+                                  value={v.sku}
+                                  onChange={(e) => updateVariant(v.id, { sku: e.target.value })}
+                                  className="field w-28 px-2 py-1 text-xs font-mono"
+                                />
+                                <button
+                                  type="button"
+                                  title="Auto-generate SKU"
+                                  onClick={() =>
+                                    updateVariant(v.id, {
+                                      sku: generateUniqueVariantSku(
+                                        name || "Product",
+                                        v.color,
+                                        v.size,
+                                        sku,
+                                        [
+                                          ...reservedVariantSkus,
+                                          ...variants
+                                            .filter((variant) => variant.id !== v.id)
+                                            .map((variant) => variant.sku),
+                                        ],
+                                      ),
+                                    })
+                                  }
+                                  className="text-slate-400 hover:text-primary"
+                                >
+                                  <RefreshCw className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                            <td className="p-1.5">
+                              <input
+                                value={v.barcode ?? ""}
+                                onChange={(e) => updateVariant(v.id, { barcode: e.target.value })}
+                                className="field w-28 px-2 py-1 text-xs font-mono"
+                              />
+                            </td>
+                            <td className="p-1.5">
+                              <input
+                                type="number"
+                                min="0"
+                                value={v.originalPrice}
+                                onChange={(e) =>
+                                  updateVariant(v.id, {
+                                    originalPrice: Math.max(0, Number(e.target.value) || 0),
+                                  })
+                                }
+                                className="field w-20 px-2 py-1 text-xs"
+                              />
+                            </td>
+                            <td className="p-1.5">
+                              <input
+                                type="number"
+                                min="0"
+                                value={v.salePrice}
+                                onChange={(e) =>
+                                  updateVariant(v.id, {
+                                    salePrice: Math.max(0, Number(e.target.value) || 0),
+                                  })
+                                }
+                                className={cn(
+                                  "field w-20 px-2 py-1 text-xs",
+                                  v.originalPrice > 0 &&
+                                    v.salePrice > v.originalPrice &&
+                                    "border-destructive",
+                                )}
+                              />
+                              {v.originalPrice > 0 && v.salePrice > v.originalPrice && (
+                                <span className="mt-1 block w-20 text-[10px] leading-tight text-destructive">
+                                  Sale exceeds original
+                                </span>
+                              )}
+                            </td>
+                            <td className="p-1.5">
+                              <input
+                                type="number"
+                                min="0"
+                                step="1"
+                                value={v.stockQuantity}
+                                onChange={(e) =>
+                                  updateVariant(v.id, {
+                                    stockQuantity: Math.max(
+                                      0,
+                                      Math.floor(Number(e.target.value) || 0),
+                                    ),
+                                  })
+                                }
+                                className="field w-16 px-2 py-1 text-xs font-bold"
+                              />
+                            </td>
+                            <td className="p-1.5">
+                              <input
+                                type="number"
+                                min="0"
+                                step="1"
+                                value={v.lowStockThreshold}
+                                onChange={(e) =>
+                                  updateVariant(v.id, {
+                                    lowStockThreshold: Math.max(
+                                      0,
+                                      Math.floor(Number(e.target.value) || 0),
+                                    ),
+                                  })
+                                }
+                                className="field w-14 px-2 py-1 text-xs"
+                              />
+                            </td>
+                            <td className="p-1.5">
+                              <input
+                                type="number"
+                                min="0"
+                                value={v.weight ?? 250}
+                                onChange={(e) =>
+                                  updateVariant(v.id, {
+                                    weight: Math.max(0, Number(e.target.value) || 0),
+                                  })
+                                }
+                                className="field w-16 px-2 py-1 text-xs"
+                              />
+                            </td>
+                            <td className="p-1.5">
+                              <button
+                                type="button"
+                                onClick={() => updateVariant(v.id, { isActive: !v.isActive })}
+                                className={cn(
+                                  "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase",
+                                  !v.isActive
+                                    ? "bg-slate-200 text-slate-600"
+                                    : status === "Out of Stock"
+                                      ? "bg-destructive/15 text-destructive"
+                                      : status === "Low Stock"
+                                        ? "bg-amber-100 text-amber-800"
+                                        : "bg-emerald-100 text-emerald-700",
+                                )}
                               >
-                                <RefreshCw className="h-3.5 w-3.5" />
+                                {v.isActive ? status : "Inactive"}
                               </button>
-                            </div>
-                          </td>
-                          <td className="p-1.5">
-                            <input
-                              value={v.barcode ?? ""}
-                              onChange={(e) => updateVariant(v.id, { barcode: e.target.value })}
-                              className="field w-28 px-2 py-1 text-xs font-mono"
-                            />
-                          </td>
-                          <td className="p-1.5">
-                            <input
-                              type="number"
-                              min="0"
-                              value={v.originalPrice}
-                              onChange={(e) =>
-                                updateVariant(v.id, {
-                                  originalPrice: Math.max(0, Number(e.target.value) || 0),
-                                })
-                              }
-                              className="field w-20 px-2 py-1 text-xs"
-                            />
-                          </td>
-                          <td className="p-1.5">
-                            <input
-                              type="number"
-                              min="0"
-                              value={v.salePrice}
-                              onChange={(e) =>
-                                updateVariant(v.id, {
-                                  salePrice: Math.max(0, Number(e.target.value) || 0),
-                                })
-                              }
-                              className={cn(
-                                "field w-20 px-2 py-1 text-xs",
-                                v.originalPrice > 0 &&
-                                  v.salePrice > v.originalPrice &&
-                                  "border-destructive",
-                              )}
-                            />
-                            {v.originalPrice > 0 && v.salePrice > v.originalPrice && (
-                              <span className="mt-1 block w-20 text-[10px] leading-tight text-destructive">
-                                Sale exceeds original
-                              </span>
-                            )}
-                          </td>
-                          <td className="p-1.5">
-                            <input
-                              type="number"
-                              min="0"
-                              step="1"
-                              value={v.stockQuantity}
-                              onChange={(e) =>
-                                updateVariant(v.id, {
-                                  stockQuantity: Math.max(
-                                    0,
-                                    Math.floor(Number(e.target.value) || 0),
-                                  ),
-                                })
-                              }
-                              className="field w-16 px-2 py-1 text-xs font-bold"
-                            />
-                          </td>
-                          <td className="p-1.5">
-                            <input
-                              type="number"
-                              min="0"
-                              step="1"
-                              value={v.lowStockThreshold}
-                              onChange={(e) =>
-                                updateVariant(v.id, {
-                                  lowStockThreshold: Math.max(
-                                    0,
-                                    Math.floor(Number(e.target.value) || 0),
-                                  ),
-                                })
-                              }
-                              className="field w-14 px-2 py-1 text-xs"
-                            />
-                          </td>
-                          <td className="p-1.5">
-                            <input
-                              type="number"
-                              min="0"
-                              value={v.weight ?? 250}
-                              onChange={(e) =>
-                                updateVariant(v.id, {
-                                  weight: Math.max(0, Number(e.target.value) || 0),
-                                })
-                              }
-                              className="field w-16 px-2 py-1 text-xs"
-                            />
-                          </td>
-                          <td className="p-1.5">
-                            <button
-                              type="button"
-                              onClick={() => updateVariant(v.id, { isActive: !v.isActive })}
-                              className={cn(
-                                "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase",
-                                !v.isActive
-                                  ? "bg-slate-200 text-slate-600"
-                                  : status === "Out of Stock"
-                                    ? "bg-destructive/15 text-destructive"
-                                    : status === "Low Stock"
-                                      ? "bg-amber-100 text-amber-800"
-                                      : "bg-emerald-100 text-emerald-700",
-                              )}
-                            >
-                              {v.isActive ? status : "Inactive"}
-                            </button>
-                          </td>
-                          <td className="p-1.5">
-                            <button
-                              type="button"
-                              aria-label={`Remove ${v.color} ${v.size}`}
-                              onClick={() =>
-                                setVariants((prev) => prev.filter((item) => item.id !== v.id))
-                              }
-                              className="rounded p-1 text-slate-400 hover:bg-destructive/10 hover:text-destructive"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
+                            </td>
+                            <td className="p-1.5">
+                              <button
+                                type="button"
+                                aria-label={`Remove ${v.color} ${v.size}`}
+                                onClick={() =>
+                                  setVariants((prev) => prev.filter((item) => item.id !== v.id))
+                                }
+                                className="rounded p-1 text-slate-400 hover:bg-destructive/10 hover:text-destructive"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
           )}
 
           {/* 5. Inventory Summary */}
           {hasSizes && (
-          <section className="rounded-xl border border-amber-200/80 bg-amber-50/50 p-4">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-              Inventory Summary
-            </h4>
-            <div className="mt-2 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-lg bg-white p-3 shadow-sm">
-                <p className="text-xs text-muted-foreground">Total Available Stock</p>
-                <p className="font-sans text-2xl font-bold text-primary">{totalStock}</p>
+            <section className="rounded-xl border border-amber-200/80 bg-amber-50/50 p-4">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                Inventory Summary
+              </h4>
+              <div className="mt-2 grid gap-3 sm:grid-cols-3">
+                <div className="rounded-lg bg-white p-3 shadow-sm">
+                  <p className="text-xs text-muted-foreground">Total Available Stock</p>
+                  <p className="font-sans text-2xl font-bold text-primary">{totalStock}</p>
+                </div>
+                <div className="rounded-lg bg-white p-3 shadow-sm">
+                  <p className="text-xs text-muted-foreground">Active Variants</p>
+                  <p className="font-sans text-2xl font-bold">
+                    {activeVariantCount} / {variants.length}
+                  </p>
+                </div>
+                <div className="rounded-lg bg-white p-3 shadow-sm">
+                  <p className="text-xs text-muted-foreground">Low / Out of Stock Alerts</p>
+                  <p className="font-sans text-2xl font-bold text-amber-600">{lowStockCount}</p>
+                </div>
               </div>
-              <div className="rounded-lg bg-white p-3 shadow-sm">
-                <p className="text-xs text-muted-foreground">Active Variants</p>
-                <p className="font-sans text-2xl font-bold">
-                  {activeVariantCount} / {variants.length}
-                </p>
-              </div>
-              <div className="rounded-lg bg-white p-3 shadow-sm">
-                <p className="text-xs text-muted-foreground">Low / Out of Stock Alerts</p>
-                <p className="font-sans text-2xl font-bold text-amber-600">
-                  {lowStockCount}
-                </p>
-              </div>
-            </div>
-          </section>
+            </section>
           )}
 
           {/* 6. Product Description */}
@@ -1385,9 +1380,7 @@ export function ProductEditorModal({
             </div>
             <div className="rounded-lg border border-slate-200 bg-white p-3">
               <p className="text-xs text-muted-foreground">Active variants</p>
-              <p className="mt-1 text-sm font-bold">
-                {hasSizes ? activeVariantCount : 0}
-              </p>
+              <p className="mt-1 text-sm font-bold">{hasSizes ? activeVariantCount : 0}</p>
             </div>
           </div>
         </section>

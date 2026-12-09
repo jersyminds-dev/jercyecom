@@ -35,7 +35,7 @@ function isSubcategory(value: unknown): value is Subcategory {
     typeof value["id"] === "string" &&
     typeof value["name"] === "string" &&
     typeof value["categoryId"] === "string" &&
-      (value["slug"] === undefined || typeof value["slug"] === "string") &&
+    (value["slug"] === undefined || typeof value["slug"] === "string") &&
     (value["menuGroup"] === undefined || typeof value["menuGroup"] === "string") &&
     (value["isActive"] === undefined || typeof value["isActive"] === "boolean") &&
     (value["displayOrder"] === undefined ||
@@ -76,6 +76,8 @@ function isProduct(value: unknown): value is Product {
     typeof value["slug"] === "string" &&
     typeof value["name"] === "string" &&
     typeof value["categorySlug"] === "string" &&
+    (value["sku"] === undefined || typeof value["sku"] === "string") &&
+    (value["barcode"] === undefined || typeof value["barcode"] === "string") &&
     typeof value["price"] === "number" &&
     Number.isFinite(value["price"]) &&
     (value["comparePrice"] === undefined ||
@@ -86,7 +88,7 @@ function isProduct(value: unknown): value is Product {
     isStringArray(value["sizes"]) &&
     isStringArray(value["colors"]) &&
     isBadgeArray(value["badges"]) &&
-      (value["subcategoryId"] === undefined || typeof value["subcategoryId"] === "string") &&
+    (value["subcategoryId"] === undefined || typeof value["subcategoryId"] === "string") &&
     (value["variants"] === undefined ||
       (Array.isArray(value["variants"]) && value["variants"].every(isProductVariant)))
   );

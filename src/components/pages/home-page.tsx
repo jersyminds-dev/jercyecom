@@ -275,8 +275,8 @@ export function HomePage() {
       <article
         key={testimonial.id}
         role="listitem"
-        className={`group relative flex h-full min-h-[19rem] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-primary/60 hover:bg-blue-50 hover:shadow-[0_14px_32px_rgba(10,92,255,0.18)] sm:p-6 ${
-          isTestimonialCarousel ? "testimonial-marquee-card" : "w-full max-w-[26rem]"
+        className={`group relative flex h-full min-h-[15rem] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-primary/60 hover:bg-blue-50 hover:shadow-[0_14px_32px_rgba(10,92,255,0.18)] sm:p-5 ${
+          isTestimonialCarousel ? "testimonial-marquee-card" : "w-full max-w-[18rem]"
         }`}
       >
         <div className="flex items-center justify-between gap-3">
@@ -299,12 +299,12 @@ export function HomePage() {
               </span>
             )}
           </div>
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-primary/70 transition-colors group-hover:bg-blue-100 group-hover:text-primary">
-            <Quote aria-hidden="true" className="h-5 w-5 fill-current" />
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-blue-50 text-primary/70 transition-colors group-hover:bg-blue-100 group-hover:text-primary">
+            <Quote aria-hidden="true" className="h-4 w-4 fill-current" />
           </span>
         </div>
         <blockquote
-          className={`mt-4 flex-1 break-words text-base leading-7 text-slate-700 [overflow-wrap:anywhere] ${
+          className={`mt-3 flex-1 break-words text-sm leading-6 text-slate-700 [overflow-wrap:anywhere] ${
             expandedTestimonialId === testimonial.id ? "" : "line-clamp-5"
           }`}
         >
@@ -319,20 +319,20 @@ export function HomePage() {
                 current === testimonial.id ? null : testimonial.id,
               )
             }
-            className="mt-3 self-start rounded-md text-sm font-bold text-primary transition-colors hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="mt-2 self-start rounded-md text-xs font-bold text-primary transition-colors hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             {expandedTestimonialId === testimonial.id ? "Show less" : "Read full story"}
           </button>
         )}
-        <div className="mt-5 flex items-center gap-3 border-t border-slate-200 pt-4">
+        <div className="mt-4 flex items-center gap-3 border-t border-slate-200 pt-3">
           {testimonial.photo ? (
             <img
               src={testimonial.photo}
               alt={`${testimonial.name}'s profile`}
-              className="h-12 w-12 shrink-0 rounded-full border border-slate-200 object-cover"
+              className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover"
             />
           ) : (
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-100 to-slate-100 text-base font-extrabold text-primary ring-1 ring-blue-100">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-100 to-slate-100 text-sm font-extrabold text-primary ring-1 ring-blue-100">
               {testimonial.name.trim().slice(0, 1).toUpperCase() || "?"}
             </span>
           )}
@@ -802,7 +802,7 @@ export function HomePage() {
                 className={
                   isTestimonialCarousel
                     ? "testimonial-marquee"
-                    : `grid justify-items-start gap-6 ${
+                    : `grid justify-items-center gap-6 ${
                         testimonials.length === 1
                           ? "grid-cols-1"
                           : testimonials.length === 2

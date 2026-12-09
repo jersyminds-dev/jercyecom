@@ -311,19 +311,7 @@ button {
 }
 
 .testimonial-marquee-card {
-  flex: 0 0 min(26rem, calc(100vw - 2rem));
-}
-
-@media (min-width: 768px) {
-  .testimonial-marquee-card {
-    flex-basis: calc((min(100vw - 2rem, 72rem) - 1.5rem) / 2);
-  }
-}
-
-@media (min-width: 1024px) {
-  .testimonial-marquee-card {
-    flex-basis: calc((min(100vw - 2rem, 72rem) - 3rem) / 3);
-  }
+  flex: 0 0 min(18rem, calc(100vw - 2rem));
 }
 
 @media (prefers-reduced-motion: reduce) {
