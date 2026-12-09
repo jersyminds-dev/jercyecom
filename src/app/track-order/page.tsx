@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, PackageSearch, Truck } from "lucide-react";
 import { Suspense, useMemo, useState, type FormEvent } from "react";
+import { BackButton } from "@/components/site/back-button";
 import { SiteLayout } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
 import { formatINR, useStore } from "@/lib/store";
@@ -68,6 +69,7 @@ function TrackOrderContent() {
 
     return (
         <div className="container-page py-12">
+            <BackButton fallbackHref="/" className="mb-6" />
             <div className="mx-auto max-w-2xl text-center">
                 <p className="text-xs font-bold uppercase tracking-[0.25em] text-primary">Order Lookup</p>
                 <h1 className="mt-2 font-display text-4xl font-extrabold uppercase sm:text-5xl">

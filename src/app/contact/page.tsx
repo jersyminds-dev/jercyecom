@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Mail, MapPin, Phone, Send } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { BackButton } from "@/components/site/back-button";
 import { SiteLayout } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
@@ -57,6 +58,7 @@ export default function ContactPage() {
   return (
     <SiteLayout>
       <section className="container-page py-14">
+        <BackButton fallbackHref="/" className="mb-5" />
         <p className="text-xs font-bold uppercase tracking-[0.3em] text-primary">
           We’re here to help
         </p>

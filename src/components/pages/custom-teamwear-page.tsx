@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ImagePlus, Shirt, Trash2 } from "lucide-react";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { BackButton } from "@/components/site/back-button";
 import { SiteLayout } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
 import { submitCustomOrder, useStore } from "@/lib/store";
@@ -154,21 +155,9 @@ export function CustomTeamwearPage() {
 
   return (
     <SiteLayout>
-      <section className="bg-charcoal py-12 text-white">
-        <div className="container-page">
-          <p className="text-xs font-bold uppercase tracking-[0.3em] text-primary">
-            Made for every team
-          </p>
-          <h1 className="mt-3 font-display text-4xl font-extrabold sm:text-5xl">
-            Design custom teamwear
-          </h1>
-          <p className="mt-3 max-w-2xl text-white/75">
-            Customize a full team kit or create a single personalized jersey. Preview your design
-            before sending your request.
-          </p>
-        </div>
-      </section>
-      <section className="container-page py-10">
+      <section className="container-page py-8 sm:py-10">
+        <h1 className="sr-only">Design custom teamwear</h1>
+        <BackButton fallbackHref="/" className="mb-6" />
         <div
           role="group"
           aria-label="Choose teamwear customization type"
@@ -180,11 +169,10 @@ export function CustomTeamwearPage() {
               type="button"
               aria-pressed={customizationType === type}
               onClick={() => setCustomizationType(type)}
-              className={`min-w-32 rounded-full px-6 py-3 text-xs font-extrabold uppercase tracking-[0.16em] transition-all ${
-                customizationType === type
-                  ? "bg-amber-400 text-charcoal shadow-[0_4px_14px_rgba(251,191,36,0.3)]"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
+              className={`min-w-32 rounded-full px-6 py-3 text-xs font-extrabold uppercase tracking-[0.16em] transition-all ${customizationType === type
+                ? "bg-amber-400 text-charcoal shadow-[0_4px_14px_rgba(251,191,36,0.3)]"
+                : "text-muted-foreground hover:text-foreground"
+                }`}
             >
               {type === "team" ? "Team wear" : "Singles"}
             </button>

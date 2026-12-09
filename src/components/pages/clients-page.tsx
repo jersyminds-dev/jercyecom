@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BackButton } from "@/components/site/back-button";
 import { isClientShowcaseList } from "@/lib/client-validation";
 import type { ClientShowcaseItem } from "@/lib/types";
 
@@ -57,6 +58,7 @@ export function ClientsPage() {
 
   return (
     <div className="container-page py-12 sm:py-16">
+      <BackButton fallbackHref="/" className="mb-6" />
       <header className="mb-10 text-center">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Our community</p>
         <h1 className="mt-2 font-display text-4xl font-extrabold sm:text-5xl">Our Clients</h1>

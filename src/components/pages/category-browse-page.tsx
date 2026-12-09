@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, RotateCcw, Search, SearchX } from "lucide-react";
+import { RotateCcw, Search, SearchX } from "lucide-react";
 import { useMemo, useState } from "react";
+import { BackButton } from "@/components/site/back-button";
 import { ProductGrid } from "@/components/site/product-card";
 import { SiteLayout } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
@@ -123,56 +124,21 @@ export function CategoryBrowsePage({
 
   return (
     <SiteLayout>
-      <div className="relative isolate overflow-hidden bg-[radial-gradient(ellipse_at_88%_42%,rgba(37,99,235,0.28),transparent_30%),radial-gradient(ellipse_at_14%_115%,rgba(255,255,255,0.09),transparent_38%),linear-gradient(112deg,#090c13_0%,#111827_58%,#0b1220_100%)] py-8 text-white sm:py-11">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-2/5 opacity-40 [background:repeating-linear-gradient(110deg,transparent_0_34px,rgba(255,255,255,0.045)_35px_36px)]"
-        />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-20 top-0 h-56 w-56 rounded-full bg-primary/20 blur-3xl"
-        />
-        <div className="container-page relative">
-          <nav
-            aria-label="Breadcrumb"
-            className="mb-5 flex items-center gap-1.5 text-xs text-white/60"
-          >
-            <Link href="/" className="transition-colors hover:text-white">
-              Home
-            </Link>
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-            <Link
-              href={`/${category.slug}`}
-              className={cn("transition-colors hover:text-white", !activeSub && "text-white")}
-            >
-              {category.name}
-            </Link>
-            {activeSub && (
-              <>
-                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="truncate text-white">{activeSub.name}</span>
-              </>
-            )}
-          </nav>
-          <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.24em] text-white/65">
-            JERSEYMINDS SPORTSWEAR
-          </p>
-          <h1 className="font-display text-4xl font-bold leading-none tracking-tight sm:text-5xl md:text-6xl">
-            {activeSub ? `${category.name} — ${activeSub.name}` : category.name}
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/70 sm:text-base">
-            {activeSub?.description || category.description}
-          </p>
-
+      <div className="container-page py-7 sm:py-9">
+        <h1 className="sr-only">
+          {activeSub ? `${category.name} — ${activeSub.name}` : category.name}
+        </h1>
+        <div className="mb-5 flex flex-wrap items-center gap-3">
+          <BackButton fallbackHref={activeSub ? `/${category.slug}` : "/shop"} />
           {activeSubs.length > 0 && (
-            <div className="mt-5 flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2">
               <Link
                 href={`/${category.slug}`}
                 className={cn(
                   "rounded-full border px-3.5 py-1.5 text-xs font-bold tracking-wide transition-colors",
                   !activeSub
                     ? "border-primary bg-primary text-white"
-                    : "border-white/20 text-white/80 hover:border-white hover:text-white",
+                    : "border-border bg-white text-charcoal hover:border-primary/40 hover:text-primary",
                 )}
               >
                 All {category.name}
@@ -188,7 +154,7 @@ export function CategoryBrowsePage({
                       "rounded-full border px-3.5 py-1.5 text-xs font-bold tracking-wide transition-colors",
                       selected
                         ? "border-primary bg-primary text-white"
-                        : "border-white/20 text-white/80 hover:border-white hover:text-white",
+                        : "border-border bg-white text-charcoal hover:border-primary/40 hover:text-primary",
                     )}
                   >
                     {sub.name}
@@ -198,9 +164,6 @@ export function CategoryBrowsePage({
             </div>
           )}
         </div>
-      </div>
-
-      <div className="container-page py-7 sm:py-9">
         <section
           aria-label="Search and filter products"
           className="rounded-2xl border border-border bg-white p-3 shadow-sm sm:p-4"

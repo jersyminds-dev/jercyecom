@@ -1,8 +1,9 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Filter, Search, SearchX } from "lucide-react";
+import { Filter, RotateCcw, Search, SearchX, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { BackButton } from "@/components/site/back-button";
 import { ProductGrid } from "@/components/site/product-card";
 import { SiteLayout } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
@@ -239,38 +240,39 @@ export function ShopPage() {
   const activeSubcategory = subcategories.find((sub) => sub.id === subcategoryId);
   const pageTitle =
     activeSubcategory?.name ?? activeCategory?.name ?? (item || "Shop All Sportswear");
+  const activePopoverFilterCount = [
+    subcategoryId,
+    sizeFilter,
+    colorFilter,
+    priceRange,
+    inStockOnly ? "stock" : "",
+  ].filter(Boolean).length;
+  const hasAnyActiveFilter =
+    Boolean(query.trim()) || hasSpecificPointFilter || activePopoverFilterCount > 0;
+  const clearAllFilters = () => {
+    setQuery("");
+    setSizeFilter("");
+    setColorFilter("");
+    setPriceRange("");
+    setInStockOnly(false);
+    setSort("featured");
+    setParams({ q: "", category: "", subcategoryId: "", item: "" });
+  };
 
   return (
     <SiteLayout>
-      <div className="relative isolate overflow-hidden bg-charcoal py-8 text-white">
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-2/5 bg-[radial-gradient(ellipse_at_100%_45%,rgba(37,99,235,0.24),transparent_62%)]"
-        />
-        <div className="container-page relative max-w-6xl">
-          <h1 className="font-display text-4xl font-extrabold text-white sm:text-5xl">
-            {pageTitle}
-          </h1>
-          <p className="mt-2 text-sm text-white/70">
-            {activeCategory
-              ? activeSubcategory
-                ? `Browse ${activeSubcategory.name} from ${activeCategory.name}.`
-                : activeCategory.description
-              : "Premium kits for every sport and every squad."}
-          </p>
-        </div>
-      </div>
-
       <div className="container-page max-w-6xl py-7 sm:py-9">
+        <h1 className="sr-only">{pageTitle}</h1>
+        <BackButton fallbackHref="/" className="mb-5" />
         <div className="space-y-3">
           <section
             aria-label="Search and sort products"
-            className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4"
+            className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-sm sm:p-5"
           >
-            <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(14rem,1fr)_auto_auto]">
+            <div className="flex flex-col gap-3 md:flex-row md:items-center">
               <form
                 role="search"
-                className="group relative flex h-11 min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-1.5 transition-all focus-within:border-primary/50 focus-within:bg-white focus-within:shadow-[0_0_0_4px_rgba(37,99,235,0.1)] md:order-1"
+                className="group relative flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 pl-3.5 pr-1.5 transition-all focus-within:border-primary/50 focus-within:bg-white focus-within:shadow-[0_0_0_4px_rgba(37,99,235,0.1)]"
                 onSubmit={(e) => {
                   e.preventDefault();
                   setParams({ q: query });
@@ -278,71 +280,44 @@ export function ShopPage() {
               >
                 <Search
                   aria-hidden="true"
-                  className="ml-2 h-4 w-4 shrink-0 text-slate-400 transition-colors group-focus-within:text-primary"
+                  className="h-4 w-4 shrink-0 text-slate-400 transition-colors group-focus-within:text-primary"
                 />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onBlur={() => setParams({ q: query })}
-                  placeholder="Search products…"
+                  placeholder="Search products, colours, or sports…"
                   aria-label="Search products"
-                  className="h-full min-w-0 flex-1 border-0 bg-transparent px-1 text-sm text-foreground outline-none placeholder:text-slate-400 focus:ring-0"
+                  className="h-full min-w-0 flex-1 border-0 bg-transparent text-sm text-foreground outline-none placeholder:text-slate-400 focus:ring-0"
                 />
+                {query && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setQuery("");
+                      setParams({ q: "" });
+                    }}
+                    className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-charcoal"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
                 <Button
                   type="submit"
                   size="sm"
-                  className="h-10 shrink-0 gap-2 rounded-lg bg-primary px-4 text-primary-foreground shadow-sm transition-colors hover:bg-primary-dark"
+                  className="h-8 shrink-0 gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-bold text-primary-foreground shadow-xs transition-colors hover:bg-primary-dark"
                 >
-                  <Search aria-hidden="true" className="h-4 w-4" />
                   Search
                 </Button>
               </form>
-              <div
-                role="group"
-                aria-label="Browse product categories"
-                className="flex min-w-0 items-center gap-1.5 overflow-x-auto rounded-xl bg-slate-50 p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:order-3 md:col-span-2 lg:order-2 lg:col-span-1"
-              >
-                <button
-                  type="button"
-                  aria-pressed={!hasSpecificPointFilter}
-                  onClick={() => setParams({ category: "", subcategoryId: "", item: "" })}
-                  className={cn(
-                    "shrink-0 rounded-full border px-3.5 py-2 text-xs font-bold tracking-normal transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
-                    !hasSpecificPointFilter
-                      ? "border-primary bg-primary text-primary-foreground shadow-sm"
-                      : "border-transparent bg-white text-foreground shadow-sm hover:border-primary/30 hover:text-primary",
-                  )}
-                >
-                  All
-                </button>
-                {displayCategories.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    aria-pressed={category === c.slug && !item}
-                    onClick={() =>
-                      setParams({
-                        category: c.slug,
-                        subcategoryId: "",
-                      })
-                    }
-                    className={cn(
-                      "shrink-0 rounded-full border px-3.5 py-2 text-xs font-bold tracking-normal transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
-                      category === c.slug && !item
-                        ? "border-primary bg-primary text-primary-foreground shadow-sm"
-                        : "border-transparent bg-white text-foreground shadow-sm hover:border-primary/30 hover:text-primary",
-                    )}
-                  >
-                    {c.name}
-                  </button>
-                ))}
-              </div>
-              <div className="flex min-w-0 items-center gap-2 md:order-2 md:w-64 lg:order-3">
+
+              <div className="flex shrink-0 items-center gap-2.5">
                 <select
                   aria-label="Sort products"
                   value={sort}
                   onChange={(e) => setSort(e.target.value as SortKey)}
-                  className="field h-11 min-w-0 flex-1 rounded-xl border-slate-200 bg-white text-sm"
+                  className="field h-11 min-w-0 flex-1 rounded-xl border-slate-200 bg-white text-sm md:w-48"
                 >
                   <option value="featured">Featured first</option>
                   <option value="price-asc">Price: Low to High</option>
@@ -354,16 +329,44 @@ export function ShopPage() {
                     <Button
                       type="button"
                       variant="outline"
-                      className="h-11 shrink-0 gap-2 rounded-xl border-slate-200 bg-white px-3 text-sm font-semibold shadow-sm hover:border-primary/40 hover:text-primary"
+                      className={cn(
+                        "h-11 shrink-0 gap-2 rounded-xl border-slate-200 bg-white px-4 text-sm font-semibold shadow-xs transition-colors hover:border-primary/40 hover:text-primary",
+                        activePopoverFilterCount > 0 && "border-primary/50 bg-primary/[0.04] text-primary",
+                      )}
                     >
                       <Filter aria-hidden="true" className="h-4 w-4" />
-                      Filter
+                      <span>Filter</span>
+                      {activePopoverFilterCount > 0 && (
+                        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground">
+                          {activePopoverFilterCount}
+                        </span>
+                      )}
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent
                     align="end"
                     className="max-h-[min(28rem,80vh)] w-[min(22rem,calc(100vw-2rem))] space-y-3 overflow-y-auto rounded-xl p-4"
                   >
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                      <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                        Filters
+                      </p>
+                      {activePopoverFilterCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSizeFilter("");
+                            setColorFilter("");
+                            setPriceRange("");
+                            setInStockOnly(false);
+                            setParams({ subcategoryId: "" });
+                          }}
+                          className="text-xs font-semibold text-primary hover:underline"
+                        >
+                          Clear filters
+                        </button>
+                      )}
+                    </div>
                     {categorySubcategories.length > 0 && (
                       <select
                         aria-label="Filter by subcategory"
@@ -432,6 +435,60 @@ export function ShopPage() {
                   </PopoverContent>
                 </Popover>
               </div>
+            </div>
+
+            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3.5">
+              <div
+                role="group"
+                aria-label="Browse product categories"
+                className="flex min-w-0 flex-wrap items-center gap-2"
+              >
+                <button
+                  type="button"
+                  aria-pressed={!hasSpecificPointFilter}
+                  onClick={() => setParams({ category: "", subcategoryId: "", item: "" })}
+                  className={cn(
+                    "shrink-0 rounded-full border px-4 py-1.5 text-xs font-bold tracking-wide transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
+                    !hasSpecificPointFilter
+                      ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                      : "border-slate-200 bg-slate-50 text-charcoal hover:border-primary/40 hover:bg-white hover:text-primary",
+                  )}
+                >
+                  All
+                </button>
+                {displayCategories.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-pressed={category === c.slug && !item}
+                    onClick={() =>
+                      setParams({
+                        category: c.slug,
+                        subcategoryId: "",
+                      })
+                    }
+                    className={cn(
+                      "shrink-0 rounded-full border px-4 py-1.5 text-xs font-bold tracking-wide transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
+                      category === c.slug && !item
+                        ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                        : "border-slate-200 bg-slate-50 text-charcoal hover:border-primary/40 hover:bg-white hover:text-primary",
+                    )}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+
+              {hasAnyActiveFilter && (
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/5"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  Reset all
+                </button>
+              )}
             </div>
           </section>
 

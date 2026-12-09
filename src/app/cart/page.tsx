@@ -4,7 +4,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   CheckCircle2,
-  ChevronRight,
   Heart,
   Info,
   MapPin,
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { BackButton } from "@/components/site/back-button";
 import { SiteLayout } from "@/components/site/site-layout";
 import { findProductVariant } from "@/lib/inventory";
 import { colorHex } from "@/lib/defaults";
@@ -143,16 +143,7 @@ export default function CartPage() {
         <div className="container-page">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-5 sm:mb-9">
             <div>
-              <nav
-                aria-label="Breadcrumb"
-                className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"
-              >
-                <Link href="/" className="transition-colors hover:text-primary">
-                  Home
-                </Link>
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                <span className="font-medium text-foreground">Shopping Cart</span>
-              </nav>
+              <BackButton fallbackHref="/shop" className="mb-4" />
               <p className="mb-1 text-xs font-bold uppercase tracking-[0.18em] text-primary">
                 JERSEYMINDS STORE
               </p>

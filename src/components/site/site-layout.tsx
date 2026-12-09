@@ -7,7 +7,7 @@ export function SiteLayout({ children, className }: { children: ReactNode; class
   return (
     <div className={cn("site-layout flex min-h-screen flex-col bg-background", className)}>
       <Header />
-      <main className="site-page-enter flex-1">{children}</main>
+      <main className="site-page-enter flex-1 pt-16 sm:pt-20">{children}</main>
       <Footer />
     </div>
   );
