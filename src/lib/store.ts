@@ -23,6 +23,7 @@ import {
   DEMO_PRODUCT_IDS,
 } from "./demo-data-ids";
 import { isCatalogSnapshot } from "./catalog-validation";
+import { getActiveCategories } from "./category-helpers";
 
 const KEYS = {
   products: "jerzova_products",
@@ -72,7 +73,9 @@ const listeners = new Set<() => void>();
 const savedProducts = load<Product[]>(KEYS.products, []);
 const productsWithoutDemo = savedProducts.filter((product) => !DEMO_PRODUCT_IDS.has(product.id));
 const savedCategories = load<Category[]>(KEYS.categories, []);
-const categoriesWithoutDemo = savedCategories.filter((category) => !DEMO_CATEGORY_IDS.has(category.id));
+const categoriesWithoutDemo = savedCategories.filter(
+  (category) => !DEMO_CATEGORY_IDS.has(category.id),
+);
 const savedSubcategories = load<Subcategory[]>(KEYS.subcategories, []);
 const subcategoriesWithoutDemo = savedSubcategories.filter(
   (subcategory) => !DEMO_CATEGORY_IDS.has(subcategory.categoryId),
@@ -82,6 +85,7 @@ const savedSettings: WebsiteSettings = {
   ...load<Partial<WebsiteSettings>>(KEYS.settings, {}),
 };
 const settingsWithoutDemo = {
+  ...DEFAULT_SETTINGS,
   ...savedSettings,
   announcement:
     savedSettings.announcement ===
@@ -97,6 +101,9 @@ const settingsWithoutDemo = {
     "Premium sportswear and fully customised team kits, engineered for every sport and every squad."
       ? DEFAULT_SETTINGS.heroSubtitle
       : savedSettings.heroSubtitle,
+  categorySectionTitle: savedSettings.categorySectionTitle ?? DEFAULT_SETTINGS.categorySectionTitle,
+  categorySectionSubtitle:
+    savedSettings.categorySectionSubtitle ?? DEFAULT_SETTINGS.categorySectionSubtitle,
   contactEmail:
     savedSettings.contactEmail === "hello@jerzova.com"
       ? DEFAULT_SETTINGS.contactEmail
@@ -117,10 +124,14 @@ const settingsChanged =
   settingsWithoutDemo.announcement !== savedSettings.announcement ||
   settingsWithoutDemo.heroTitle !== savedSettings.heroTitle ||
   settingsWithoutDemo.heroSubtitle !== savedSettings.heroSubtitle ||
+  settingsWithoutDemo.categorySectionTitle !== savedSettings.categorySectionTitle ||
+  settingsWithoutDemo.categorySectionSubtitle !== savedSettings.categorySectionSubtitle ||
   settingsWithoutDemo.contactEmail !== savedSettings.contactEmail ||
   settingsWithoutDemo.contactPhone !== savedSettings.contactPhone ||
   settingsWithoutDemo.contactAddress !== savedSettings.contactAddress;
-const loadedOrders = load<Order[]>(KEYS.orders, []).filter((order) => !DEMO_ORDER_IDS.has(order.id));
+const loadedOrders = load<Order[]>(KEYS.orders, []).filter(
+  (order) => !DEMO_ORDER_IDS.has(order.id),
+);
 const loadedCustomOrders = load<CustomOrder[]>(KEYS.customOrders, []).filter(
   (order) => !DEMO_CUSTOM_ORDER_IDS.has(order.id),
 );
@@ -172,7 +183,8 @@ if (typeof window !== "undefined") {
   if (subcategoriesWithoutDemo.length !== savedSubcategories.length) {
     save(KEYS.subcategories, subcategoriesWithoutDemo);
   }
-  if (loadedOrders.length !== load<Order[]>(KEYS.orders, []).length) save(KEYS.orders, loadedOrders);
+  if (loadedOrders.length !== load<Order[]>(KEYS.orders, []).length)
+    save(KEYS.orders, loadedOrders);
   if (loadedCustomOrders.length !== load<CustomOrder[]>(KEYS.customOrders, []).length) {
     save(KEYS.customOrders, loadedCustomOrders);
   }
@@ -434,7 +446,15 @@ export async function syncCatalogForAdmin(): Promise<void> {
           } catch {
             // Keep local state if optional endpoints fail
           }
-        })
+          if (settingsRes.ok) {
+            const data = (await settingsRes.json()) as { settings?: WebsiteSettings };
+            if (data.settings) patch.settings = data.settings;
+          }
+          if (Object.keys(patch).length > 0) commit(patch);
+        } catch {
+          // Keep local state if optional endpoints fail
+        }
+      })
       .finally(() => {
         adminCatalogSyncPromise = null;
       });
@@ -459,6 +479,17 @@ export function getUniqueCategories(categories: Category[]): Category[] {
     seenSlugs.add(category.slug);
     return true;
   });
+}
+
+export function getHomepageCategories(
+  categories: Category[],
+  selectedCategoryIds?: string[],
+): Category[] {
+  const activeCategories = getUniqueCategories(getActiveCategories(categories));
+  if (selectedCategoryIds === undefined) return activeCategories;
+
+  const selectedIds = new Set(selectedCategoryIds);
+  return activeCategories.filter((category) => selectedIds.has(category.id));
 }
 
 export function getCartCount(cart: CartItem[]): number {
@@ -543,11 +574,11 @@ export function setCartQty(productId: string, size: string, color: string, qty: 
   const cart =
     qty <= 0
       ? state.cart.filter(
-        (i) => !(i.productId === productId && i.size === size && i.color === color),
-      )
+          (i) => !(i.productId === productId && i.size === size && i.color === color),
+        )
       : state.cart.map((i) =>
-        i.productId === productId && i.size === size && i.color === color ? { ...i, qty } : i,
-      );
+          i.productId === productId && i.size === size && i.color === color ? { ...i, qty } : i,
+        );
   commit({ cart });
 }
 
@@ -814,8 +845,8 @@ export async function saveCategory(category: Category): Promise<void> {
     const products =
       previous && previous.slug !== slug
         ? state.products.map((product) =>
-          product.categorySlug === previous.slug ? { ...product, categorySlug: slug } : product,
-        )
+            product.categorySlug === previous.slug ? { ...product, categorySlug: slug } : product,
+          )
         : state.products;
     await commitCatalog({
       products,
@@ -873,10 +904,10 @@ export async function saveSubcategory(subcategory: Subcategory): Promise<void> {
   const products =
     exists && category
       ? state.products.map((product) =>
-        product.subcategoryId === subcategory.id
-          ? { ...product, categorySlug: category.slug }
-          : product,
-      )
+          product.subcategoryId === subcategory.id
+            ? { ...product, categorySlug: category.slug }
+            : product,
+        )
       : state.products;
   await commitCatalog({
     categories: state.categories,

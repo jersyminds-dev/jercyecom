@@ -1,8 +1,8 @@
 export interface TestimonialSubmission {
   name: string;
   role?: string;
-  email: string;
-  phone: string;
+  email?: string;
+  phone?: string;
   content: string;
   rating: number;
   photo?: string;
@@ -16,10 +16,10 @@ export function parseTestimonialSubmission(value: unknown): TestimonialSubmissio
   const data = value as Record<string, unknown>;
   if (
     typeof data["name"] !== "string" ||
-    typeof data["email"] !== "string" ||
-    typeof data["phone"] !== "string" ||
     typeof data["content"] !== "string" ||
     typeof data["rating"] !== "number" ||
+    (data["email"] !== undefined && typeof data["email"] !== "string") ||
+    (data["phone"] !== undefined && typeof data["phone"] !== "string") ||
     (data["role"] !== undefined && typeof data["role"] !== "string") ||
     (data["photo"] !== undefined && typeof data["photo"] !== "string")
   ) {
@@ -28,8 +28,8 @@ export function parseTestimonialSubmission(value: unknown): TestimonialSubmissio
 
   const name = data["name"].trim();
   const role = typeof data["role"] === "string" ? data["role"].trim() : "";
-  const email = data["email"].trim();
-  const phone = data["phone"].trim();
+  const email = typeof data["email"] === "string" ? data["email"].trim() : "";
+  const phone = typeof data["phone"] === "string" ? data["phone"].trim() : "";
   const content = data["content"].trim();
   const rating = data["rating"];
   const photo = typeof data["photo"] === "string" ? data["photo"] : "";
@@ -37,11 +37,10 @@ export function parseTestimonialSubmission(value: unknown): TestimonialSubmissio
     !name ||
     name.length > 100 ||
     role.length > 100 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    (email !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ||
     email.length > 254 ||
     phone.length > 30 ||
-    phone.replace(/\D/g, "").length < 7 ||
-    !/^[+()\d\s-]+$/.test(phone) ||
+    (phone !== "" && (phone.replace(/\D/g, "").length < 7 || !/^[+()\d\s-]+$/.test(phone))) ||
     content.length < 10 ||
     content.length > 1500 ||
     !Number.isInteger(rating) ||
@@ -57,10 +56,10 @@ export function parseTestimonialSubmission(value: unknown): TestimonialSubmissio
 
   return {
     name,
-    email,
-    phone,
     content,
     rating,
+    ...(email ? { email } : {}),
+    ...(phone ? { phone } : {}),
     ...(role ? { role } : {}),
     ...(photo ? { photo } : {}),
   };
