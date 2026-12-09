@@ -2,14 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Fragment,
-  useEffect,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type FormEvent,
-} from "react";
+import { Fragment, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   ArrowUpRight,
   Award,
@@ -50,12 +43,13 @@ import { ClientManagement } from "@/components/admin/client-management";
 import { ContactMessageManagement } from "@/components/admin/contact-message-management";
 import { InventoryModal } from "@/components/admin/inventory-drawer";
 import { InventoryManagement } from "@/components/admin/inventory-management";
+import { HomepageCategorySettings } from "@/components/admin/homepage-category-settings";
 import { ProductEditorModal } from "@/components/admin/product-editor-modal";
 import { StoreSettingsPanel } from "@/components/admin/store-settings-panel";
 import { TestimonialManagement } from "@/components/admin/testimonial-management";
 import { Button } from "@/components/ui/button";
-import { isCategoryActive, sortByDisplayOrder } from "@/lib/category-helpers";
 import { calculateTotalStock, getProductPriceRange } from "@/lib/inventory";
+import { isCategoryActive, sortByDisplayOrder } from "@/lib/category-helpers";
 import { colorHex } from "@/lib/defaults";
 import { optimizeImageForStorage } from "@/lib/image-optimization";
 import {
@@ -88,6 +82,7 @@ type AdminTab =
   | "products"
   | "inventory"
   | "categories"
+  | "homepage-categories"
   | "subcategories"
   | "orders"
   | "custom"
@@ -351,18 +346,16 @@ export default function AdminDashboard() {
     .reduce((sum, order) => sum + order.total, 0);
   const searchTerm = orderSearch.trim().toLowerCase();
   const dateCutoff =
-    orderDateRange === "all"
-      ? null
-      : Date.now() - Number(orderDateRange) * 24 * 60 * 60 * 1000;
+    orderDateRange === "all" ? null : Date.now() - Number(orderDateRange) * 24 * 60 * 60 * 1000;
   const filteredOrders = orders.filter((order) => {
     const matchesSearch =
       !searchTerm ||
       order.id.toLowerCase().includes(searchTerm) ||
       order.customer.name.toLowerCase().includes(searchTerm);
-    const matchesStatus =
-      orderStatusFilter === "all" || order.status === orderStatusFilter;
+    const matchesStatus = orderStatusFilter === "all" || order.status === orderStatusFilter;
     const createdAt = Date.parse(order.createdAt);
-    const matchesDate = dateCutoff === null || (Number.isFinite(createdAt) && createdAt >= dateCutoff);
+    const matchesDate =
+      dateCutoff === null || (Number.isFinite(createdAt) && createdAt >= dateCutoff);
     return matchesSearch && matchesStatus && matchesDate;
   });
   const orderPageSize = 5;
@@ -386,7 +379,6 @@ export default function AdminDashboard() {
       )?.slug ??
     categories[0]?.slug ??
     "";
-
   async function runAdminAction(
     action: () => void | Promise<void>,
     success: string,
@@ -419,8 +411,8 @@ export default function AdminDashboard() {
       product === "new"
         ? []
         : product.images
-          .filter((image) => image.startsWith("data:image/"))
-          .map((dataUrl) => ({ name: "Uploaded product image", dataUrl })),
+            .filter((image) => image.startsWith("data:image/"))
+            .map((dataUrl) => ({ name: "Uploaded product image", dataUrl })),
     );
     if (productImageInputRef.current) productImageInputRef.current.value = "";
   }
@@ -431,13 +423,13 @@ export default function AdminDashboard() {
       category === "new"
         ? [createCategoryMenuGroupDraft()]
         : groupSubcategoriesByHeading(
-          subcategories.filter((item) => item.categoryId === category.id),
-        ).map((group) =>
-          createCategoryMenuGroupDraft(
-            group.heading,
-            group.subcategories.map((subcategory) => subcategory.name).join(", "),
+            subcategories.filter((item) => item.categoryId === category.id),
+          ).map((group) =>
+            createCategoryMenuGroupDraft(
+              group.heading,
+              group.subcategories.map((subcategory) => subcategory.name).join(", "),
+            ),
           ),
-        ),
     );
     setUploadedCategoryImage(null);
     setCategoryImageError("");

@@ -31,6 +31,18 @@ export function getActiveCategories(categories: Category[]): Category[] {
   return sortByDisplayOrder(categories.filter(isCategoryActive));
 }
 
+export function getHomepageCategories(
+  categories: Category[],
+  selectedIds?: string[],
+): Category[] {
+  const seenSlugs = new Set<string>();
+  return getActiveCategories(categories).filter((category) => {
+    if (seenSlugs.has(category.slug)) return false;
+    seenSlugs.add(category.slug);
+    return selectedIds === undefined || selectedIds.includes(category.id);
+  });
+}
+
 export function getActiveSubcategoriesForCategory(
   subcategories: Subcategory[],
   categoryId: string,

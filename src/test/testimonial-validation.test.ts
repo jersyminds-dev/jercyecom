@@ -2,6 +2,20 @@ import { describe, expect, it } from "vitest";
 import { parseTestimonialSubmission } from "@/lib/testimonial-validation";
 
 describe("parseTestimonialSubmission", () => {
+  it("accepts a submission without contact details, role, or photo", () => {
+    expect(
+      parseTestimonialSubmission({
+        name: "Alex Kim",
+        content: "Great quality and fit for our team.",
+        rating: 5,
+      }),
+    ).toEqual({
+      name: "Alex Kim",
+      content: "Great quality and fit for our team.",
+      rating: 5,
+    });
+  });
+
   it("trims valid fields and allows optional contact details", () => {
     expect(
       parseTestimonialSubmission({
