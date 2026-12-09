@@ -12,23 +12,13 @@ import {
   ShieldCheck,
   Star,
   Truck,
-  Upload,
-  X,
 } from "lucide-react";
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type DragEvent,
-  type FormEvent,
-} from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ProductCard } from "@/components/site/product-card";
 import { SectionHeader } from "@/components/site/section-header";
 import { SiteLayout } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
-import { optimizeImageForStorage } from "@/lib/image-optimization";
-import { getUniqueCategories, useStore } from "@/lib/store";
+import { getHomepageCategories, useStore } from "@/lib/store";
 import type { PublicTestimonial } from "@/lib/types";
 
 const WHY = [
@@ -80,7 +70,7 @@ function getApiError(value: unknown, fallback: string): string {
 
 export function HomePage() {
   const { products, categories, settings } = useStore();
-  const displayCategories = getUniqueCategories(categories);
+  const displayCategories = getHomepageCategories(categories, settings.homeCategoryIds);
   const [whyVisible, setWhyVisible] = useState(false);
   const whySectionRef = useRef<HTMLElement>(null);
   const [testimonials, setTestimonials] = useState<PublicTestimonial[]>([]);
@@ -89,21 +79,13 @@ export function HomePage() {
   const [testimonialsError, setTestimonialsError] = useState("");
   const [testimonialDraft, setTestimonialDraft] = useState({
     name: "",
-    email: "",
-    phone: "",
-    role: "",
     content: "",
     rating: 5,
-    photo: "",
   });
   const [testimonialSubmitting, setTestimonialSubmitting] = useState(false);
-  const [testimonialPhotoName, setTestimonialPhotoName] = useState("");
-  const [testimonialPhotoProcessing, setTestimonialPhotoProcessing] = useState(false);
-  const [testimonialPhotoDragActive, setTestimonialPhotoDragActive] = useState(false);
   const [testimonialHoverRating, setTestimonialHoverRating] = useState(0);
   const [testimonialSubmitError, setTestimonialSubmitError] = useState("");
   const [testimonialSubmitSuccess, setTestimonialSubmitSuccess] = useState("");
-  const testimonialPhotoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const node = whySectionRef.current;
@@ -162,54 +144,7 @@ export function HomePage() {
     };
   }, []);
 
-  const processTestimonialPhoto = async (file: File, input?: HTMLInputElement) => {
-    setTestimonialSubmitError("");
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setTestimonialSubmitError("Choose a JPG, PNG, or WebP photo.");
-      if (input) input.value = "";
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      setTestimonialSubmitError("Choose a photo smaller than 10 MB.");
-      if (input) input.value = "";
-      return;
-    }
-
-    setTestimonialPhotoProcessing(true);
-    try {
-      const photo = await optimizeImageForStorage(file);
-      setTestimonialDraft((draft) => ({ ...draft, photo }));
-      setTestimonialPhotoName(file.name);
-    } catch (cause) {
-      setTestimonialSubmitError(
-        cause instanceof Error ? cause.message : "Could not process the selected photo.",
-      );
-      if (input) input.value = "";
-    } finally {
-      setTestimonialPhotoProcessing(false);
-    }
-  };
-
-  const handleTestimonialPhotoChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.currentTarget;
-    const file = input.files?.[0];
-    if (file) void processTestimonialPhoto(file, input);
-  };
-
-  const handleTestimonialPhotoDrop = (event: DragEvent<HTMLLabelElement>) => {
-    event.preventDefault();
-    setTestimonialPhotoDragActive(false);
-    const file = event.dataTransfer.files[0];
-    if (!file) return;
-    if (testimonialPhotoInputRef.current) testimonialPhotoInputRef.current.value = "";
-    void processTestimonialPhoto(file);
-  };
-
   const submitTestimonial = async (event: FormEvent<HTMLFormElement>) => {
-    if (testimonialPhotoProcessing) {
-      event.preventDefault();
-      return;
-    }
     event.preventDefault();
     setTestimonialSubmitting(true);
     setTestimonialSubmitError("");
@@ -239,15 +174,9 @@ export function HomePage() {
       }
       setTestimonialDraft({
         name: "",
-        email: "",
-        phone: "",
-        role: "",
         content: "",
         rating: 5,
-        photo: "",
       });
-      setTestimonialPhotoName("");
-      if (testimonialPhotoInputRef.current) testimonialPhotoInputRef.current.value = "";
       setTestimonialSubmitSuccess("Thank you for your feedback.");
     } catch (cause) {
       setTestimonialSubmitError(
@@ -387,47 +316,49 @@ export function HomePage() {
       </section>
 
       {/* Shop by category */}
-      <section className="container-page py-16">
-        <SectionHeader
-          title="Shop by Category"
-          subtitle="Find the products and categories available in our store."
-          linkTo="/shop"
-          linkLabel="View all"
-        />
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          {displayCategories.map((c, index) => (
-            <Link
-              key={c.id}
-              href={`/shop?category=${encodeURIComponent(c.slug)}`}
-              className="home-card-enter group relative overflow-hidden rounded-xl bg-steel transition-shadow duration-300 hover:shadow-xl"
-              style={{ animationDelay: `${Math.min(index * 50, 300)}ms` }}
-            >
-              {c.image ? (
-                <img
-                  src={c.image}
-                  alt={c.name}
-                  width={1024}
-                  height={1024}
-                  loading="lazy"
-                  decoding="async"
-                  className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className="grid aspect-square w-full place-items-center text-white/60"
-                >
-                  <ImagePlus className="h-10 w-10" />
-                </span>
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-charcoal/85 via-charcoal/20 to-transparent" />
-              <p className="absolute bottom-0 left-0 right-0 p-3 font-sans text-sm font-semibold uppercase leading-tight text-white sm:text-base">
-                {c.name}
-              </p>
-            </Link>
-          ))}
-        </div>
-      </section>
+      {displayCategories.length > 0 && (
+        <section className="container-page py-16">
+          <SectionHeader
+            title={settings.categorySectionTitle}
+            subtitle={settings.categorySectionSubtitle}
+            linkTo="/shop"
+            linkLabel="View all"
+          />
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            {displayCategories.map((c, index) => (
+              <Link
+                key={c.id}
+                href={`/shop?category=${encodeURIComponent(c.slug)}`}
+                className="home-card-enter group relative overflow-hidden rounded-xl bg-steel transition-shadow duration-300 hover:shadow-xl"
+                style={{ animationDelay: `${Math.min(index * 50, 300)}ms` }}
+              >
+                {c.image ? (
+                  <img
+                    src={c.image}
+                    alt={c.name}
+                    width={1024}
+                    height={1024}
+                    loading="lazy"
+                    decoding="async"
+                    className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="grid aspect-square w-full place-items-center text-white/60"
+                  >
+                    <ImagePlus className="h-10 w-10" />
+                  </span>
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-charcoal/85 via-charcoal/20 to-transparent" />
+                <p className="absolute bottom-0 left-0 right-0 p-3 font-sans text-sm font-semibold uppercase leading-tight text-white sm:text-base">
+                  {c.name}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Featured */}
       <section className="bg-steel py-16">
@@ -519,7 +450,7 @@ export function HomePage() {
             </p>
           </div>
 
-          <div className="mx-auto mt-9 max-w-4xl rounded-3xl border border-slate-200/80 bg-white p-5 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.32)] ring-1 ring-slate-900/5 sm:p-8 lg:p-10">
+          <div className="mx-auto mt-9 max-w-3xl rounded-3xl border border-slate-200/80 bg-white p-5 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.32)] ring-1 ring-slate-900/5 sm:p-8">
             <div className="mb-7 flex flex-col gap-4 border-b border-slate-100 pb-6 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
@@ -529,12 +460,12 @@ export function HomePage() {
                   Your testimonial
                 </h3>
                 <p className="mt-1 text-sm leading-6 text-slate-500">
-                  A few details help us celebrate your team’s experience.
+                  Share your name, rating, and feedback.
                 </p>
               </div>
               <div className="inline-flex w-fit items-center gap-2 rounded-full border border-blue-100 bg-blue-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-700">
                 <ShieldCheck aria-hidden="true" className="h-4 w-4 text-primary" />
-                Your contact details stay private
+                Feedback is reviewed before publishing
               </div>
             </div>
 
@@ -542,7 +473,7 @@ export function HomePage() {
               onSubmit={submitTestimonial}
               className="grid gap-x-6 gap-y-5 sm:grid-cols-2 sm:gap-y-6"
             >
-              <label className="label-text text-slate-700">
+              <label className="label-text text-slate-700 sm:col-span-2">
                 Full Name *
                 <input
                   name="name"
@@ -555,52 +486,6 @@ export function HomePage() {
                   autoComplete="name"
                   className="field mt-2 rounded-xl border-slate-200 bg-slate-50/60"
                   placeholder="Enter your full name"
-                />
-              </label>
-              <label className="label-text text-slate-700">
-                Email Address *
-                <input
-                  name="email"
-                  type="email"
-                  value={testimonialDraft.email}
-                  onChange={(event) =>
-                    setTestimonialDraft((draft) => ({ ...draft, email: event.target.value }))
-                  }
-                  required
-                  maxLength={254}
-                  autoComplete="email"
-                  className="field mt-2 rounded-xl border-slate-200 bg-slate-50/60"
-                  placeholder="you@example.com"
-                />
-              </label>
-              <label className="label-text text-slate-700">
-                Mobile Number *
-                <input
-                  name="phone"
-                  type="tel"
-                  value={testimonialDraft.phone}
-                  onChange={(event) =>
-                    setTestimonialDraft((draft) => ({ ...draft, phone: event.target.value }))
-                  }
-                  required
-                  minLength={7}
-                  maxLength={30}
-                  autoComplete="tel"
-                  className="field mt-2 rounded-xl border-slate-200 bg-slate-50/60"
-                  placeholder="+91 98765 43210"
-                />
-              </label>
-              <label className="label-text text-slate-700">
-                Designation / Role
-                <input
-                  name="role"
-                  value={testimonialDraft.role}
-                  onChange={(event) =>
-                    setTestimonialDraft((draft) => ({ ...draft, role: event.target.value }))
-                  }
-                  maxLength={100}
-                  className="field mt-2 rounded-xl border-slate-200 bg-slate-50/60"
-                  placeholder="e.g., Team Captain, Coach"
                 />
               </label>
               <label className="label-text text-slate-700 sm:col-span-2">
@@ -622,7 +507,7 @@ export function HomePage() {
                   {testimonialDraft.content.length}/1500 characters
                 </span>
               </label>
-              <div>
+              <div className="self-end">
                 <p className="label-text text-slate-700">Star Rating *</p>
                 <div
                   role="group"
@@ -657,93 +542,6 @@ export function HomePage() {
                   </span>
                 </div>
               </div>
-              <div>
-                <p className="label-text text-slate-700">
-                  Photo <span className="font-normal normal-case tracking-normal">(optional)</span>
-                </p>
-                <label
-                  htmlFor="testimonial-photo"
-                  onDragOver={(event) => {
-                    event.preventDefault();
-                    setTestimonialPhotoDragActive(true);
-                  }}
-                  onDragLeave={(event) => {
-                    const nextTarget = event.relatedTarget;
-                    if (
-                      !(nextTarget instanceof Node) ||
-                      !event.currentTarget.contains(nextTarget)
-                    ) {
-                      setTestimonialPhotoDragActive(false);
-                    }
-                  }}
-                  onDrop={handleTestimonialPhotoDrop}
-                  className={`mt-2 flex min-h-[4.25rem] cursor-pointer items-center justify-center gap-3 rounded-xl border border-dashed p-3 transition-colors focus-within:ring-2 focus-within:ring-primary/30 ${
-                    testimonialPhotoDragActive
-                      ? "border-primary bg-blue-50"
-                      : "border-slate-300 bg-slate-50/60 hover:border-primary/60"
-                  }`}
-                >
-                  <input
-                    ref={testimonialPhotoInputRef}
-                    id="testimonial-photo"
-                    name="photo"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={handleTestimonialPhotoChange}
-                    disabled={testimonialPhotoProcessing}
-                    aria-describedby="testimonial-photo-help"
-                    className="sr-only"
-                  />
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-primary shadow-sm">
-                    {testimonialPhotoProcessing ? (
-                      <span className="h-5 w-5 animate-spin rounded-full border-2 border-primary/25 border-t-primary" />
-                    ) : (
-                      <Upload aria-hidden="true" className="h-5 w-5" />
-                    )}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold text-slate-800">
-                      {testimonialPhotoProcessing
-                        ? "Preparing your photo…"
-                        : testimonialPhotoDragActive
-                          ? "Drop your photo here"
-                          : "Choose a photo or drag it here"}
-                    </span>
-                    <span className="mt-0.5 block text-xs font-normal text-slate-500">
-                      JPG, PNG, or WebP · up to 10 MB
-                    </span>
-                  </span>
-                </label>
-                <p id="testimonial-photo-help" className="sr-only">
-                  Your photo is optimized before upload.
-                </p>
-                {testimonialDraft.photo && (
-                  <div className="mt-3 flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-2.5">
-                    <img
-                      src={testimonialDraft.photo}
-                      alt="Selected testimonial portrait preview"
-                      className="h-12 w-12 rounded-lg object-cover"
-                    />
-                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-700">
-                      {testimonialPhotoName || "Selected photo"}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label="Remove selected photo"
-                      onClick={() => {
-                        setTestimonialDraft((draft) => ({ ...draft, photo: "" }));
-                        setTestimonialPhotoName("");
-                        if (testimonialPhotoInputRef.current) {
-                          testimonialPhotoInputRef.current.value = "";
-                        }
-                      }}
-                      className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
-                    >
-                      <X aria-hidden="true" className="h-4 w-4" />
-                    </button>
-                  </div>
-                )}
-              </div>
               {testimonialSubmitError && (
                 <p
                   role="alert"
@@ -762,11 +560,11 @@ export function HomePage() {
                   {testimonialSubmitSuccess}
                 </p>
               )}
-              <div className="sm:col-span-2">
+              <div className="flex items-end sm:justify-end">
                 <Button
                   type="submit"
-                  disabled={testimonialSubmitting || testimonialPhotoProcessing}
-                  className="w-full rounded-xl py-6 text-base font-bold shadow-lg shadow-primary/20 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary/25"
+                  disabled={testimonialSubmitting}
+                  className="h-12 w-full rounded-xl px-6 text-sm font-bold shadow-lg shadow-primary/20 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary/25 sm:w-auto"
                 >
                   {testimonialSubmitting ? "Submitting your story…" : "Submit Feedback"}
                 </Button>

@@ -127,6 +127,32 @@ describe("testimonial submission and approval", () => {
     expect(publicBody.testimonials[0]).not.toHaveProperty("phone");
   });
 
+  it("accepts testimonials without contact details, role, or photo", async () => {
+    const response = await submitTestimonial(
+      new Request("http://localhost/api/testimonials", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: "Alex Kim",
+          content: "Great quality and fit for our team.",
+          rating: 5,
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(201);
+    expect(records[0]).toMatchObject({
+      name: "Alex Kim",
+      content: "Great quality and fit for our team.",
+      rating: 5,
+      status: "pending",
+    });
+    expect(records[0]).not.toHaveProperty("email");
+    expect(records[0]).not.toHaveProperty("phone");
+    expect(records[0]).not.toHaveProperty("role");
+    expect(records[0]).not.toHaveProperty("photo");
+  });
+
   it("rejects malformed submissions", async () => {
     const response = await submitTestimonial(
       new Request("http://localhost/api/testimonials", {
