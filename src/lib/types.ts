@@ -238,6 +238,28 @@ export interface ContactMessage {
   createdAt: string;
 }
 
+export type TestimonialStatus = "pending" | "approved";
+
+export interface Testimonial {
+  id: string;
+  name: string;
+  team?: string;
+  role?: string;
+  email?: string;
+  phone?: string;
+  content: string;
+  rating?: number;
+  photo?: string;
+  status: TestimonialStatus;
+  createdAt: string;
+  approvedAt?: string;
+}
+
+export type PublicTestimonial = Pick<
+  Testimonial,
+  "id" | "name" | "team" | "role" | "content" | "rating" | "photo" | "createdAt"
+>;
+
 export interface TeamMember {
   id: string;
   name: string;

@@ -68,35 +68,36 @@ export function AboutUsPage() {
   return (
     <SiteLayout>
       <div className="overflow-hidden">
-        <section className="relative isolate overflow-hidden bg-charcoal text-white">
+        <section className="relative isolate overflow-hidden bg-gradient-to-br from-[#080d18] via-charcoal to-[#10234a] text-white">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_78%_38%,rgba(37,99,235,0.16),transparent_45%)]"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_78%_38%,rgba(37,99,235,0.24),transparent_45%)]"
           />
           <div className="container-page relative grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[0.92fr_1.08fr] lg:gap-14 lg:py-20">
             <div className="hero-copy-enter max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+              <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-blue-300">
+                <span aria-hidden="true" className="h-px w-7 bg-primary" />
                 Our story
               </p>
               <h1 className="mt-4 max-w-[14ch] font-display text-5xl font-bold leading-[0.98] sm:text-6xl lg:text-7xl">
-                Made for the love of the game.
+                Made for the <span className="text-blue-300">love of the game.</span>
               </h1>
-              <p className="mt-6 max-w-xl text-base leading-7 text-white/75 sm:text-lg sm:leading-8">
-                JERCYMINDS helps athletes, clubs and teams find sportswear and equipment that feels
+              <p className="mt-6 max-w-xl text-base leading-7 text-slate-200/85 sm:text-lg sm:leading-8">
+                JERSEYMINDS helps athletes, clubs and teams find sportswear and equipment that feels
                 right for the way they play. From everyday training to match day, we make it easier
                 to get your team ready.
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
+              <div className="mt-9 flex flex-wrap gap-3">
                 <Link
                   href="/custom-teamwear"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-primary px-5 py-3 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-dark"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-primary/30"
                 >
                   Explore teamwear
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
                   href="/contact"
-                  className="inline-flex min-h-12 items-center justify-center rounded-md border border-white/30 px-5 py-3 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/10"
+                  className="inline-flex min-h-12 items-center justify-center rounded-lg border border-white/25 bg-white/[0.03] px-5 py-3 text-sm font-bold text-white transition-all hover:border-white/60 hover:bg-white/10"
                 >
                   Talk to us
                 </Link>
@@ -104,8 +105,8 @@ export function AboutUsPage() {
             </div>
 
             <div className="relative mx-auto w-full max-w-2xl">
-              <div className="absolute -bottom-4 -left-4 h-2/3 w-2/3 rounded-3xl bg-primary/80" />
-              <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-white/5 shadow-2xl">
+              <div className="absolute -bottom-4 -left-4 h-2/3 w-2/3 rounded-[2rem] bg-gradient-to-br from-primary to-sky-400/70" />
+              <div className="relative overflow-hidden rounded-[1.75rem] border border-white/15 bg-white/5 shadow-[0_32px_80px_-24px_rgba(0,0,0,0.65)]">
                 <Image
                   src="/images/about-us.jpg"
                   alt="The JERCYMINDS team at their showroom, surrounded by sports awards and certificates."
@@ -116,29 +117,27 @@ export function AboutUsPage() {
                   className="aspect-[4/3] w-full object-cover object-center"
                 />
               </div>
-              <div className="absolute -bottom-5 right-4 rounded-xl border border-slate-200 bg-white px-5 py-3 text-charcoal shadow-lg sm:right-7">
-                <p className="font-sans text-lg font-semibold">Gear up. Show up.</p>
+              <div className="absolute -bottom-5 right-4 rounded-2xl border border-white/70 bg-white px-5 py-3.5 text-charcoal shadow-xl sm:right-7">
+                <p className="font-sans text-lg font-bold">Gear up. Show up.</p>
                 <p className="text-xs text-slate-500">For every team and every game</p>
               </div>
             </div>
           </div>
         </section>
 
-        <section className="container-page grid gap-8 py-14 sm:py-20 lg:grid-cols-[0.7fr_1.3fr] lg:gap-16">
+        <section className="container-page grid gap-8 py-16 sm:py-24 lg:grid-cols-[0.7fr_1.3fr] lg:gap-16">
           <div className="border-l-2 border-primary/70 pl-5 sm:pl-7">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-              Who we are
-            </p>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Who we are</p>
             <h2 className="mt-3 font-display text-4xl font-bold leading-tight text-charcoal sm:text-5xl">
               Built around teams, sport and ambition.
             </h2>
           </div>
-          <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-6 sm:p-8">
+          <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 via-white to-blue-50/60 p-6 shadow-sm sm:p-9">
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-primary/[0.07] blur-2xl"
+              className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-primary/[0.08] blur-3xl"
             />
-            <div className="relative space-y-5 text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
+            <div className="relative space-y-5 text-base leading-8 text-slate-600 sm:text-lg">
               <p>
                 The right kit can help a team feel united and ready to compete. We bring together
                 sportswear, equipment and custom teamwear so players can focus on what they came to
@@ -237,7 +236,7 @@ export function AboutUsPage() {
               Find a starting point for your team, your training and the sports you love.
             </p>
           </div>
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid gap-4 sm:grid-cols-2">
             {PRODUCT_TYPES.map((product, index) => (
               <li
                 key={product}
@@ -248,13 +247,11 @@ export function AboutUsPage() {
                 }`}
                 style={{ transitionDelay: offerReveal.visible ? `${index * 80}ms` : "0ms" }}
               >
-                <div className="group flex min-h-[72px] items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-charcoal shadow-sm transition-all duration-200 hover:border-primary/40 hover:bg-primary/[0.03] hover:text-primary hover:shadow-md">
-                  <span className="flex items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-white">
-                      <Check aria-hidden="true" className="h-4 w-4" />
-                    </span>
-                    <span>{product}</span>
+                <div className="group flex min-h-[76px] items-center gap-3 rounded-xl border border-slate-200/90 bg-white px-4 py-3.5 text-sm font-semibold text-charcoal shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-blue-50/50 hover:text-primary hover:shadow-md">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-sky-100 text-primary ring-1 ring-primary/10 transition-all group-hover:from-primary group-hover:to-primary group-hover:text-white">
+                    <Check aria-hidden="true" className="h-4 w-4" />
                   </span>
+                  <span className="leading-6">{product}</span>
                 </div>
               </li>
             ))}

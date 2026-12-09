@@ -49,6 +49,7 @@ import { ContactMessageManagement } from "@/components/admin/contact-message-man
 import { InventoryModal } from "@/components/admin/inventory-drawer";
 import { InventoryManagement } from "@/components/admin/inventory-management";
 import { ProductEditorModal } from "@/components/admin/product-editor-modal";
+import { TestimonialManagement } from "@/components/admin/testimonial-management";
 import { Button } from "@/components/ui/button";
 import { isCategoryActive, sortByDisplayOrder } from "@/lib/category-helpers";
 import { calculateTotalStock, getProductPriceRange } from "@/lib/inventory";
@@ -88,6 +89,7 @@ type AdminTab =
   | "orders"
   | "custom"
   | "contact-messages"
+  | "testimonials"
   | "customers"
   | "clients"
   | "certificates"
@@ -102,6 +104,7 @@ const TABS: { id: AdminTab; label: string; icon: LucideIcon }[] = [
   { id: "orders", label: "Orders", icon: ClipboardList },
   { id: "custom", label: "Teamwear requests", icon: Shirt },
   { id: "contact-messages", label: "Contact messages", icon: MessageSquareText },
+  { id: "testimonials", label: "Testimonials", icon: MessageSquareText },
   { id: "customers", label: "Customers", icon: Users },
   { id: "clients", label: "Clients", icon: ImagePlus },
   { id: "certificates", label: "Certificates", icon: Award },
@@ -2030,6 +2033,8 @@ export default function AdminDashboard() {
             )}
 
             {tab === "contact-messages" && <ContactMessageManagement />}
+
+            {tab === "testimonials" && <TestimonialManagement />}
 
             {tab === "customers" && (
               <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
