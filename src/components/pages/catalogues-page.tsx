@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Maximize2, Minimize2 } from "lucide-react";
+import { BackButton } from "@/components/site/back-button";
 import { isCatalogueList } from "@/lib/catalogue-validation";
 import type { CatalogueItem } from "@/lib/types";
 
@@ -78,6 +79,7 @@ export function CataloguesPage() {
 
   return (
     <div className="container-page py-12 sm:py-16">
+      <BackButton fallbackHref="/" className="mb-6" />
       <h1 className="mb-10 text-center font-display text-4xl font-extrabold sm:text-5xl">
         Catalogues PDF
       </h1>

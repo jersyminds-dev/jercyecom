@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, Check, Shirt, UsersRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { BackButton } from "@/components/site/back-button";
 import { SiteLayout } from "@/components/site/site-layout";
 
 const REASONS = [
@@ -75,8 +76,8 @@ export function AboutUsPage() {
           />
           <div className="container-page relative grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[0.92fr_1.08fr] lg:gap-14 lg:py-20">
             <div className="hero-copy-enter max-w-2xl">
-              <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-blue-300">
-                <span aria-hidden="true" className="h-px w-7 bg-primary" />
+              <BackButton variant="dark" fallbackHref="/" className="mb-5" />
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
                 Our story
               </p>
               <h1 className="mt-4 max-w-[14ch] font-display text-5xl font-bold leading-[0.98] sm:text-6xl lg:text-7xl">

@@ -17,8 +17,9 @@ import {
   Truck,
   Zap,
 } from "lucide-react";
-import { useEffect, useRef, useState, useTransition } from "react";
-import { ProductCard } from "@/components/site/product-card";
+import { useEffect, useRef, useState, useTransition, type MouseEvent } from "react";
+import { Bebas_Neue, Inter } from "next/font/google";
+import { BackButton } from "@/components/site/back-button";
 import { SiteLayout } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -26,7 +27,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { findProductVariant, getVariantStatus } from "@/lib/inventory";
 import { colorHex } from "@/lib/defaults";
 import { resolveProductGallery } from "@/lib/product-gallery";
-import { getSimilarProducts } from "@/lib/product-recommendations";
 import { addToCart, formatINR, toggleWishlist, useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import typography from "./product-typography.module.css";
@@ -47,12 +47,15 @@ export default function ProductPage() {
   const [added, setAdded] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [isZoomed, setIsZoomed] = useState(false);
+  const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
   const [activeTab, setActiveTab] = useState("details");
   const [isPending, startTransition] = useTransition();
   const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
     setActiveImage(0);
+    setIsZoomed(false);
     setAdded(false);
     setQty(1);
     setSize(firstSize);
@@ -82,7 +85,6 @@ export default function ProductPage() {
     : images.map((_, index) => `Image ${index + 1}`);
   const activeImageLabel = imageLabels[activeImage] ?? `Image ${activeImage + 1}`;
   const displayedImage = images[activeImage] || images[0] || "";
-  const activeColorHex = color ? colorHex(color) : "";
   const hasVariants = (product.variants ?? []).length > 0;
   const selectedVariant = hasVariants ? findProductVariant(product, size, color) : undefined;
   const displayPrice = selectedVariant ? selectedVariant.salePrice : product.price;
@@ -98,17 +100,27 @@ export default function ProductPage() {
   const hasValidSize = product.sizes.length === 0 || product.sizes.includes(size);
   const isUnavailable = isOutOfStock || !hasValidSize;
   const isWishlisted = wishlist.includes(product.id);
-  const recommendations = getSimilarProducts(product, products);
 
   const showImage = (index: number) => {
     if (!images.length) return;
+    setIsZoomed(false);
     setActiveImage((index + images.length) % images.length);
+  };
+  const updateZoomOrigin = (event: MouseEvent<HTMLButtonElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = Math.min(100, Math.max(0, ((event.clientX - rect.left) / rect.width) * 100));
+    const y = Math.min(100, Math.max(0, ((event.clientY - rect.top) / rect.height) * 100));
+    setZoomOrigin({ x, y });
   };
   const addSelectedProduct = () => {
     if (isUnavailable) return;
     addToCart(product.id, size, color, qty, selectedVariant?.id, selectedVariant?.sku);
     setAdded(true);
   };
+  const fallbackBackHref = category
+    ? `/shop?category=${encodeURIComponent(category.slug)}`
+    : "/shop";
   const openSizeGuide = () => {
     setActiveTab("details");
     requestAnimationFrame(() => {
@@ -120,25 +132,9 @@ export default function ProductPage() {
     <SiteLayout className={productTypography}>
       <section className="bg-[#f7f8fa] py-5 sm:py-8 lg:py-10">
         <div className="container-page">
-          <nav aria-label="Breadcrumb" className="mb-5 text-sm text-muted-foreground sm:mb-7">
-            <ol className="flex flex-wrap items-center gap-2">
-              <li>
-                <Link href="/" className="transition-colors hover:text-primary">
-                  Home
-                </Link>
-              </li>
-              <li aria-hidden="true">/</li>
-              <li>
-                <Link href="/shop" className="transition-colors hover:text-primary">
-                  Shop
-                </Link>
-              </li>
-              <li aria-hidden="true">/</li>
-              <li className="font-medium text-foreground" aria-current="page">
-                {product.name}
-              </li>
-            </ol>
-          </nav>
+          <div className="mb-5 sm:mb-7">
+            <BackButton fallbackHref={fallbackBackHref} />
+          </div>
 
           <div className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(380px,0.92fr)] lg:gap-10">
             <div className="min-w-0 lg:flex lg:flex-col">
@@ -189,8 +185,14 @@ export default function ProductPage() {
                     <button
                       type="button"
                       onClick={() => setPreviewOpen(true)}
+                      onMouseEnter={(event) => {
+                        updateZoomOrigin(event);
+                        setIsZoomed(true);
+                      }}
+                      onMouseMove={updateZoomOrigin}
+                      onMouseLeave={() => setIsZoomed(false)}
                       aria-label="Open product image preview"
-                      className="block w-full cursor-zoom-in lg:h-full"
+                      className="block w-full cursor-zoom-in overflow-hidden lg:h-full"
                     >
                       <img
                         src={displayedImage}
@@ -199,7 +201,11 @@ export default function ProductPage() {
                         height={1024}
                         fetchPriority="high"
                         decoding="async"
-                        className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-[1.025] lg:aspect-auto lg:h-full"
+                        style={{
+                          transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+                          transform: isZoomed ? "scale(2)" : "scale(1)",
+                        }}
+                        className="aspect-square w-full object-cover transition-transform duration-200 ease-out will-change-transform lg:aspect-auto lg:h-full motion-reduce:transition-none"
                       />
                     </button>
                   ) : (
@@ -207,15 +213,6 @@ export default function ProductPage() {
                       <ImageIcon className="h-10 w-10" aria-hidden="true" />
                       <span className="sr-only">No product image available</span>
                     </div>
-                  )}
-                  {color && (
-                    <span className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border border-black/5 bg-white/95 px-3 py-1.5 text-xs font-semibold text-charcoal shadow-sm sm:left-5 sm:top-5">
-                      <span
-                        className="h-3 w-3 rounded-full border border-black/20"
-                        style={{ backgroundColor: activeColorHex }}
-                      />
-                      {color}
-                    </span>
                   )}
                   {images.length > 1 && (
                     <>
@@ -578,12 +575,6 @@ export default function ProductPage() {
                   >
                     Customer reviews
                   </TabsTrigger>
-                  <TabsTrigger
-                    value="related"
-                    className="rounded-none border-b-2 border-transparent px-4 py-3 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
-                  >
-                    You may also like
-                  </TabsTrigger>
                 </TabsList>
               </div>
 
@@ -692,21 +683,6 @@ export default function ProductPage() {
                 <p className="mt-5 border-t border-border pt-4 text-sm text-muted-foreground">
                   Individual written reviews are not available yet.
                 </p>
-              </TabsContent>
-
-              <TabsContent value="related" className="mt-6">
-                <h2 className="font-display text-2xl font-bold">You may also like</h2>
-                {recommendations.length > 0 ? (
-                  <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-5">
-                    {recommendations.map((item) => (
-                      <ProductCard key={item.id} product={item} />
-                    ))}
-                  </div>
-                ) : (
-                  <p className="mt-3 text-sm text-muted-foreground">
-                    Similar products will appear here as our collection grows.
-                  </p>
-                )}
               </TabsContent>
             </Tabs>
           </section>

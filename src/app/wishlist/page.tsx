@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Heart, ShoppingBag } from "lucide-react";
+import { BackButton } from "@/components/site/back-button";
 import { formatProductName } from "@/components/site/product-card";
 import { colorHex } from "@/lib/defaults";
 import { addToCart, formatINR, toggleWishlist, useStore } from "@/lib/store";
@@ -90,23 +91,21 @@ function WishlistProductCard({
             <p className="mt-1 text-xs text-slate-500">{categoryName}</p>
           </div>
           <span
-            className={`mt-1 inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold ${
-              isOutOfStock
-                ? "text-rose-600"
-                : stock === undefined
-                  ? "text-slate-500"
-                  : "text-emerald-700"
-            }`}
+            className={`mt-1 inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold ${isOutOfStock
+              ? "text-rose-600"
+              : stock === undefined
+                ? "text-slate-500"
+                : "text-emerald-700"
+              }`}
           >
             <span
               aria-hidden="true"
-              className={`h-2 w-2 rounded-full ${
-                isOutOfStock
-                  ? "bg-rose-500"
-                  : stock === undefined
-                    ? "bg-slate-400"
-                    : "bg-emerald-500"
-              }`}
+              className={`h-2 w-2 rounded-full ${isOutOfStock
+                ? "bg-rose-500"
+                : stock === undefined
+                  ? "bg-slate-400"
+                  : "bg-emerald-500"
+                }`}
             />
             {isOutOfStock
               ? "Out of stock"
@@ -128,9 +127,8 @@ function WishlistProductCard({
                   aria-label={`Select ${color}`}
                   aria-pressed={selectedColor === color}
                   onClick={() => setSelectedColor(color)}
-                  className={`h-5 w-5 rounded-full border border-black/20 transition-transform hover:scale-110 ${
-                    selectedColor === color ? "ring-2 ring-primary ring-offset-2" : ""
-                  }`}
+                  className={`h-5 w-5 rounded-full border border-black/20 transition-transform hover:scale-110 ${selectedColor === color ? "ring-2 ring-primary ring-offset-2" : ""
+                    }`}
                   style={{ backgroundColor: colorHex(color) }}
                 />
               ))}
@@ -185,33 +183,17 @@ export default function WishlistPage() {
   return (
     <SiteLayout>
       <div className="overflow-hidden">
-        <section className="relative isolate overflow-hidden bg-charcoal text-white">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-3/5 bg-[radial-gradient(ellipse_at_85%_45%,rgba(37,99,235,0.24),transparent_62%)]"
-          />
-          <div className="container-page relative flex max-w-6xl flex-col gap-6 py-10 sm:py-14 md:flex-row md:items-center md:justify-between">
-            <div className="hero-copy-enter max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-300">
-                Saved for later
-              </p>
-              <div className="mt-2 flex items-center gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-blue-300">
-                  <Heart className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <h1 className="font-display text-4xl font-bold sm:text-5xl">MY WISHLIST</h1>
-              </div>
-              <p className="mt-3 max-w-lg text-sm leading-6 text-white/70 sm:text-base">
-                Your favourite sportswear, all in one place.
-              </p>
-            </div>
+        <section className="container-page max-w-6xl py-8 sm:py-10">
+          <h1 className="sr-only">My Wishlist</h1>
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <BackButton fallbackHref="/shop" />
             <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 text-sm font-semibold text-white/90">
-                <Heart className="h-4 w-4 text-blue-300" aria-hidden="true" />
+              <span className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-white px-4 text-sm font-semibold text-charcoal shadow-xs">
+                <Heart className="h-4 w-4 text-primary" aria-hidden="true" />
                 {savedProducts.length} saved {savedProducts.length === 1 ? "item" : "items"}
               </span>
               {savedProducts.length > 0 && (
-                <Button asChild variant="outline-light" className="min-h-11 rounded-full px-5">
+                <Button asChild variant="outline" className="min-h-10 rounded-full px-5">
                   <Link href="/shop">
                     Continue shopping
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -220,9 +202,6 @@ export default function WishlistPage() {
               )}
             </div>
           </div>
-        </section>
-
-        <section className="container-page max-w-6xl py-8 sm:py-10">
           {savedProducts.length ? (
             <ul
               aria-label="Saved products"

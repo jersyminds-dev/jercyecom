@@ -18,6 +18,50 @@ const STATIC_NAV_SECTIONS: NavMenuSection[] = [
   HOME_NAV_SECTION,
   ...NAV_SECTIONS.filter((section) => section.id !== "kids"),
 ];
+const NON_CATEGORY_PREFIXES = [
+  "/about-us",
+  "/clients",
+  "/certificates",
+  "/catalogues",
+  "/cart",
+  "/wishlist",
+  "/contact",
+  "/track-order",
+  "/custom-teamwear",
+  "/admin",
+];
+
+function isNavItemActive(
+  item: NavMenuSection,
+  pathname: string,
+  sections: NavMenuSection[],
+): boolean {
+  if (item.href === "/") return pathname === "/";
+  if (pathname === "/") return false;
+  if (pathname === item.href || pathname.startsWith(`${item.href}/`)) return true;
+  if (item.id !== "categories") return false;
+  if (pathname.startsWith("/product")) return true;
+  if (NON_CATEGORY_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+    return false;
+  }
+  return !sections.some(
+    (section) =>
+      section.id !== "categories" &&
+      section.href !== "/" &&
+      (pathname === section.href || pathname.startsWith(`${section.href}/`)),
+  );
+}
+
+function getNavPillClasses(active: boolean, isOpen: boolean): string {
+  return cn(
+    "relative z-10 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] font-semibold tracking-normal transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 xl:px-4 xl:py-2 xl:text-[15px]",
+    active
+      ? "bg-gradient-to-r from-[#0052ff] to-[#0070ff] text-white shadow-[0_4px_14px_rgba(0,82,255,0.42)]"
+      : isOpen
+        ? "bg-primary/10 text-primary"
+        : "text-slate-700 hover:bg-slate-900/[0.04] hover:text-primary",
+  );
+}
 
 function DesktopNavLinks({
   sections,
@@ -30,41 +74,30 @@ function DesktopNavLinks({
   onHoverSection: (id: string | null) => void;
   onClose: () => void;
 }) {
-  const [clickedSection, setClickedSection] = useState<string | null>(null);
+  const pathname = usePathname() ?? "/";
 
   return (
     <>
       {sections.map((item) => {
         const isOpen = openSection === item.id;
+        const active = isNavItemActive(item, pathname, sections);
         return (
           <Link
             key={item.id}
             href={item.href}
+            aria-current={active ? "page" : undefined}
             aria-expanded={item.columns ? isOpen : undefined}
-            onMouseEnter={() => {
-              setClickedSection(null);
-              onHoverSection(item.columns ? item.id : null);
-            }}
-            onFocus={() => {
-              setClickedSection(null);
-              onHoverSection(item.columns ? item.id : null);
-            }}
-            onClick={() => {
-              setClickedSection(item.id);
-              onClose();
-            }}
-            className={cn(
-              "relative flex h-16 items-center gap-1.5 whitespace-nowrap border-b-2 text-[15px] font-semibold tracking-wide transition-colors hover:border-primary hover:text-primary focus-visible:border-primary focus-visible:text-primary active:border-primary active:text-primary sm:h-20 lg:text-base",
-              isOpen || clickedSection === item.id
-                ? "border-primary text-primary"
-                : "border-transparent text-charcoal/85",
-            )}
+            onMouseEnter={() => onHoverSection(item.columns ? item.id : null)}
+            onFocus={() => onHoverSection(item.columns ? item.id : null)}
+            onClick={onClose}
+            className={getNavPillClasses(active, isOpen)}
           >
             <span>{item.label}</span>
             {item.columns && (
               <ChevronDown
                 className={cn(
-                  "h-4 w-4 opacity-60 transition-transform duration-150",
+                  "h-3.5 w-3.5 transition-transform duration-150",
+                  active ? "opacity-90" : "opacity-60",
                   isOpen && "rotate-180 opacity-100",
                 )}
               />
@@ -77,28 +110,21 @@ function DesktopNavLinks({
 }
 
 function StaticDesktopNavLinks() {
-  const [clickedSection, setClickedSection] = useState<string | null>(null);
+  const pathname = usePathname() ?? "/";
 
   return (
     <>
-      {STATIC_NAV_SECTIONS.map((item) => (
-        <Link
-          key={item.id}
-          href={item.href}
-          onMouseEnter={() => setClickedSection(null)}
-          onFocus={() => setClickedSection(null)}
-          onClick={() => setClickedSection(item.id)}
-          className={cn(
-            "relative flex h-16 items-center gap-1.5 whitespace-nowrap border-b-2 text-[15px] font-semibold tracking-wide transition-colors hover:border-primary hover:text-primary focus-visible:border-primary focus-visible:text-primary active:border-primary active:text-primary sm:h-20 lg:text-base",
-            clickedSection === item.id
-              ? "border-primary text-primary"
-              : "border-transparent text-charcoal/85",
-          )}
-        >
-          <span>{item.label}</span>
-          {item.columns && <ChevronDown className="h-4 w-4 opacity-60" />}
-        </Link>
-      ))}
+      {STATIC_NAV_SECTIONS.map((item) => {
+        const active = isNavItemActive(item, pathname, STATIC_NAV_SECTIONS);
+        return (
+          <Link key={item.id} href={item.href} className={getNavPillClasses(active, false)}>
+            <span>{item.label}</span>
+            {item.columns && (
+              <ChevronDown className={cn("h-3.5 w-3.5", active ? "opacity-90" : "opacity-60")} />
+            )}
+          </Link>
+        );
+      })}
     </>
   );
 }
@@ -228,14 +254,14 @@ export function Header() {
 
   return (
     <header
-      className="sticky top-0 z-50"
+      className="fixed inset-x-0 top-0 z-50"
       onMouseLeave={scheduleClose}
       onMouseEnter={cancelClose}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpenSection(null);
       }}
     >
-      <div className="relative border-b border-slate-200 bg-white shadow-[0_4px_20px_-8px_rgba(15,23,42,0.18)]">
+      <div className="relative border-b border-charcoal/10 bg-white/85 bg-gradient-to-b from-white/25 via-white/10 to-transparent shadow-[0_8px_32px_-8px_rgba(15,23,42,0.22),inset_0_1px_0_rgba(255,255,255,0.65)] backdrop-blur-xl backdrop-saturate-150 supports-[backdrop-filter]:bg-white/35">
         <div className="container-page mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 sm:h-20 sm:gap-4">
           <Link
             href="/"
@@ -252,31 +278,41 @@ export function Header() {
           </Link>
 
           <nav
-            className="hidden min-w-0 flex-1 items-center justify-center gap-6 lg:flex xl:gap-8 2xl:gap-10"
+            className="hidden min-w-0 flex-1 items-center justify-center lg:flex"
             aria-label="Main navigation"
           >
-            <Suspense fallback={<StaticDesktopNavLinks />}>
-              <DesktopNavLinks
-                sections={navSections}
-                openSection={openSection}
-                onHoverSection={handleHoverSection}
-                onClose={() => setOpenSection(null)}
+            <div className="relative flex items-center gap-0.5 overflow-hidden rounded-full border border-white/90 bg-white/85 p-1.5 shadow-[0_8px_28px_-6px_rgba(37,99,235,0.18),0_2px_8px_-2px_rgba(15,23,42,0.08),inset_0_1px_1px_rgba(255,255,255,0.95)] ring-1 ring-slate-200/80 backdrop-blur-md xl:gap-1">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-10 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#008cff] to-transparent opacity-90"
               />
-            </Suspense>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1/2 top-0 h-8 w-44 -translate-x-1/2 bg-[radial-gradient(ellipse_at_top,rgba(0,163,255,0.22),rgba(0,102,255,0.06)_55%,transparent_75%)]"
+              />
+              <Suspense fallback={<StaticDesktopNavLinks />}>
+                <DesktopNavLinks
+                  sections={navSections}
+                  openSection={openSection}
+                  onHoverSection={handleHoverSection}
+                  onClose={() => setOpenSection(null)}
+                />
+              </Suspense>
+            </div>
           </nav>
 
           <div className="flex shrink-0 items-center gap-1 text-charcoal sm:gap-1.5">
             <Link
               href="/shop"
               aria-label="Search products"
-              className="flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-charcoal/5 sm:h-11 sm:w-11"
+              className="flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-charcoal/10 sm:h-11 sm:w-11"
             >
               <Search className="h-5 w-5 sm:h-[22px] sm:w-[22px]" />
             </Link>
             <Link
               href="/wishlist"
               aria-label="Wishlist"
-              className="relative flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-charcoal/5 sm:h-11 sm:w-11"
+              className="relative flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-charcoal/10 sm:h-11 sm:w-11"
             >
               <Heart className="h-5 w-5 sm:h-[22px] sm:w-[22px]" />
               {wishlist.length > 0 && (
@@ -288,7 +324,7 @@ export function Header() {
             <Link
               href="/cart"
               aria-label="Cart"
-              className="relative flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-charcoal/5 sm:h-11 sm:w-11"
+              className="relative flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-charcoal/10 sm:h-11 sm:w-11"
             >
               <ShoppingBag className="h-5 w-5 sm:h-[22px] sm:w-[22px]" />
               {count > 0 && (
@@ -301,7 +337,7 @@ export function Header() {
               type="button"
               aria-label={menuOpen ? "Close menu" : "Menu"}
               onClick={() => setMenuOpen((open) => !open)}
-              className="flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-charcoal/5 lg:hidden sm:h-11 sm:w-11"
+              className="flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-charcoal/10 lg:hidden sm:h-11 sm:w-11"
             >
               {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -321,7 +357,7 @@ export function Header() {
               role="region"
               aria-label={`${activeMegaMenu.label} menu`}
               onMouseEnter={cancelClose}
-              className="mega-menu-enter absolute left-0 right-0 top-full z-40 max-h-[calc(100vh-5rem)] overflow-y-auto border-b border-slate-200 bg-white text-charcoal shadow-[0_24px_48px_-12px_rgba(15,23,42,0.28)]"
+              className="mega-menu-enter absolute left-0 right-0 top-full z-40 max-h-[calc(100vh-5rem)] overflow-y-auto border-b border-slate-200/80 bg-white/92 text-charcoal shadow-[0_24px_48px_-12px_rgba(15,23,42,0.28)] backdrop-blur-xl backdrop-saturate-150"
             >
               <div className="container-page py-8">
                 <div
@@ -393,7 +429,7 @@ export function Header() {
         {/* Mobile drawer */}
         {menuOpen && (
           <nav
-            className="max-h-[calc(100vh-5rem)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-3 text-charcoal lg:hidden"
+            className="max-h-[calc(100vh-5rem)] overflow-y-auto border-t border-charcoal/10 bg-white/90 px-4 py-3 text-charcoal backdrop-blur-xl backdrop-saturate-150 lg:hidden"
             aria-label="Mobile navigation"
           >
             {navSections.map((item) => {

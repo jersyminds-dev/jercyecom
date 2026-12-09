@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BackButton } from "@/components/site/back-button";
 import { isCertificateShowcaseList } from "@/lib/client-validation";
 import type { CertificateShowcaseItem } from "@/lib/types";
 
@@ -58,6 +59,7 @@ export function CertificatesPage() {
   return (
     <div className="min-h-[65vh] bg-gradient-to-br from-teal-600 via-cyan-500 to-cyan-400">
       <div className="container-page py-12 sm:py-16">
+        <BackButton fallbackHref="/" className="mb-6" />
         <h1 className="mb-10 text-center font-display text-4xl font-extrabold text-charcoal sm:text-5xl">
           Certificates
         </h1>

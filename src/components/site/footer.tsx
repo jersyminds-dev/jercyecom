@@ -5,16 +5,32 @@ import { Mail, MapPin, Phone } from "lucide-react";
 import { useStore } from "@/lib/store";
 
 const FOOTER_CONTACT_FALLBACK = {
-  phone: "+91 98765 43210",
-  email: "hello@jerzova.com",
-  address: "JERCYMINDS Sportswear, Plot 14, Textile Park Road, Surat, Gujarat 395002",
+  phone: "086990 09165",
+  email: "info@jerseyminds.com",
+  address: "31-B, New Adarsh Nagar, Basti Nau, J.P. Nagar, Jalandhar, Punjab 144002",
 } as const;
+
+const LEGACY_CONTACT_VALUES = new Set([
+  "+91 98765 43210",
+  "hello@jerzova.com",
+  "JERSEYMINDS Sportswear, Plot 14, Textile Park Road, Surat, Gujarat 395002",
+  "JERZCRAFT Sportswear, Plot 14, Textile Park Road, Surat, Gujarat 395002",
+  "JERZOVA Sportswear, Plot 14, Textile Park Road, Surat, Gujarat 395002",
+]);
+
+function resolveFooterField(value: string, fallback: string): string {
+  const trimmed = value.trim();
+  return !trimmed || LEGACY_CONTACT_VALUES.has(trimmed) ? fallback : trimmed;
+}
 
 export function Footer() {
   const { settings } = useStore();
-  const contactPhone = settings.contactPhone.trim() || FOOTER_CONTACT_FALLBACK.phone;
-  const contactEmail = settings.contactEmail.trim() || FOOTER_CONTACT_FALLBACK.email;
-  const contactAddress = settings.contactAddress.trim() || FOOTER_CONTACT_FALLBACK.address;
+  const contactPhone = resolveFooterField(settings.contactPhone, FOOTER_CONTACT_FALLBACK.phone);
+  const contactEmail = resolveFooterField(settings.contactEmail, FOOTER_CONTACT_FALLBACK.email);
+  const contactAddress = resolveFooterField(
+    settings.contactAddress,
+    FOOTER_CONTACT_FALLBACK.address,
+  );
 
   return (
     <footer className="border-t border-white/10 bg-charcoal text-white">
@@ -85,7 +101,10 @@ export function Footer() {
           <ul className="mt-4 space-y-3 text-sm text-white/80">
             <li className="flex items-start gap-3">
               <Phone className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              <a href={`tel:${contactPhone}`} className="transition-colors hover:text-white">
+              <a
+                href={`tel:${contactPhone.replace(/\s+/g, "")}`}
+                className="transition-colors hover:text-white"
+              >
                 {contactPhone}
               </a>
             </li>
