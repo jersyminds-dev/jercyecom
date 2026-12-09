@@ -12,14 +12,14 @@ export async function generateMetadata({
   try {
     const { catalog } = await readServerCatalog();
     const cat = catalog.categories.find((c) => c.slug === slug && isCategoryActive(c));
-    if (!cat) return { title: "Category | Jersey Minds" };
+    if (!cat) return { title: "Category | JERSEYMINDS" };
     return {
-      title: cat.seoTitle || `${cat.name} | Jersey Minds`,
+      title: (cat.seoTitle || `${cat.name} | JERSEYMINDS`).replace(/JERZCRAFT/gi, "JERSEYMINDS"),
       description: cat.seoDescription || cat.description,
       ...(cat.seoKeywords ? { keywords: cat.seoKeywords } : {}),
     };
   } catch {
-    return { title: "Shop Category | Jersey Minds" };
+    return { title: "Shop Category | JERSEYMINDS" };
   }
 }
 

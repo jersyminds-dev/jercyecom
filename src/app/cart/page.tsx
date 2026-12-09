@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { Bebas_Neue, Inter } from "next/font/google";
 import {
   ArrowRight,
   CheckCircle2,
@@ -36,13 +35,16 @@ import {
 import { cn } from "@/lib/utils";
 import styles from "./cart-typography.module.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-cart-inter" });
-const bebasNeue = Bebas_Neue({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-cart-bebas",
-});
-const cartTypography = cn(styles["scope"], inter.variable, bebasNeue.variable);
+const cartTypography = cn(styles["scope"]);
+
+function formatProductName(name: string) {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/(^|[\s/-])([a-z])/g, (_, separator: string, letter: string) => {
+      return `${separator}${letter.toUpperCase()}`;
+    });
+}
 
 export default function CartPage() {
   const { cart, products, settings, wishlist } = useStore();
@@ -196,7 +198,7 @@ export default function CartPage() {
                 ORDER ID: {confirmation.id}
               </p>
               <h2 className="mt-2 font-display text-3xl font-bold sm:text-4xl">
-                ORDER SUBMITTED SUCCESSFULLY!
+                Order submitted successfully!
               </h2>
               <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-muted-foreground">
                 We have received your order details. Our team will contact you directly to confirm
@@ -206,7 +208,7 @@ export default function CartPage() {
                 Status: {confirmation.status}
               </span>
               <div className="mt-7 rounded-xl border border-border p-4 text-left sm:p-5">
-                <h3 className="font-display text-xl font-bold">Order details</h3>
+                <h3 className="cart-section-heading">Order details</h3>
                 <ul className="mt-3 space-y-3">
                   {confirmation.items.map((item, index) => (
                     <li
@@ -214,14 +216,14 @@ export default function CartPage() {
                       className="flex items-start justify-between gap-4 text-sm"
                     >
                       <span>
-                        {item.qty} × {item.name} · {item.color} / {item.size}
+                        {item.qty} × {formatProductName(item.name)} · {item.color} / {item.size}
                         {item.sku && (
                           <span className="block text-xs text-muted-foreground">
                             SKU: {item.sku}
                           </span>
                         )}
                       </span>
-                      <span className="shrink-0 font-semibold">
+                      <span className="price shrink-0">
                         {formatINR(item.price * item.qty)}
                       </span>
                     </li>
@@ -230,30 +232,30 @@ export default function CartPage() {
                 <dl className="mt-4 space-y-2 border-t border-border pt-3 text-sm">
                   <div className="flex justify-between gap-4">
                     <dt className="text-muted-foreground">Subtotal</dt>
-                    <dd className="font-medium">
+                    <dd className="price">
                       {formatINR(confirmation.originalSubtotal ?? confirmation.subtotal)}
                     </dd>
                   </div>
                   {(confirmation.discount ?? 0) > 0 && (
                     <div className="flex justify-between gap-4 text-emerald-700">
                       <dt>Product discount</dt>
-                      <dd className="font-medium">−{formatINR(confirmation.discount ?? 0)}</dd>
+                      <dd className="price">−{formatINR(confirmation.discount ?? 0)}</dd>
                     </div>
                   )}
                   <div className="flex justify-between gap-4">
                     <dt className="text-muted-foreground">Shipping</dt>
-                    <dd className="font-medium">
+                    <dd className="price">
                       {confirmation.shipping === 0 ? "Free" : formatINR(confirmation.shipping)}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-4 border-t border-border pt-2 font-bold">
                     <dt>Estimated order total</dt>
-                    <dd>{formatINR(confirmation.total)}</dd>
+                    <dd className="price-featured">{formatINR(confirmation.total)}</dd>
                   </div>
                 </dl>
               </div>
               <div className="mt-4 rounded-xl bg-[#f7f8fa] p-4 text-left text-sm">
-                <h3 className="font-display text-xl font-bold">Delivery details</h3>
+                <h3 className="cart-section-heading">Delivery details</h3>
                 <p className="mt-2 font-semibold">{confirmation.customer.name}</p>
                 <p className="mt-1 text-muted-foreground">
                   {confirmation.customer.email} · {confirmation.customer.phone}
@@ -313,7 +315,7 @@ export default function CartPage() {
                             {image ? (
                               <img
                                 src={image}
-                                alt={`${product?.name ?? "Product"}${item.color ? ` in ${item.color}` : ""}`}
+                                alt={`${formatProductName(product?.name ?? "Product")}${item.color ? ` in ${item.color}` : ""}`}
                                 loading="lazy"
                                 className="h-full w-full object-contain p-1.5"
                               />
@@ -329,8 +331,8 @@ export default function CartPage() {
                             <div>
                               <div className="flex items-start justify-between gap-3">
                                 <div className="min-w-0">
-                                  <h2 className="font-display text-xl font-bold leading-tight sm:text-2xl">
-                                    {product?.name ?? "Unavailable product"}
+                                  <h2 className="cart-product-name">
+                                    {formatProductName(product?.name ?? "Unavailable product")}
                                   </h2>
                                   {product && (
                                     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
@@ -354,7 +356,7 @@ export default function CartPage() {
                                 </div>
                                 <button
                                   type="button"
-                                  aria-label={`Remove ${product?.name ?? "item"} from cart`}
+                                  aria-label={`Remove ${formatProductName(product?.name ?? "item")} from cart`}
                                   onClick={() =>
                                     removeFromCart(item.productId, item.size, item.color)
                                   }
@@ -384,7 +386,7 @@ export default function CartPage() {
                               <div>
                                 <p className="text-xs text-muted-foreground">Unit price</p>
                                 <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
-                                  <span className="text-lg font-extrabold text-foreground">
+                                  <span className="price-featured text-foreground">
                                     {formatINR(unitPrice)}
                                   </span>
                                   {originalPrice > unitPrice && (
@@ -395,7 +397,7 @@ export default function CartPage() {
                                 </div>
                                 <p className="mt-1 text-xs text-muted-foreground">
                                   Item total{" "}
-                                  <span className="font-bold text-foreground">
+                                  <span className="price text-foreground">
                                     {formatINR(unitPrice * item.qty)}
                                   </span>
                                 </p>
@@ -404,11 +406,11 @@ export default function CartPage() {
                               <div className="flex flex-wrap items-center gap-2">
                                 <div
                                   className="inline-flex h-10 items-center rounded-lg border border-border bg-[#fafbfc]"
-                                  aria-label={`Quantity controls for ${product?.name ?? "item"}`}
+                                  aria-label={`Quantity controls for ${formatProductName(product?.name ?? "item")}`}
                                 >
                                   <button
                                     type="button"
-                                    aria-label={`Decrease ${product?.name ?? "item"} quantity`}
+                                    aria-label={`Decrease ${formatProductName(product?.name ?? "item")} quantity`}
                                     disabled={item.qty <= 1}
                                     onClick={() =>
                                       setCartQty(
@@ -423,7 +425,7 @@ export default function CartPage() {
                                     <Minus className="h-4 w-4" aria-hidden="true" />
                                   </button>
                                   <input
-                                    aria-label={`Quantity for ${product?.name ?? "item"}`}
+                                    aria-label={`Quantity for ${formatProductName(product?.name ?? "item")}`}
                                     type="number"
                                     min={1}
                                     max={maxQuantity}
@@ -443,7 +445,7 @@ export default function CartPage() {
                                   />
                                   <button
                                     type="button"
-                                    aria-label={`Increase ${product?.name ?? "item"} quantity`}
+                                    aria-label={`Increase ${formatProductName(product?.name ?? "item")} quantity`}
                                     disabled={!canIncrease || unavailable}
                                     onClick={() =>
                                       setCartQty(
@@ -492,11 +494,11 @@ export default function CartPage() {
                       <MapPin className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <div>
-                      <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
+                      <p className="text-xs font-medium text-primary">
                         Almost there
                       </p>
                       <h2 className="mt-0.5 font-display text-2xl font-bold sm:text-3xl">
-                        YOUR CONTACT &amp; DELIVERY DETAILS
+                        Your contact &amp; delivery details
                       </h2>
                       <p className="mt-1 text-sm text-muted-foreground">
                         Add your details so we can record your order.
@@ -603,7 +605,7 @@ export default function CartPage() {
                       </p>
                     )}
 
-                    <div className="flex items-start gap-2 rounded-lg bg-[#f7f8fa] px-3.5 py-3 text-xs leading-5 text-muted-foreground">
+                    <div className="flex items-start gap-2 rounded-lg bg-[#f7f8fa] px-3.5 py-3 text-sm leading-6 text-muted-foreground">
                       <Truck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                       Our team will contact you to confirm product availability and delivery
                       arrangements.
@@ -625,7 +627,7 @@ export default function CartPage() {
               <aside className="order-2 min-w-0 self-start lg:order-2 lg:sticky lg:top-6">
                 <section className="rounded-2xl border border-border/80 bg-white p-5 shadow-sm sm:p-6">
                   <div className="flex items-center justify-between">
-                    <h2 className="font-display text-2xl font-bold">ORDER DETAILS</h2>
+                    <h2 className="cart-section-heading">Order details</h2>
                     <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-primary">
                       {itemCount} {itemCount === 1 ? "item" : "items"}
                     </span>
@@ -634,37 +636,40 @@ export default function CartPage() {
                   <div className="mt-5 space-y-3 text-sm">
                     <p className="flex justify-between gap-4">
                       <span className="text-muted-foreground">Subtotal</span>
-                      <span className="font-semibold">{formatINR(originalSubtotal)}</span>
+                      <span className="price">{formatINR(originalSubtotal)}</span>
                     </p>
                     {discount > 0 && (
                       <p className="flex justify-between gap-4 text-emerald-700">
                         <span>Product discounts</span>
-                        <span className="font-semibold">−{formatINR(discount)}</span>
+                        <span className="price">−{formatINR(discount)}</span>
                       </p>
                     )}
                     <p className="flex justify-between gap-4">
                       <span className="text-muted-foreground">Shipping</span>
-                      <span className={cn("font-semibold", shipping === 0 && "text-emerald-700")}>
+                      <span className={cn("price", shipping === 0 && "text-emerald-700")}>
                         {shipping === 0 ? "Free" : formatINR(shipping)}
                       </span>
                     </p>
                     <div className="border-t border-border pt-4">
                       <p className="flex items-end justify-between gap-4">
                         <span className="font-semibold">Total</span>
-                        <span className="text-2xl font-extrabold tracking-tight">
+                        <span className="price-featured tracking-tight">
                           {formatINR(total)}
                         </span>
                       </p>
-                      <p className="mt-1 text-right text-xs text-muted-foreground">
+                      <p className="mt-1 text-right text-sm text-muted-foreground">
                         Shipping included where applicable
                       </p>
                     </div>
                   </div>
 
                   {settings.freeShippingAbove > 0 && subtotal < settings.freeShippingAbove && (
-                    <p className="mt-4 rounded-lg bg-blue-50 px-3 py-2 text-xs leading-5 text-blue-800">
-                      Add {formatINR(settings.freeShippingAbove - subtotal)} more to qualify for
-                      free shipping.
+                    <p className="mt-4 rounded-lg bg-blue-50 px-3 py-2 text-sm leading-6 text-blue-800">
+                      Add{" "}
+                      <span className="price">
+                        {formatINR(settings.freeShippingAbove - subtotal)}
+                      </span>{" "}
+                      more to qualify for free shipping.
                     </p>
                   )}
 

@@ -15,19 +15,20 @@ export async function generateMetadata({
     const sub = cat
       ? catalog.subcategories.find(
           (s) =>
-            s.categoryId === cat.id &&
-            isSubcategoryActive(s) &&
-            getSubcategorySlug(s) === subSlug,
+            s.categoryId === cat.id && isSubcategoryActive(s) && getSubcategorySlug(s) === subSlug,
         )
       : undefined;
-    if (!cat || !sub) return { title: "Collection | Jersey Minds" };
+    if (!cat || !sub) return { title: "Collection | JERSEYMINDS" };
     return {
-      title: sub.seoTitle || `${cat.name} ${sub.name} | Jersey Minds`,
+      title: (sub.seoTitle || `${cat.name} ${sub.name} | JERSEYMINDS`).replace(
+        /JERZCRAFT/gi,
+        "JERSEYMINDS",
+      ),
       description: sub.seoDescription || sub.description || cat.description,
       ...(sub.seoKeywords ? { keywords: sub.seoKeywords } : {}),
     };
   } catch {
-    return { title: "Shop Collection | Jersey Minds" };
+    return { title: "Shop Collection | JERSEYMINDS" };
   }
 }
 

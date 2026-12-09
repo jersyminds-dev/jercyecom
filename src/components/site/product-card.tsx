@@ -16,7 +16,23 @@ const BADGE_CLASS = {
 } as const;
 const PRODUCT_VIEWS = ["Front", "Back", "Left", "Right"];
 
-export function ProductCard({ product }: { product: Product }) {
+export function formatProductName(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(
+      /(^|[\s/(-])([a-z])/g,
+      (_, separator: string, letter: string) => `${separator}${letter.toUpperCase()}`,
+    );
+}
+
+export function ProductCard({
+  product,
+  featured = false,
+}: {
+  product: Product;
+  featured?: boolean;
+}) {
   const { wishlist } = useStore();
   const wished = wishlist.includes(product.id);
   const [activeImage, setActiveImage] = useState(0);
@@ -30,6 +46,7 @@ export function ProductCard({ product }: { product: Product }) {
   const activeColorHex = selectedColor ? colorHex(selectedColor) : "";
   const shouldApplyTint =
     Boolean(selectedColor) && !colorImageUrl && activeColorHex.toLowerCase() !== "#f8f8f8";
+  const productName = formatProductName(product.name);
 
   useEffect(() => {
     if (!hoveringGallery || images.length < 2) return;
@@ -40,9 +57,14 @@ export function ProductCard({ product }: { product: Product }) {
   }, [hoveringGallery, images.length]);
 
   return (
-    <div className="site-product-card group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_40px_-16px_rgba(10,60,200,0.25)]">
+    <div
+      className={cn(
+        "site-product-card group relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_40px_-16px_rgba(10,60,200,0.25)]",
+        featured && "lg:flex-row",
+      )}
+    >
       <div
-        className="relative overflow-hidden bg-steel"
+        className={cn("relative overflow-hidden bg-steel", featured && "lg:w-1/2 lg:shrink-0")}
         onTouchStart={(event) => {
           touchStartX.current = event.touches[0]?.clientX ?? null;
         }}
@@ -65,12 +87,12 @@ export function ProductCard({ product }: { product: Product }) {
         <Link href={`/product/${product.slug}`} className="relative block overflow-hidden">
           <img
             src={displayedImage}
-            alt={product.name}
+            alt={productName}
             width={1024}
             height={1024}
             loading="lazy"
             decoding="async"
-            className="aspect-square w-full object-cover transition-opacity duration-300"
+            className="aspect-square w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
           />
           {shouldApplyTint && (
             <div
@@ -93,6 +115,17 @@ export function ProductCard({ product }: { product: Product }) {
             ))}
           </div>
         </Link>
+        <button
+          type="button"
+          aria-label={wished ? "Remove from wishlist" : "Add to wishlist"}
+          onClick={() => toggleWishlist(product.id)}
+          className={cn(
+            "absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background/95 shadow-sm transition-all hover:scale-110",
+            wished && "border-primary text-primary",
+          )}
+        >
+          <Heart className={cn("h-4 w-4", wished && "fill-primary")} />
+        </button>
         {images.length > 1 && (
           <>
             <button
@@ -129,24 +162,17 @@ export function ProductCard({ product }: { product: Product }) {
         )}
       </div>
 
-      <button
-        type="button"
-        aria-label={wished ? "Remove from wishlist" : "Add to wishlist"}
-        onClick={() => toggleWishlist(product.id)}
+      <div
         className={cn(
-          "absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background/90 transition-all hover:scale-110",
-          wished && "border-primary text-primary",
+          "flex min-w-0 flex-1 flex-col p-3 sm:p-4",
+          featured && "lg:justify-center lg:p-8",
         )}
       >
-        <Heart className={cn("h-4 w-4", wished && "fill-primary")} />
-      </button>
-
-      <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
         <Link
           href={`/product/${product.slug}`}
-          className="font-display text-base font-bold uppercase leading-tight text-foreground hover:text-primary"
+          className="product-title line-clamp-2 text-foreground hover:text-primary"
         >
-          {product.name}
+          {productName}
         </Link>
         <p className="mt-0.5 text-xs text-muted-foreground">{product.fabric}</p>
         {product.colors.length > 0 && (
@@ -171,7 +197,16 @@ export function ProductCard({ product }: { product: Product }) {
           </div>
         )}
         <div className="mt-3 flex items-baseline gap-2">
-          <span className="text-lg font-bold text-foreground">{formatINR(product.price)}</span>
+          <span
+            className={cn(
+              "price-featured",
+              product.comparePrice && product.comparePrice > product.price
+                ? "text-primary"
+                : "text-foreground",
+            )}
+          >
+            {formatINR(product.price)}
+          </span>
           {product.comparePrice && product.comparePrice > product.price && (
             <span className="text-sm text-muted-foreground line-through">
               {formatINR(product.comparePrice)}
@@ -190,10 +225,8 @@ export function ProductCard({ product }: { product: Product }) {
             setAdded(true);
           }}
           className={cn(
-            "mt-4 inline-flex w-full items-center justify-center gap-2 rounded-md border px-3 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors",
-            added
-              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-              : "border-charcoal bg-charcoal text-white hover:border-primary hover:bg-primary",
+            "mt-4 inline-flex w-full items-center justify-center gap-2 rounded-md border border-primary bg-primary px-3 py-2.5 text-xs font-bold uppercase tracking-wider text-primary-foreground transition-colors hover:bg-primary-dark",
+            added ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50" : "",
           )}
         >
           <ShoppingBag className="h-4 w-4" />
@@ -201,5 +234,39 @@ export function ProductCard({ product }: { product: Product }) {
         </button>
       </div>
     </div>
+  );
+}
+
+export function ProductGrid({
+  products,
+  className,
+  layout = "featured",
+}: {
+  products: Product[];
+  className?: string;
+  layout?: "featured" | "standard";
+}) {
+  const count = products.length;
+  const isFeatured = layout === "featured" && count === 1;
+  const gridSize =
+    layout === "standard"
+      ? "grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4"
+      : count === 1
+        ? "mx-auto max-w-6xl grid-cols-1"
+        : count === 2
+          ? "mx-auto max-w-5xl grid-cols-1 sm:grid-cols-2"
+          : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4";
+
+  return (
+    <ul
+      aria-label="Products"
+      className={cn("grid items-stretch gap-4 sm:gap-6", gridSize, className)}
+    >
+      {products.map((product) => (
+        <li key={product.id} className="min-w-0 list-none">
+          <ProductCard product={product} featured={isFeatured} />
+        </li>
+      ))}
+    </ul>
   );
 }

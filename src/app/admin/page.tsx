@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { Bebas_Neue, Inter } from "next/font/google";
 import { useRouter } from "next/navigation";
 import {
   Fragment,
@@ -112,16 +111,6 @@ const TABS: { id: AdminTab; label: string; icon: LucideIcon }[] = [
 const BADGES: Badge[] = ["featured", "bestseller", "new"];
 const MAX_PRODUCT_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024;
 const MAX_PRODUCT_IMAGE_UPLOADS = 4;
-const adminOrdersFont = Bebas_Neue({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-admin-orders-bebas",
-});
-const adminOrdersInter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-admin-orders-inter",
-});
 
 type CategoryMenuGroupDraft = {
   id: string;
@@ -526,9 +515,7 @@ export default function AdminDashboard() {
 
   return (
     <main
-      className={`admin-interface flex h-screen flex-col overflow-hidden bg-[#f4f6fa] ${
-        tab === "orders" ? `${adminOrdersFont.variable} ${adminOrdersInter.variable}` : ""
-      }`}
+      className="admin-interface flex h-screen flex-col overflow-hidden bg-[#f4f6fa]"
     >
       <header className="z-40 shrink-0 border-b border-white/10 bg-[#111827] text-white shadow-lg shadow-slate-950/10">
         <div className="container-page flex min-h-[76px] flex-wrap items-center justify-between gap-4 py-3">
@@ -708,7 +695,7 @@ export default function AdminDashboard() {
                       <div className="flex items-start justify-between">
                         <div>
                           <p className="text-sm font-medium text-slate-500">{label}</p>
-                          <p className="mt-3 font-display text-3xl font-extrabold tracking-tight text-slate-900">
+                          <p className="price-featured mt-3 tracking-tight text-slate-900">
                             {value}
                           </p>
                         </div>
@@ -1377,16 +1364,10 @@ export default function AdminDashboard() {
             )}
 
             {tab === "orders" && (
-              <section
-                className={`${adminOrdersFont.variable} ${adminOrdersInter.variable} mt-6 space-y-5`}
-                style={{ fontFamily: "var(--font-admin-orders-inter)" }}
-              >
+              <section className="mt-6 space-y-5">
                 <header className="flex flex-col justify-between gap-5 xl:flex-row xl:items-end">
                   <div>
-                    <h2
-                      className="text-4xl font-normal uppercase leading-none tracking-wide text-slate-950 sm:text-5xl"
-                      style={{ fontFamily: "var(--font-admin-orders-bebas)" }}
-                    >
+                    <h2 className="text-4xl uppercase leading-none tracking-wide text-slate-950 sm:text-5xl">
                       Orders
                     </h2>
                     <p className="mt-2 text-sm text-slate-500">
@@ -1484,10 +1465,7 @@ export default function AdminDashboard() {
                       </span>
                       <div className="min-w-0">
                         <p className="truncate text-xs font-medium text-slate-500">{label}</p>
-                        <p
-                          className="mt-0.5 text-2xl font-normal leading-none text-slate-950"
-                          style={{ fontFamily: "var(--font-admin-orders-bebas)" }}
-                        >
+                        <p className="mt-0.5 text-2xl font-semibold leading-none text-slate-950">
                           {value}
                         </p>
                       </div>
@@ -1498,10 +1476,7 @@ export default function AdminDashboard() {
                 <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                   <div className="flex flex-col justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:px-5">
                     <div>
-                      <h3
-                        className="text-2xl font-normal uppercase leading-none text-slate-950"
-                        style={{ fontFamily: "var(--font-admin-orders-bebas)" }}
-                      >
+                      <h3 className="text-2xl uppercase leading-none text-slate-950">
                         All Orders
                       </h3>
                       <p className="mt-1 text-xs text-slate-500">
@@ -1653,7 +1628,7 @@ export default function AdminDashboard() {
                                 <span className="text-[10px] font-medium uppercase text-slate-400 xl:hidden">
                                   Total
                                 </span>
-                                <p className="text-sm font-semibold text-slate-950">
+                                <p className="price text-sm text-slate-950">
                                   {formatINR(order.total)}
                                 </p>
                               </div>
@@ -1737,10 +1712,7 @@ export default function AdminDashboard() {
                               >
                                 <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
                                   <section className="rounded-xl border border-slate-200 bg-white p-4">
-                                    <h4
-                                    className="text-xl font-normal uppercase leading-none text-slate-900"
-                                      style={{ fontFamily: "var(--font-admin-orders-bebas)" }}
-                                    >
+                                    <h4 className="text-xl uppercase leading-none text-slate-900">
                                       Product Details
                                     </h4>
                                     <div className="mt-3 space-y-3">
@@ -1789,7 +1761,7 @@ export default function AdminDashboard() {
                                             </div>
                                             <div>
                                               <dt className="text-slate-500">Unit price</dt>
-                                              <dd className="font-medium text-slate-800">
+                                              <dd className="price text-slate-800">
                                                 {formatINR(item.price)}
                                               </dd>
                                             </div>
@@ -1800,10 +1772,7 @@ export default function AdminDashboard() {
                                   </section>
 
                                   <section className="rounded-xl border border-slate-200 bg-white p-4">
-                                    <h4
-                                      className="text-xl font-normal uppercase leading-none text-slate-900"
-                                      style={{ fontFamily: "var(--font-admin-orders-bebas)" }}
-                                    >
+                                    <h4 className="text-xl uppercase leading-none text-slate-900">
                                       Customer Details
                                     </h4>
                                     <dl className="mt-3 space-y-3 text-sm">
@@ -1834,10 +1803,7 @@ export default function AdminDashboard() {
                                         className="h-4 w-4 text-primary"
                                         aria-hidden="true"
                                       />
-                                      <h4
-                                        className="text-xl font-normal uppercase leading-none text-slate-900"
-                                        style={{ fontFamily: "var(--font-admin-orders-bebas)" }}
-                                      >
+                                      <h4 className="text-xl uppercase leading-none text-slate-900">
                                         Delivery Address
                                       </h4>
                                     </div>
@@ -1853,28 +1819,25 @@ export default function AdminDashboard() {
                                   </section>
 
                                   <section className="rounded-xl border border-slate-200 bg-white p-4">
-                                    <h4
-                                      className="text-xl font-normal uppercase leading-none text-slate-900"
-                                      style={{ fontFamily: "var(--font-admin-orders-bebas)" }}
-                                    >
+                                    <h4 className="text-xl uppercase leading-none text-slate-900">
                                       Order Summary
                                     </h4>
                                     <dl className="mt-3 space-y-2 text-sm">
                                       <div className="flex justify-between gap-3">
                                         <dt className="text-slate-500">Subtotal</dt>
-                                        <dd className="font-medium text-slate-900">
+                                        <dd className="price text-slate-900">
                                           {formatINR(subtotal)}
                                         </dd>
                                       </div>
                                       {discount > 0 && (
                                         <div className="flex justify-between gap-3 text-emerald-700">
                                           <dt>Product discount</dt>
-                                          <dd className="font-medium">−{formatINR(discount)}</dd>
+                                          <dd className="price">−{formatINR(discount)}</dd>
                                         </div>
                                       )}
                                       <div className="flex justify-between gap-3">
                                         <dt className="text-slate-500">Shipping charges</dt>
-                                        <dd className="font-medium text-slate-900">
+                                        <dd className="price text-slate-900">
                                           {order.shipping === 0
                                             ? "Free"
                                             : formatINR(order.shipping)}
@@ -1883,8 +1846,7 @@ export default function AdminDashboard() {
                                       <div className="flex justify-between gap-3 border-t border-slate-200 pt-3">
                                         <dt className="font-semibold text-slate-950">Final total</dt>
                                         <dd
-                                          className="text-xl font-semibold text-primary"
-                                          style={{ fontFamily: "var(--font-admin-orders-bebas)" }}
+                                          className="price-featured text-primary"
                                         >
                                           {formatINR(order.total)}
                                         </dd>
@@ -1903,10 +1865,7 @@ export default function AdminDashboard() {
                       <span className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-blue-50 text-primary">
                         <ClipboardList className="h-6 w-6" aria-hidden="true" />
                       </span>
-                      <h3
-                        className="mt-4 text-2xl font-normal uppercase text-slate-900"
-                        style={{ fontFamily: "var(--font-admin-orders-bebas)" }}
-                      >
+                      <h3 className="mt-4 text-2xl uppercase text-slate-900">
                         {orders.length ? "No matching orders" : "No orders yet"}
                       </h3>
                       <p className="mt-1 text-sm text-slate-500">
@@ -2007,7 +1966,8 @@ export default function AdminDashboard() {
                                 {order.secondaryColor} · logo: {order.logoPlacement}
                               </p>
                               <p className="text-sm font-semibold">
-                                {formatINR(order.estimatedTotal)} · {order.id} ·{" "}
+                                <span className="price">{formatINR(order.estimatedTotal)}</span>{" "}
+                                · {order.id} ·{" "}
                                 {formatDateTime(order.createdAt)}
                               </p>
                               {order.notes && (
@@ -2097,7 +2057,7 @@ export default function AdminDashboard() {
                             </td>
                             <td>{customer.orderCount}</td>
                             <td>{formatDateTime(customer.lastOrderAt)}</td>
-                            <td className="text-right">{formatINR(customer.totalSpent)}</td>
+                            <td className="price text-right">{formatINR(customer.totalSpent)}</td>
                           </tr>
                         ))}
                       </tbody>

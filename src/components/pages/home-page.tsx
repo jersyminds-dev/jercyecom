@@ -139,7 +139,7 @@ export function HomePage() {
                 </span>
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-charcoal/85 via-charcoal/20 to-transparent" />
-              <p className="absolute bottom-0 left-0 right-0 p-3 font-display text-sm font-bold uppercase leading-tight text-white sm:text-base">
+              <p className="absolute bottom-0 left-0 right-0 p-3 font-sans text-sm font-semibold uppercase leading-tight text-white sm:text-base">
                 {c.name}
               </p>
             </Link>
@@ -205,7 +205,7 @@ export function HomePage() {
                 <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-4 ring-primary/0 transition-all duration-300 ease-out group-hover:scale-110 group-hover:bg-primary group-hover:text-white group-hover:ring-primary/15 group-hover:shadow-[0_12px_24px_-6px_rgba(10,92,255,0.45)]">
                   <item.icon className="h-6 w-6 transition-transform duration-300 group-hover:scale-110" />
                 </div>
-                <h3 className="relative mt-6 font-display text-xl font-extrabold tracking-wide text-foreground transition-colors duration-300 group-hover:text-primary">
+                <h3 className="relative mt-6 font-sans text-xl font-semibold tracking-wide text-foreground transition-colors duration-300 group-hover:text-primary">
                   {item.title}
                 </h3>
                 <p className="relative mt-2.5 flex-1 text-sm leading-relaxed text-muted-foreground">
