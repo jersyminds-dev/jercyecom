@@ -77,7 +77,10 @@ const savedSubcategories = load<Subcategory[]>(KEYS.subcategories, []);
 const subcategoriesWithoutDemo = savedSubcategories.filter(
   (subcategory) => !DEMO_CATEGORY_IDS.has(subcategory.categoryId),
 );
-const savedSettings = load(KEYS.settings, DEFAULT_SETTINGS);
+const savedSettings: WebsiteSettings = {
+  ...DEFAULT_SETTINGS,
+  ...load<Partial<WebsiteSettings>>(KEYS.settings, {}),
+};
 const settingsWithoutDemo = {
   ...savedSettings,
   announcement:
@@ -424,8 +427,8 @@ export async function syncCatalogForAdmin(): Promise<void> {
               if (Array.isArray(data.customOrders)) patch.customOrders = data.customOrders;
             }
             if (settingsRes.ok) {
-              const data = (await settingsRes.json()) as { settings?: WebsiteSettings };
-              if (data.settings) patch.settings = data.settings;
+              const data = (await settingsRes.json()) as { settings?: Partial<WebsiteSettings> };
+              if (data.settings) patch.settings = { ...DEFAULT_SETTINGS, ...data.settings };
             }
             if (Object.keys(patch).length > 0) commit(patch);
           } catch {

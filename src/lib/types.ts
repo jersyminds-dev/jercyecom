@@ -327,6 +327,9 @@ export interface WebsiteSettings {
   announcement: string;
   heroTitle: string;
   heroSubtitle: string;
+  homeCategoryTitle: string;
+  homeCategorySubtitle: string;
+  homeCategoryIds?: string[];
   contactEmail: string;
   contactPhone: string;
   contactAddress: string;

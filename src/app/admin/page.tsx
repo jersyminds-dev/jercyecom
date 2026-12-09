@@ -48,10 +48,10 @@ import { ClientManagement } from "@/components/admin/client-management";
 import { ContactMessageManagement } from "@/components/admin/contact-message-management";
 import { InventoryModal } from "@/components/admin/inventory-drawer";
 import { InventoryManagement } from "@/components/admin/inventory-management";
+import { HomepageCategorySettings } from "@/components/admin/homepage-category-settings";
 import { ProductEditorModal } from "@/components/admin/product-editor-modal";
 import { TestimonialManagement } from "@/components/admin/testimonial-management";
 import { Button } from "@/components/ui/button";
-import { isCategoryActive, sortByDisplayOrder } from "@/lib/category-helpers";
 import { calculateTotalStock, getProductPriceRange } from "@/lib/inventory";
 import { colorHex } from "@/lib/defaults";
 import { optimizeImageForStorage } from "@/lib/image-optimization";
@@ -85,6 +85,7 @@ type AdminTab =
   | "products"
   | "inventory"
   | "categories"
+  | "homepage-categories"
   | "subcategories"
   | "orders"
   | "custom"
@@ -100,6 +101,7 @@ const TABS: { id: AdminTab; label: string; icon: LucideIcon }[] = [
   { id: "products", label: "Products", icon: Package },
   { id: "inventory", label: "Inventory", icon: Boxes },
   { id: "categories", label: "Categories", icon: Tags },
+  { id: "homepage-categories", label: "Shop by Category", icon: ImagePlus },
   { id: "subcategories", label: "Subcategories", icon: FolderTree },
   { id: "orders", label: "Orders", icon: ClipboardList },
   { id: "custom", label: "Teamwear requests", icon: Shirt },
@@ -291,7 +293,6 @@ export default function AdminDashboard() {
       )?.slug ??
     categories[0]?.slug ??
     "";
-
   async function runAdminAction(
     action: () => void | Promise<void>,
     success: string,
@@ -1350,6 +1351,8 @@ export default function AdminDashboard() {
                 </section>
               </>
             )}
+
+            {tab === "homepage-categories" && <HomepageCategorySettings />}
 
             {tab === "subcategories" && (
               <CategoryManagement
