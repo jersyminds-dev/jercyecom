@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getHomepageCategories } from "@/lib/category-helpers";
 import {
   deleteCategory,
   deleteProduct,
@@ -39,6 +40,45 @@ afterEach(() => {
 });
 
 describe("admin subcategories", () => {
+  it("uses active categories by default and respects an explicit homepage selection", () => {
+    const categories: Category[] = [
+      {
+        id: "cat-home-men",
+        slug: "men",
+        name: "Men",
+        description: "",
+        image: "",
+        displayOrder: 2,
+      },
+      {
+        id: "cat-home-women",
+        slug: "women",
+        name: "Women",
+        description: "",
+        image: "",
+        displayOrder: 1,
+      },
+      {
+        id: "cat-home-hidden",
+        slug: "hidden",
+        name: "Hidden",
+        description: "",
+        image: "",
+        isActive: false,
+        displayOrder: 0,
+      },
+    ];
+
+    expect(getHomepageCategories(categories).map((category) => category.id)).toEqual([
+      "cat-home-women",
+      "cat-home-men",
+    ]);
+    expect(getHomepageCategories(categories, ["cat-home-men"]).map((category) => category.id)).toEqual([
+      "cat-home-men",
+    ]);
+    expect(getHomepageCategories(categories, [])).toEqual([]);
+  });
+
   it("shows a category slug only once in storefront listings", () => {
     const category: Category = {
       id: "cat-unique-category",

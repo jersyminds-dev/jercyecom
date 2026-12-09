@@ -80,7 +80,10 @@ const savedSubcategories = load<Subcategory[]>(KEYS.subcategories, []);
 const subcategoriesWithoutDemo = savedSubcategories.filter(
   (subcategory) => !DEMO_CATEGORY_IDS.has(subcategory.categoryId),
 );
-const savedSettings = load(KEYS.settings, DEFAULT_SETTINGS);
+const savedSettings: WebsiteSettings = {
+  ...DEFAULT_SETTINGS,
+  ...load<Partial<WebsiteSettings>>(KEYS.settings, {}),
+};
 const settingsWithoutDemo = {
   ...DEFAULT_SETTINGS,
   ...savedSettings,
@@ -421,19 +424,27 @@ export async function syncCatalogForAdmin(): Promise<void> {
     adminCatalogSyncPromise = synchronizeCatalogForAdmin()
       .then(async () => {
         try {
-          const [ordersRes, customRes, settingsRes] = await Promise.all([
-            fetch("/api/orders", { cache: "no-store" }),
-            fetch("/api/custom-orders", { cache: "no-store" }),
-            fetch("/api/settings", { cache: "no-store" }),
-          ]);
-          const patch: Partial<StoreState> = {};
-          if (ordersRes.ok) {
-            const data = (await ordersRes.json()) as { orders?: Order[] };
-            if (Array.isArray(data.orders)) patch.orders = data.orders;
-          }
-          if (customRes.ok) {
-            const data = (await customRes.json()) as { customOrders?: CustomOrder[] };
-            if (Array.isArray(data.customOrders)) patch.customOrders = data.customOrders;
+            const [ordersRes, customRes, settingsRes] = await Promise.all([
+              fetch("/api/orders", { cache: "no-store" }),
+              fetch("/api/custom-orders", { cache: "no-store" }),
+              fetch("/api/settings", { cache: "no-store" }),
+            ]);
+            const patch: Partial<StoreState> = {};
+            if (ordersRes.ok) {
+              const data = (await ordersRes.json()) as { orders?: Order[] };
+              if (Array.isArray(data.orders)) patch.orders = data.orders;
+            }
+            if (customRes.ok) {
+              const data = (await customRes.json()) as { customOrders?: CustomOrder[] };
+              if (Array.isArray(data.customOrders)) patch.customOrders = data.customOrders;
+            }
+            if (settingsRes.ok) {
+              const data = (await settingsRes.json()) as { settings?: Partial<WebsiteSettings> };
+              if (data.settings) patch.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+            }
+            if (Object.keys(patch).length > 0) commit(patch);
+          } catch {
+            // Keep local state if optional endpoints fail
           }
           if (settingsRes.ok) {
             const data = (await settingsRes.json()) as { settings?: WebsiteSettings };

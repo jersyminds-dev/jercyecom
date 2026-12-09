@@ -18,7 +18,9 @@ import { ProductCard } from "@/components/site/product-card";
 import { SectionHeader } from "@/components/site/section-header";
 import { SiteLayout } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
-import { getHomepageCategories, useStore } from "@/lib/store";
+import { optimizeImageForStorage } from "@/lib/image-optimization";
+import { getHomepageCategories } from "@/lib/category-helpers";
+import { useStore } from "@/lib/store";
 import type { PublicTestimonial } from "@/lib/types";
 
 const WHY = [
@@ -315,12 +317,11 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Shop by category */}
-      {displayCategories.length > 0 && (
+      {(settings.homeCategoryIds === undefined || displayCategories.length > 0) && (
         <section className="container-page py-16">
           <SectionHeader
-            title={settings.categorySectionTitle}
-            subtitle={settings.categorySectionSubtitle}
+            title={settings.homeCategoryTitle}
+            subtitle={settings.homeCategorySubtitle}
             linkTo="/shop"
             linkLabel="View all"
           />
