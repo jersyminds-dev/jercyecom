@@ -61,3 +61,4 @@ export async function sendSmtpMail(payload: MailPayload): Promise<boolean> {
     return false;
   }
 }
+

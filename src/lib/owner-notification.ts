@@ -10,7 +10,12 @@ interface OwnerNotification {
 }
 
 export async function sendOwnerNotification(notification: OwnerNotification): Promise<boolean> {
-  let recipient = (process.env["SMTP_USER"] ?? "").trim();
+  const smtpReady = isSmtpConfigured();
+  const apiKey = process.env["RESEND_API_KEY"];
+  const from = process.env["RESEND_FROM_EMAIL"];
+  if (!smtpReady && (!apiKey || !from)) return false;
+
+  let recipient: string;
   try {
     const collection = await getSettingsCollection();
     const savedSettings = await collection.findOne({ _id: "store-settings" });
@@ -24,18 +29,17 @@ export async function sendOwnerNotification(notification: OwnerNotification): Pr
   }
   if (!recipient) return false;
 
-  if (isSmtpConfigured()) {
-    return sendSmtpMail({
+  if (smtpReady) {
+    const sent = await sendSmtpMail({
       to: recipient,
       subject: notification.subject,
       text: notification.text,
       ...(notification.html ? { html: notification.html } : {}),
       ...(notification.replyTo ? { replyTo: notification.replyTo } : {}),
     });
+    if (sent) return true;
   }
 
-  const apiKey = process.env["RESEND_API_KEY"];
-  const from = process.env["RESEND_FROM_EMAIL"];
   if (!apiKey || !from) return false;
 
   const response = await fetch("https://api.resend.com/emails", {
@@ -50,6 +54,7 @@ export async function sendOwnerNotification(notification: OwnerNotification): Pr
       ...(notification.replyTo ? { reply_to: notification.replyTo } : {}),
       subject: notification.subject,
       text: notification.text,
+      ...(notification.html ? { html: notification.html } : {}),
     }),
   }).catch((error: unknown) => {
     console.error(

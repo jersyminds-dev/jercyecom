@@ -1,5 +1,11 @@
 import { hasAdminSession } from "@/lib/admin-session";
+import { sendSmtpMail } from "@/lib/mailer";
 import { getCustomOrdersCollection } from "@/lib/mongodb";
+import {
+  buildCustomOrderStatusEmailHtml,
+  buildCustomOrderStatusEmailText,
+  getStatusEmailDetails,
+} from "@/lib/order-email-template";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -23,11 +29,43 @@ export async function PATCH(
   }
 
   const col = await getCustomOrdersCollection();
-  const result = await col.updateOne({ id }, { $set: { status: body.status } });
-  if (result.matchedCount === 0) {
+  const existing = await col.findOne({ id });
+  if (!existing) {
     return Response.json({ error: "Custom order not found." }, { status: 404 });
   }
-  return Response.json({ id, status: body.status });
+
+  await col.updateOne({ id }, { $set: { status: body.status } });
+
+  let customerNotified = false;
+  if (existing.status !== body.status && existing.customer?.email) {
+    const updatedOrder = { ...existing, status: body.status };
+    const statusDetails = getStatusEmailDetails(
+      body.status,
+      existing.customer.name || "Customer",
+      id,
+    );
+    const origin = new URL(request.url).origin;
+    const trackUrl = `${origin}/track-order`;
+
+    try {
+      customerNotified = await sendSmtpMail({
+        to: existing.customer.email,
+        subject: statusDetails.subject,
+        html: buildCustomOrderStatusEmailHtml(updatedOrder, {
+          heading: statusDetails.heading,
+          intro: statusDetails.intro,
+          trackUrl,
+          badgeBg: statusDetails.badgeBg,
+          badgeText: statusDetails.badgeText,
+        }),
+        text: buildCustomOrderStatusEmailText(updatedOrder, statusDetails.intro, trackUrl),
+      });
+    } catch (error) {
+      console.error("[custom-orders PATCH] Status update email error:", error);
+    }
+  }
+
+  return Response.json({ id, status: body.status, customerNotified });
 }
 
 export async function DELETE(

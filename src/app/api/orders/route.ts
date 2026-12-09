@@ -5,7 +5,11 @@ import { calculateTotalStock, findProductVariant } from "@/lib/inventory";
 import { DEFAULT_SETTINGS, SHIPPING_FLAT } from "@/lib/defaults";
 import { sendSmtpMail } from "@/lib/mailer";
 import { getOrdersCollection, getSettingsCollection } from "@/lib/mongodb";
-import { buildOrderEmailHtml, buildOrderEmailText } from "@/lib/order-email-template";
+import {
+  buildOrderEmailHtml,
+  buildOrderEmailText,
+  getStatusEmailDetails,
+} from "@/lib/order-email-template";
 import { sendOwnerNotification } from "@/lib/owner-notification";
 import type { CartItem, CustomerInfo, Order, OrderItem, Product } from "@/lib/types";
 
@@ -293,41 +297,73 @@ export async function POST(request: Request) {
         );
       }
 
-      const requestOrigin = new URL(request.url).origin;
-      const trackUrl = `${requestOrigin}/track-order?id=${encodeURIComponent(order.id)}`;
-      const customerIntro = `Hi ${customer.name}, thank you for your order with JERCYMINDS! We have received your order and it is currently ${order.status}.`;
-      const ownerIntro = `A new order (${order.id}) was placed by ${customer.name}.`;
+      const origin = new URL(request.url).origin;
+      const trackUrl = `${origin}/track-order`;
+      const customerStatusDetails = getStatusEmailDetails(
+        order.status,
+        customer.name,
+        order.id,
+      );
+      const customerHtml = buildOrderEmailHtml(order, {
+        heading: customerStatusDetails.heading,
+        intro: customerStatusDetails.intro,
+        trackUrl,
+        badgeBg: customerStatusDetails.badgeBg,
+        badgeText: customerStatusDetails.badgeText,
+      });
+      const customerText = buildOrderEmailText(order, customerStatusDetails.intro, trackUrl);
 
-      const [customerNotified, ownerNotified] = await Promise.all([
-        sendSmtpMail({
-          to: customer.email,
-          subject: `Order Confirmed — ${order.id} | JERCYMINDS`,
-          text: buildOrderEmailText(order, customerIntro, trackUrl),
-          html: buildOrderEmailHtml(order, {
-            heading: "Order Confirmation",
-            intro: customerIntro,
-            trackUrl,
-          }),
+      let customerNotified = false;
+      if (customer.email) {
+        try {
+          customerNotified = await sendSmtpMail({
+            to: customer.email,
+            subject: customerStatusDetails.subject,
+            html: customerHtml,
+            text: customerText,
+          });
+        } catch (error) {
+          console.error(
+            "Customer confirmation email failed:",
+            error instanceof Error ? error.name : error,
+          );
+        }
+      }
+
+      const ownerNotified = await sendOwnerNotification({
+        replyTo: customer.email,
+        subject: `New JERCYMINDS order ${order.id} — pending confirmation`,
+        html: buildOrderEmailHtml(order, {
+          heading: `New Order Received (${order.id})`,
+          intro: `A new order was placed by ${customer.name} (${customer.email}, ${customer.phone}).`,
+          trackUrl: `${origin}/admin`,
+          badgeBg: "#FEF3C7",
+          badgeText: "#92400E",
         }),
-        sendOwnerNotification({
-          replyTo: customer.email,
-          subject: `New JERCYMINDS order ${order.id} — pending confirmation`,
-          text: buildOrderEmailText(order, ownerIntro),
-          html: buildOrderEmailHtml(order, {
-            heading: `New Order ${order.id}`,
-            intro: ownerIntro,
-          }),
-        }),
-      ]);
+        text: [
+          `Order ID: ${order.id}`,
+          `Status: ${order.status}`,
+          `Customer: ${customer.name}`,
+          `Phone: ${customer.phone}`,
+          `Email: ${customer.email}`,
+          `Delivery address: ${customer.address}, ${customer.city}, ${customer.state} ${customer.pincode}`,
+          "",
+          "Items:",
+          ...order.items.map(
+            (item) =>
+              `${item.qty} x ${item.name} (${item.color} / ${item.size}) — ${item.sku ?? "No SKU"} — ${item.price * item.qty}`,
+          ),
+          "",
+          `Subtotal: ${order.subtotal}`,
+          `Discount: ${order.discount}`,
+          `Shipping: ${order.shipping}`,
+          `Total: ${order.total}`,
+          `Submitted: ${order.createdAt}`,
+        ].join("\n"),
+      });
 
       return Response.json(
-        {
-          order,
-          products: updatedProducts,
-          movementsRecorded,
-          customerNotified,
-          ownerNotified,
-        },
+        { order, products: updatedProducts, movementsRecorded, ownerNotified, customerNotified },
         { status: 201 },
       );
     }
