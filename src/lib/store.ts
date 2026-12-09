@@ -101,9 +101,9 @@ const settingsWithoutDemo = {
     "Premium sportswear and fully customised team kits, engineered for every sport and every squad."
       ? DEFAULT_SETTINGS.heroSubtitle
       : savedSettings.heroSubtitle,
-  categorySectionTitle: savedSettings.categorySectionTitle ?? DEFAULT_SETTINGS.categorySectionTitle,
-  categorySectionSubtitle:
-    savedSettings.categorySectionSubtitle ?? DEFAULT_SETTINGS.categorySectionSubtitle,
+  homeCategoryTitle: savedSettings.homeCategoryTitle ?? DEFAULT_SETTINGS.homeCategoryTitle,
+  homeCategorySubtitle:
+    savedSettings.homeCategorySubtitle ?? DEFAULT_SETTINGS.homeCategorySubtitle,
   contactEmail:
     savedSettings.contactEmail === "hello@jerzova.com"
       ? DEFAULT_SETTINGS.contactEmail
@@ -124,8 +124,8 @@ const settingsChanged =
   settingsWithoutDemo.announcement !== savedSettings.announcement ||
   settingsWithoutDemo.heroTitle !== savedSettings.heroTitle ||
   settingsWithoutDemo.heroSubtitle !== savedSettings.heroSubtitle ||
-  settingsWithoutDemo.categorySectionTitle !== savedSettings.categorySectionTitle ||
-  settingsWithoutDemo.categorySectionSubtitle !== savedSettings.categorySectionSubtitle ||
+  settingsWithoutDemo.homeCategoryTitle !== savedSettings.homeCategoryTitle ||
+  settingsWithoutDemo.homeCategorySubtitle !== savedSettings.homeCategorySubtitle ||
   settingsWithoutDemo.contactEmail !== savedSettings.contactEmail ||
   settingsWithoutDemo.contactPhone !== savedSettings.contactPhone ||
   settingsWithoutDemo.contactAddress !== savedSettings.contactAddress;
@@ -443,14 +443,6 @@ export async function syncCatalogForAdmin(): Promise<void> {
               if (data.settings) patch.settings = { ...DEFAULT_SETTINGS, ...data.settings };
             }
             if (Object.keys(patch).length > 0) commit(patch);
-          } catch {
-            // Keep local state if optional endpoints fail
-          }
-          if (settingsRes.ok) {
-            const data = (await settingsRes.json()) as { settings?: WebsiteSettings };
-            if (data.settings) patch.settings = data.settings;
-          }
-          if (Object.keys(patch).length > 0) commit(patch);
         } catch {
           // Keep local state if optional endpoints fail
         }

@@ -46,6 +46,7 @@ import { ProductEditorModal } from "@/components/admin/product-editor-modal";
 import { TestimonialManagement } from "@/components/admin/testimonial-management";
 import { Button } from "@/components/ui/button";
 import { calculateTotalStock, getProductPriceRange } from "@/lib/inventory";
+import { isCategoryActive, sortByDisplayOrder } from "@/lib/category-helpers";
 import { colorHex } from "@/lib/defaults";
 import { optimizeImageForStorage } from "@/lib/image-optimization";
 import {
@@ -500,8 +501,8 @@ export default function AdminDashboard() {
       announcement: String(form.get("announcement")),
       heroTitle: String(form.get("heroTitle")),
       heroSubtitle: String(form.get("heroSubtitle")),
-      categorySectionTitle: String(form.get("categorySectionTitle")),
-      categorySectionSubtitle: String(form.get("categorySectionSubtitle")),
+      homeCategoryTitle: String(form.get("homeCategoryTitle")),
+      homeCategorySubtitle: String(form.get("homeCategorySubtitle")),
       homeCategoryIds: form.getAll("homeCategoryIds").map(String),
       contactEmail: String(form.get("contactEmail")),
       contactPhone: String(form.get("contactPhone")),
@@ -1345,7 +1346,6 @@ export default function AdminDashboard() {
                               )}
                             </div>
                           </div>
-                        </div>
                       );
                     })}
                   </div>
@@ -1369,132 +1369,6 @@ export default function AdminDashboard() {
                 onNotice={setNotice}
               />
             )}
-
-            {tab === "orders" && (
-              <section className="mt-6 space-y-5">
-                <header className="flex flex-col justify-between gap-5 xl:flex-row xl:items-end">
-                  <div>
-                    <h2 className="text-4xl uppercase leading-none tracking-wide text-slate-950 sm:text-5xl">
-                      Orders
-                    </h2>
-                    <p className="mt-2 text-sm text-slate-500">
-                      Manage customer orders and track their status.
-                    </p>
-                  </div>
-                  <div className="flex w-full flex-col gap-3 sm:flex-row xl:max-w-[620px]">
-                    <label className="relative sm:w-44">
-                      <CalendarDays
-                        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                        aria-hidden="true"
-                      />
-                      <select
-                        aria-label="Filter orders by date"
-                        value={orderDateRange}
-                        onChange={(event) => {
-                          setOrderDateRange(event.target.value);
-                          setOrderPage(1);
-                        }}
-                        className="h-11 w-full appearance-none rounded-xl border border-slate-200 bg-white pl-9 pr-9 text-sm font-medium text-slate-700 shadow-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15"
-                      >
-                        <option value="7">Last 7 Days</option>
-                        <option value="30">Last 30 Days</option>
-                        <option value="90">Last 90 Days</option>
-                        <option value="all">All Time</option>
-                      </select>
-                      <ChevronDown
-                        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                        aria-hidden="true"
-                      />
-                    </label>
-                    <label className="relative min-w-0 flex-1">
-                      <Search
-                        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                        aria-hidden="true"
-                      />
-                      <input
-                        type="search"
-                        value={orderSearch}
-                        onChange={(event) => {
-                          setOrderSearch(event.target.value);
-                          setOrderPage(1);
-                        }}
-                        placeholder="Search by order ID or customer name..."
-                        aria-label="Search orders by order ID or customer name"
-                        className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/15"
-                      />
-                    </label>
-                  </div>
-                </header>
-
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-                  {[
-                    {
-                      label: "Total Orders",
-                      value: orders.length,
-                      icon: ClipboardList,
-                      tone: "bg-blue-50 text-blue-600",
-                    },
-                    {
-                      label: "Pending Confirmation",
-                      value: orders.filter((order) => order.status === "Pending Confirmation").length,
-                      icon: Clock3,
-                      tone: "bg-amber-50 text-amber-600",
-                    },
-                    {
-                      label: "Confirmed",
-                      value: orders.filter((order) => order.status === "Confirmed").length,
-                      icon: CheckCircle2,
-                      tone: "bg-emerald-50 text-emerald-600",
-                    },
-                    {
-                      label: "Processing",
-                      value: orders.filter(
-                        (order) => order.status === "Processing" || order.status === "In Production",
-                      ).length,
-                      icon: ChartNoAxesCombined,
-                      tone: "bg-violet-50 text-violet-600",
-                    },
-                    {
-                      label: "Delivered",
-                      value: orders.filter(
-                        (order) => order.status === "Delivered" || order.status === "Completed",
-                      ).length,
-                      icon: Truck,
-                      tone: "bg-teal-50 text-teal-600",
-                    },
-                  ].map(({ label, value, icon: Icon, tone }) => (
-                    <div
-                      key={label}
-                      className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm"
-                    >
-                      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${tone}`}>
-                        <Icon className="h-5 w-5" aria-hidden="true" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-medium text-slate-500">{label}</p>
-                        <p className="mt-0.5 text-2xl font-semibold leading-none text-slate-950">
-                          {value}
-                        </p>
-                      </div>
-                    </div>
-                  </section>
-                </>
-              )}
-
-              {tab === "subcategories" && (
-                <CategoryManagement
-                  view="subcategories"
-                  selectedCategoryId={selectedSubcategoryParentId}
-                  onManageSubcategories={(catId) => setSelectedSubcategoryParentId(catId)}
-                  categories={categories}
-                  subcategories={subcategories}
-                  products={products}
-                  onCatalogMutated={async () => {
-                    await refreshCatalogFromServer();
-                  }}
-                  onNotice={setNotice}
-                />
-              )}
 
               {tab === "orders" && (
                 <section className="mt-6 space-y-5">
@@ -2274,17 +2148,17 @@ export default function AdminDashboard() {
                   <label className="label-text">
                     Section heading
                     <input
-                      name="categorySectionTitle"
+                      name="homeCategoryTitle"
                       required
-                      defaultValue={settings.categorySectionTitle}
+                      defaultValue={settings.homeCategoryTitle}
                       className="field mt-1"
                     />
                   </label>
                   <label className="label-text sm:col-span-2">
                     Section subtitle
                     <textarea
-                      name="categorySectionSubtitle"
-                      defaultValue={settings.categorySectionSubtitle}
+                      name="homeCategorySubtitle"
+                      defaultValue={settings.homeCategorySubtitle}
                       className="field mt-1"
                     />
                   </label>

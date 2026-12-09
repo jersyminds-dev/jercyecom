@@ -5,7 +5,6 @@ import {
   deleteCategory,
   deleteProduct,
   deleteSubcategory,
-  getHomepageCategories,
   getUniqueCategories,
   saveCategory,
   saveCategorySubcategoryGroups,
