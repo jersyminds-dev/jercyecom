@@ -4,6 +4,45 @@ import { removeDemoCatalogEntries } from "@/lib/demo-data-ids";
 import type { CatalogSnapshot } from "@/lib/types";
 
 describe("legacy catalog migration", () => {
+  it("accepts arbitrary text in product SKU and barcode fields", () => {
+    const catalog = {
+      categories: [
+        {
+          id: "cat-test",
+          slug: "test",
+          name: "Test",
+          description: "",
+          image: "",
+        },
+      ],
+      subcategories: [],
+      products: [
+        {
+          id: "prod-test",
+          slug: "test-product",
+          name: "Test product",
+          categorySlug: "test",
+          price: 100,
+          images: [],
+          description: "",
+          sizes: [],
+          colors: [],
+          badges: [],
+          sku: " SKU /#_1! ",
+          barcode: "Base barcode # / 001",
+        },
+      ],
+    };
+
+    expect(isCatalogSnapshot(catalog)).toBe(true);
+    expect(
+      isCatalogSnapshot({
+        ...catalog,
+        products: [{ ...catalog.products[0], sku: 42 }],
+      }),
+    ).toBe(false);
+  });
+
   it("accepts optional menu headings on subcategories", () => {
     const catalog: CatalogSnapshot = {
       categories: [

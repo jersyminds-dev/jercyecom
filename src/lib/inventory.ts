@@ -8,22 +8,47 @@ export function slugifyProduct(value: string): string {
 }
 
 function codeSegment(value: string, maxLen = 4): string {
-  const cleaned = value
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, "");
+  const cleaned = value.toUpperCase().replace(/[^A-Z0-9]+/g, "");
   return cleaned.slice(0, maxLen) || "ITEM";
 }
 
-export function generateVariantSku(productName: string, color: string, size: string): string {
-  const namePart = productName
-    .trim()
-    .split(/\s+/)
-    .map((w) => codeSegment(w, 2))
-    .join("")
-    .slice(0, 4) || "PRD";
+export function generateVariantSku(
+  productName: string,
+  color: string,
+  size: string,
+  baseSku?: string,
+): string {
+  const namePart =
+    productName
+      .trim()
+      .split(/\s+/)
+      .map((w) => codeSegment(w, 2))
+      .join("")
+      .slice(0, 4) || "PRD";
+  const basePart = baseSku?.trim().toUpperCase() || namePart;
   const colorPart = codeSegment(color, 4);
   const sizePart = codeSegment(size, 4);
-  return `${namePart}-${colorPart}-${sizePart}`;
+  return `${basePart}-${colorPart}-${sizePart}`;
+}
+
+export function generateUniqueVariantSku(
+  productName: string,
+  color: string,
+  size: string,
+  baseSku: string,
+  reservedSkus: Iterable<string>,
+): string {
+  const base = generateVariantSku(productName, color, size, baseSku);
+  const used = new Set(Array.from(reservedSkus, (sku) => sku.trim().toUpperCase()));
+  if (!used.has(base.toUpperCase())) return base;
+
+  let suffix = 2;
+  let candidate = `${base}-${suffix}`;
+  while (used.has(candidate.toUpperCase())) {
+    suffix += 1;
+    candidate = `${base}-${suffix}`;
+  }
+  return candidate;
 }
 
 export function generateVariantBarcode(): string {
@@ -40,10 +65,7 @@ export function calculateTotalStock(variants: ProductVariant[] | undefined): num
   }, 0);
 }
 
-export function validateProductPrice(
-  originalPrice: number,
-  salePrice: number,
-): string | null {
+export function validateProductPrice(originalPrice: number, salePrice: number): string | null {
   if (!Number.isFinite(originalPrice) || originalPrice < 0) {
     return "Original price must be a non-negative number.";
   }
@@ -114,6 +136,8 @@ export function deriveColorsFromVariants(
 
 export function generateVariantCombinations(options: {
   productName: string;
+  baseSku?: string;
+  reservedSkus?: string[];
   sizes: string[];
   colors: string[];
   originalPrice: number;
@@ -125,7 +149,9 @@ export function generateVariantCombinations(options: {
 }): ProductVariant[] {
   const existing = options.existingVariants ?? [];
   const existingByKey = new Map<string, ProductVariant>();
-  const usedSkus = new Set<string>();
+  const usedSkus = new Set(
+    (options.reservedSkus ?? []).map((sku) => sku.trim().toUpperCase()).filter(Boolean),
+  );
 
   for (const v of existing) {
     existingByKey.set(`${v.size.trim().toLowerCase()}::${v.color.trim().toLowerCase()}`, v);
@@ -141,12 +167,13 @@ export function generateVariantCombinations(options: {
       const key = `${cleanSize.toLowerCase()}::${cleanColor.toLowerCase()}`;
       if (existingByKey.has(key)) continue;
 
-      let sku = generateVariantSku(options.productName, cleanColor, cleanSize);
-      let suffix = 2;
-      while (usedSkus.has(sku.toUpperCase())) {
-        sku = `${generateVariantSku(options.productName, cleanColor, cleanSize)}-${suffix}`;
-        suffix += 1;
-      }
+      const sku = generateUniqueVariantSku(
+        options.productName,
+        cleanColor,
+        cleanSize,
+        options.baseSku ?? "",
+        usedSkus,
+      );
       usedSkus.add(sku.toUpperCase());
 
       const variant: ProductVariant = {
