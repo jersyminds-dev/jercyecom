@@ -15,7 +15,7 @@ export async function sendOwnerNotification(notification: OwnerNotification): Pr
   const from = process.env["RESEND_FROM_EMAIL"];
   if (!smtpReady && (!apiKey || !from)) return false;
 
-  let recipient: string;
+  let recipient = "";
   try {
     const collection = await getSettingsCollection();
     const savedSettings = await collection.findOne({ _id: "store-settings" });
