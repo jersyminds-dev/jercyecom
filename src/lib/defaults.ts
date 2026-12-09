@@ -42,6 +42,8 @@ export const DEFAULT_SETTINGS: WebsiteSettings = {
   announcement: "",
   heroTitle: "",
   heroSubtitle: "",
+  categorySectionTitle: "Shop by Category",
+  categorySectionSubtitle: "Find the products and categories available in our store.",
   contactEmail: "",
   contactPhone: "",
   contactAddress: "",

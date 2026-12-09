@@ -4,6 +4,7 @@ import {
   deleteCategory,
   deleteProduct,
   deleteSubcategory,
+  getHomepageCategories,
   getUniqueCategories,
   saveCategory,
   saveCategorySubcategoryGroups,
@@ -54,6 +55,45 @@ describe("admin subcategories", () => {
         { ...category, id: "cat-another-category", slug: "women", name: "Women" },
       ]).map((item) => item.id),
     ).toEqual(["cat-unique-category", "cat-another-category"]);
+  });
+
+  it("shows only selected active homepage categories in display order", () => {
+    const categories: Category[] = [
+      {
+        id: "cat-women-home",
+        slug: "women-home",
+        name: "Women",
+        description: "",
+        image: "",
+        displayOrder: 2,
+      },
+      {
+        id: "cat-men-home",
+        slug: "men-home",
+        name: "Men",
+        description: "",
+        image: "",
+        displayOrder: 1,
+      },
+      {
+        id: "cat-inactive-home",
+        slug: "inactive-home",
+        name: "Inactive",
+        description: "",
+        image: "",
+        displayOrder: 0,
+        isActive: false,
+      },
+    ];
+
+    expect(getHomepageCategories(categories).map((category) => category.id)).toEqual([
+      "cat-men-home",
+      "cat-women-home",
+    ]);
+    expect(
+      getHomepageCategories(categories, ["cat-women-home"]).map((category) => category.id),
+    ).toEqual(["cat-women-home"]);
+    expect(getHomepageCategories(categories, [])).toEqual([]);
   });
 
   it("prevents creating a second category with the same slug", async () => {

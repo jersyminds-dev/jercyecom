@@ -14,7 +14,7 @@ export async function GET() {
     if (!doc) return Response.json({ settings: DEFAULT_SETTINGS });
     const { _id: _omit, ...settings } = doc;
     void _omit;
-    return Response.json({ settings });
+    return Response.json({ settings: { ...DEFAULT_SETTINGS, ...settings } });
   } catch (error) {
     console.error("GET /api/settings error:", error instanceof Error ? error.name : error);
     return Response.json({ error: "Could not load store settings." }, { status: 503 });
@@ -38,7 +38,7 @@ export async function PUT(request: Request) {
     const base = existing
       ? (({ _id: _omit, ...rest }) => (void _omit, rest))(existing)
       : DEFAULT_SETTINGS;
-    const next: WebsiteSettings = { ...base, ...body };
+    const next: WebsiteSettings = { ...DEFAULT_SETTINGS, ...base, ...body };
     await col.updateOne({ _id: SETTINGS_ID }, { $set: next }, { upsert: true });
     return Response.json({ settings: next });
   } catch (error) {
