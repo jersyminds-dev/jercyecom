@@ -104,7 +104,7 @@ const settingsWithoutDemo = {
       : savedSettings.contactPhone,
   contactAddress:
     savedSettings.contactAddress ===
-      "JERZCRAFT Sportswear, Plot 14, Textile Park Road, Surat, Gujarat 395002" ||
+      "JERCYMINDS Sportswear, Plot 14, Textile Park Road, Surat, Gujarat 395002" ||
     savedSettings.contactAddress ===
       "JERZOVA Sportswear, Plot 14, Textile Park Road, Surat, Gujarat 395002"
       ? DEFAULT_SETTINGS.contactAddress

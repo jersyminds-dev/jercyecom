@@ -19,13 +19,13 @@ export async function sendOwnerNotification(notification: OwnerNotification): Pr
   try {
     const collection = await getSettingsCollection();
     const savedSettings = await collection.findOne({ _id: "store-settings" });
-    recipient = (savedSettings?.contactEmail ?? DEFAULT_SETTINGS.contactEmail).trim();
+    const configured = (savedSettings?.contactEmail ?? DEFAULT_SETTINGS.contactEmail).trim();
+    if (configured) recipient = configured;
   } catch (error) {
     console.error(
       "Could not load owner notification recipient:",
       error instanceof Error ? error.name : error,
     );
-    return false;
   }
   if (!recipient) return false;
 

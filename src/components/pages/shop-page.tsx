@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { SearchX } from "lucide-react";
+import { Filter, Search, SearchX } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { ProductCard } from "@/components/site/product-card";
+import { ProductGrid } from "@/components/site/product-card";
 import { SiteLayout } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { getActiveSubcategoriesForCategory, isCategoryActive } from "@/lib/category-helpers";
 import { calculateTotalStock } from "@/lib/inventory";
 import { getUniqueCategories, useStore } from "@/lib/store";
@@ -135,33 +135,49 @@ export function ShopPage() {
 
   const activeCategory = categories.find((c) => c.slug === category);
   const categorySubcategories = useMemo(
-    () => (activeCategory ? getActiveSubcategoriesForCategory(subcategories, activeCategory.id) : []),
+    () =>
+      activeCategory ? getActiveSubcategoriesForCategory(subcategories, activeCategory.id) : [],
     [activeCategory, subcategories],
   );
   const allSizes = useMemo(() => Array.from(new Set(products.flatMap((p) => p.sizes))), [products]);
-  const allColors = useMemo(() => Array.from(new Set(products.flatMap((p) => p.colors))), [products]);
+  const allColors = useMemo(
+    () => Array.from(new Set(products.flatMap((p) => p.colors))),
+    [products],
+  );
 
   useEffect(() => {
     setQuery(initialQuery);
   }, [initialQuery]);
 
-  const setParams = (next: { q?: string; category?: string; subcategoryId?: string }) => {
+  const setParams = (next: {
+    q?: string;
+    category?: string;
+    subcategoryId?: string;
+    item?: string;
+  }) => {
     const params = new URLSearchParams(searchParams.toString());
     if (next.q !== undefined) {
       if (next.q) params.set("q", next.q);
       else params.delete("q");
     }
     if (next.category !== undefined) {
-      if (next.category) params.set("category", next.category);
-      else {
+      if (next.category) {
+        params.set("category", next.category);
+        params.delete("item");
+      } else {
         params.delete("category");
         params.delete("subcategory");
+        params.delete("item");
       }
       if (next.subcategoryId === undefined) params.delete("subcategory");
     }
     if (next.subcategoryId !== undefined) {
       if (next.subcategoryId) params.set("subcategory", next.subcategoryId);
       else params.delete("subcategory");
+    }
+    if (next.item !== undefined) {
+      if (next.item) params.set("item", next.item);
+      else params.delete("item");
     }
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
@@ -220,16 +236,20 @@ export function ShopPage() {
     sort,
   ]);
 
-const activeSubcategory = subcategories.find((sub) => sub.id === subcategoryId);
-const pageTitle = activeSubcategory?.name ?? activeCategory?.name ?? (item || "Shop All Sportswear");
+  const activeSubcategory = subcategories.find((sub) => sub.id === subcategoryId);
+  const pageTitle =
+    activeSubcategory?.name ?? activeCategory?.name ?? (item || "Shop All Sportswear");
 
   return (
     <SiteLayout>
-      <div className="bg-charcoal py-10">
-        <div className="container-page">
+      <div className="relative isolate overflow-hidden bg-charcoal py-8 text-white">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-2/5 bg-[radial-gradient(ellipse_at_100%_45%,rgba(37,99,235,0.24),transparent_62%)]"
+        />
+        <div className="container-page relative max-w-6xl">
           <h1 className="font-display text-4xl font-extrabold text-white sm:text-5xl">
-            {activeSubcategory?.name ??
-              (activeCategory ? activeCategory.name : "Shop All Sportswear")}
+            {pageTitle}
           </h1>
           <p className="mt-2 text-sm text-white/70">
             {activeCategory
@@ -241,188 +261,215 @@ const pageTitle = activeSubcategory?.name ?? activeCategory?.name ?? (item || "S
         </div>
       </div>
 
-      <div className="container-page py-10">
-        {/* Filters */}
-        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 lg:flex-row lg:items-center">
-          <form
-            className="relative flex-1"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setParams({ q: query });
-            }}
+      <div className="container-page max-w-6xl py-7 sm:py-9">
+        <div className="space-y-3">
+          <section
+            aria-label="Search and sort products"
+            className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4"
           >
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onBlur={() => setParams({ q: query })}
-              placeholder="Search products…"
-              aria-label="Search products"
-              className="field pr-24"
-            />
-            <Button type="submit" size="sm" className="absolute right-1.5 top-1/2 -translate-y-1/2">
-              Search
-            </Button>
-          </form>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setParams({ category: "", subcategoryId: "" })}
-              className={cn(
-                "rounded-full border px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors",
-                !hasSpecificPointFilter
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-background text-foreground hover:border-primary hover:text-primary",
-              )}
-            >
-              All
-            </button>
-            {displayCategories.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() =>
-                  setParams({
-                    category: c.slug,
-                    subcategoryId: "",
-                  })
-                }
-                className={cn(
-                  "rounded-full border px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors",
-                  category === c.slug && !item
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background text-foreground hover:border-primary hover:text-primary",
-                )}
+            <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(14rem,1fr)_auto_auto]">
+              <form
+                role="search"
+                className="group relative flex h-11 min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-1.5 transition-all focus-within:border-primary/50 focus-within:bg-white focus-within:shadow-[0_0_0_4px_rgba(37,99,235,0.1)] md:order-1"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setParams({ q: query });
+                }}
               >
-                {c.name}
-              </button>
-          ))}
-        </div>
+                <Search
+                  aria-hidden="true"
+                  className="ml-2 h-4 w-4 shrink-0 text-slate-400 transition-colors group-focus-within:text-primary"
+                />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onBlur={() => setParams({ q: query })}
+                  placeholder="Search products…"
+                  aria-label="Search products"
+                  className="h-full min-w-0 flex-1 border-0 bg-transparent px-1 text-sm text-foreground outline-none placeholder:text-slate-400 focus:ring-0"
+                />
+                <Button
+                  type="submit"
+                  size="sm"
+                  className="h-10 shrink-0 gap-2 rounded-lg bg-primary px-4 text-primary-foreground shadow-sm transition-colors hover:bg-primary-dark"
+                >
+                  <Search aria-hidden="true" className="h-4 w-4" />
+                  Search
+                </Button>
+              </form>
+              <div
+                role="group"
+                aria-label="Browse product categories"
+                className="flex min-w-0 items-center gap-1.5 overflow-x-auto rounded-xl bg-slate-50 p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:order-3 md:col-span-2 lg:order-2 lg:col-span-1"
+              >
+                <button
+                  type="button"
+                  aria-pressed={!hasSpecificPointFilter}
+                  onClick={() => setParams({ category: "", subcategoryId: "", item: "" })}
+                  className={cn(
+                    "shrink-0 rounded-full border px-3.5 py-2 text-xs font-bold tracking-normal transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
+                    !hasSpecificPointFilter
+                      ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                      : "border-transparent bg-white text-foreground shadow-sm hover:border-primary/30 hover:text-primary",
+                  )}
+                >
+                  All
+                </button>
+                {displayCategories.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-pressed={category === c.slug && !item}
+                    onClick={() =>
+                      setParams({
+                        category: c.slug,
+                        subcategoryId: "",
+                      })
+                    }
+                    className={cn(
+                      "shrink-0 rounded-full border px-3.5 py-2 text-xs font-bold tracking-normal transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
+                      category === c.slug && !item
+                        ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                        : "border-transparent bg-white text-foreground shadow-sm hover:border-primary/30 hover:text-primary",
+                    )}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+              <div className="flex min-w-0 items-center gap-2 md:order-2 md:w-64 lg:order-3">
+                <select
+                  aria-label="Sort products"
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value as SortKey)}
+                  className="field h-11 min-w-0 flex-1 rounded-xl border-slate-200 bg-white text-sm"
+                >
+                  <option value="featured">Featured first</option>
+                  <option value="price-asc">Price: Low to High</option>
+                  <option value="price-desc">Price: High to Low</option>
+                  <option value="name">Name: A–Z</option>
+                </select>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-11 shrink-0 gap-2 rounded-xl border-slate-200 bg-white px-3 text-sm font-semibold shadow-sm hover:border-primary/40 hover:text-primary"
+                    >
+                      <Filter aria-hidden="true" className="h-4 w-4" />
+                      Filter
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    align="end"
+                    className="max-h-[min(28rem,80vh)] w-[min(22rem,calc(100vw-2rem))] space-y-3 overflow-y-auto rounded-xl p-4"
+                  >
+                    {categorySubcategories.length > 0 && (
+                      <select
+                        aria-label="Filter by subcategory"
+                        value={subcategoryId}
+                        onChange={(e) => setParams({ subcategoryId: e.target.value })}
+                        className="field h-10 w-full rounded-lg border-slate-200 bg-white text-sm"
+                      >
+                        <option value="">All Subcategories</option>
+                        {categorySubcategories.map((sub) => (
+                          <option key={sub.id} value={sub.id}>
+                            {sub.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <select
+                      aria-label="Filter by size"
+                      value={sizeFilter}
+                      onChange={(e) => setSizeFilter(e.target.value)}
+                      className="field h-10 w-full rounded-lg border-slate-200 bg-white text-sm"
+                    >
+                      <option value="">All Sizes</option>
+                      {allSizes.map((s) => (
+                        <option key={s} value={s}>
+                          Size: {s}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label="Filter by colour"
+                      value={colorFilter}
+                      onChange={(e) => setColorFilter(e.target.value)}
+                      className="field h-10 w-full rounded-lg border-slate-200 bg-white text-sm"
+                    >
+                      <option value="">All Colours</option>
+                      {allColors.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label="Filter by price range"
+                      value={priceRange}
+                      onChange={(e) =>
+                        setPriceRange(
+                          e.target.value as "" | "under-1000" | "1000-1999" | "2000-plus",
+                        )
+                      }
+                      className="field h-10 w-full rounded-lg border-slate-200 bg-white text-sm"
+                    >
+                      <option value="">Any Price</option>
+                      <option value="under-1000">Under ₹1,000</option>
+                      <option value="1000-1999">₹1,000 – ₹1,999</option>
+                      <option value="2000-plus">₹2,000+</option>
+                    </select>
+                    <label className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition-colors hover:border-primary/40 hover:bg-primary/[0.03]">
+                      <input
+                        type="checkbox"
+                        checked={inStockOnly}
+                        onChange={(e) => setInStockOnly(e.target.checked)}
+                        className="h-4 w-4 accent-primary"
+                      />
+                      In Stock Only
+                    </label>
+                  </PopoverContent>
+                </Popover>
+              </div>
+            </div>
+          </section>
 
-        <select
-          aria-label="Sort products"
-          value={sort}
-          onChange={(e) => setSort(e.target.value as SortKey)}
-          className="field w-auto lg:ml-auto"
-        >
-          <option value="featured">Featured first</option>
-          <option value="price-asc">Price: Low to High</option>
-          <option value="price-desc">Price: High to Low</option>
-          <option value="name">Name: A–Z</option>
-        </select>
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
-        {categorySubcategories.length > 0 && (
-          <select
-            aria-label="Filter by subcategory"
-            value={subcategoryId}
-            onChange={(e) => setParams({ subcategoryId: e.target.value })}
-            className="field w-auto text-xs"
-          >
-            <option value="">All Subcategories</option>
-            {categorySubcategories.map((sub) => (
-              <option key={sub.id} value={sub.id}>
-                {sub.name}
-              </option>
-            ))}
-          </select>
-        )}
-        <select
-          aria-label="Filter by size"
-          value={sizeFilter}
-          onChange={(e) => setSizeFilter(e.target.value)}
-          className="field w-auto text-xs"
-        >
-          <option value="">All Sizes</option>
-          {allSizes.map((s) => (
-            <option key={s} value={s}>
-              Size: {s}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Filter by colour"
-          value={colorFilter}
-          onChange={(e) => setColorFilter(e.target.value)}
-          className="field w-auto text-xs"
-        >
-          <option value="">All Colours</option>
-          {allColors.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Filter by price range"
-          value={priceRange}
-          onChange={(e) =>
-            setPriceRange(e.target.value as "" | "under-1000" | "1000-1999" | "2000-plus")
-          }
-          className="field w-auto text-xs"
-        >
-          <option value="">Any Price</option>
-          <option value="under-1000">Under ₹1,000</option>
-          <option value="1000-1999">₹1,000 – ₹1,999</option>
-          <option value="2000-plus">₹2,000+</option>
-        </select>
-        <label className="flex items-center gap-1.5 px-2 text-xs font-semibold">
-          <input
-            type="checkbox"
-            checked={inStockOnly}
-            onChange={(e) => setInStockOnly(e.target.checked)}
-          />
-          In Stock Only
-        </label>
-      </div>
-
-      <p className="mt-6 text-sm text-muted-foreground">
-        {filtered.length} {filtered.length === 1 ? "product" : "products"}
-        {item ? ` in ${pageTitle}` : ""}
-      </p>
-
-      {filtered.length === 0 ? (
-        <div className="mt-10 flex flex-col items-center gap-4 rounded-xl border border-dashed border-border py-20 text-center">
-          <SearchX className="h-10 w-10 text-muted-foreground" />
-          <p className="font-display text-xl font-bold uppercase">
-            {item ? `No products in ${pageTitle} yet` : "No products found"}
+          <p className="mt-6 text-sm font-medium text-muted-foreground" aria-live="polite">
+            {filtered.length} {filtered.length === 1 ? "product" : "products"}
+            {item ? ` in ${pageTitle}` : ""}
           </p>
-          <p className="max-w-sm text-sm text-muted-foreground">
-            {item
-              ? "Products for this section are coming soon, or you can browse all available sportswear."
-              : "Try a different search term or browse all categories."}
-          </p>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setQuery("");
-              setParams({ q: "", category: "", subcategoryId: "" });
-            }}
-          >
-            Browse all sportswear
-          </Button>
-        </div>
-      ) : (
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-          {filtered.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-        </div>
-      )}
 
-      <div className="mt-14 rounded-xl bg-charcoal p-8 text-center">
-        <h2 className="font-display text-2xl font-extrabold text-white sm:text-3xl">
-          Need your team's identity on these?
-        </h2>
-        <p className="mx-auto mt-2 max-w-md text-sm text-white/70">
-          Customise colours, logo, names and numbers with a minimum order of just 20 pieces.
-        </p>
-        <Button asChild className="mt-5">
-          <Link href="/custom-teamwear">Design Custom Teamwear</Link>
-        </Button>
+          {filtered.length === 0 ? (
+            <div className="mt-6 flex flex-col items-center gap-4 rounded-xl border border-dashed border-border py-20 text-center">
+              <SearchX className="h-10 w-10 text-muted-foreground" />
+              <p className="font-sans text-xl font-semibold">
+                {item ? `No products in ${pageTitle} yet` : "No products found"}
+              </p>
+              <p className="max-w-sm text-sm text-muted-foreground">
+                {item
+                  ? "Products for this section are coming soon, or you can browse all available sportswear."
+                  : "Try a different search term or browse all categories."}
+              </p>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setQuery("");
+                  setParams({ q: "", category: "", subcategoryId: "" });
+                }}
+              >
+                Browse all sportswear
+              </Button>
+            </div>
+          ) : (
+            <ProductGrid
+              products={filtered}
+              layout="standard"
+              className="mt-6 lg:grid-cols-3 2xl:grid-cols-4"
+            />
+          )}
+        </div>
       </div>
-    </div>
-  </SiteLayout >
-);
+    </SiteLayout>
+  );
 }

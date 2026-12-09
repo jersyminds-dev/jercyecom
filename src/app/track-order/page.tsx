@@ -107,7 +107,7 @@ function TrackOrderContent() {
                                 <p className="text-xs font-bold uppercase tracking-wider text-primary">
                                     {match.kind === "custom" ? "Custom Teamwear Order" : "Standard Order"}
                                 </p>
-                                <h2 className="font-display text-2xl font-extrabold">{match.order.id}</h2>
+                                <h2 className="font-sans text-2xl font-bold">{match.order.id}</h2>
                                 <p className="text-xs text-muted-foreground">
                                     Placed on {new Date(match.order.createdAt).toLocaleDateString("en-IN")} ·{" "}
                                     {match.order.customer.name}
@@ -166,7 +166,7 @@ function TrackOrderContent() {
                                         <span>
                                             {item.name} ({item.color} / {item.size}) × {item.qty}
                                         </span>
-                                        <span className="font-semibold">{formatINR(item.price * item.qty)}</span>
+                                        <span className="price">{formatINR(item.price * item.qty)}</span>
                                     </div>
                                 ))}
                                 <div className="flex justify-between border-t border-border pt-2 font-bold">
