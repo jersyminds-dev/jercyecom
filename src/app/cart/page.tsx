@@ -154,7 +154,7 @@ export default function CartPage() {
                 <span className="font-medium text-foreground">Shopping Cart</span>
               </nav>
               <p className="mb-1 text-xs font-bold uppercase tracking-[0.18em] text-primary">
-                JERSEYMINDS STORE
+                JERCYMINDS STORE
               </p>
               <h1 className="font-display text-4xl font-extrabold leading-none sm:text-5xl">
                 {confirmation ? "Order submitted successfully!" : "Your cart"}

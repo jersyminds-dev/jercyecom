@@ -180,10 +180,10 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Why JERSEYMINDS */}
+      {/* Why JERCYMINDS */}
       <section ref={whySectionRef} className="container-page py-16">
         <SectionHeader
-          title="Why Choose JERSEYMINDS"
+          title="Why Choose JERCYMINDS"
           subtitle="Built by sportswear specialists who supply teams, clubs and academies."
         />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">

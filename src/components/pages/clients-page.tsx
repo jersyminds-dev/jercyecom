@@ -61,7 +61,7 @@ export function ClientsPage() {
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Our community</p>
         <h1 className="mt-2 font-display text-4xl font-extrabold sm:text-5xl">Our Clients</h1>
         <p className="mx-auto mt-3 max-w-2xl text-sm text-muted-foreground sm:text-base">
-          Teams and organizations who trust JERSEYMINDS for their sportswear.
+          Teams and organizations who trust JERCYMINDS for their sportswear.
         </p>
       </header>
 

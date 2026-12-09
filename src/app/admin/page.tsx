@@ -526,7 +526,7 @@ export default function AdminDashboard() {
               </span>
               <span>
                 <span className="block font-display text-lg font-extrabold tracking-wider">
-                  JERSEYMINDS
+                  JERCYMINDS
                 </span>
                 <span className="block text-[11px] text-white/55">Store administration</span>
               </span>
@@ -633,7 +633,7 @@ export default function AdminDashboard() {
                 </button>
               ))}
               <div className="mt-auto border-t border-slate-100 px-3 pt-4">
-                <p className="text-xs font-semibold text-slate-700">JERSEYMINDS Admin</p>
+                <p className="text-xs font-semibold text-slate-700">JERCYMINDS Admin</p>
                 <p className="mt-1 text-[11px] text-slate-400">Store management</p>
               </div>
             </nav>
