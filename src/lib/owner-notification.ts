@@ -1,30 +1,42 @@
 import { DEFAULT_SETTINGS } from "./defaults";
+import { isSmtpConfigured, sendSmtpMail } from "./mailer";
 import { getSettingsCollection } from "./mongodb";
 
 interface OwnerNotification {
   subject: string;
   text: string;
+  html?: string;
   replyTo?: string;
 }
 
 export async function sendOwnerNotification(notification: OwnerNotification): Promise<boolean> {
-  const apiKey = process.env["RESEND_API_KEY"];
-  const from = process.env["RESEND_FROM_EMAIL"];
-  if (!apiKey || !from) return false;
-
-  let recipient: string;
+  let recipient = (process.env["SMTP_USER"] ?? "").trim();
   try {
     const collection = await getSettingsCollection();
     const savedSettings = await collection.findOne({ _id: "store-settings" });
-    recipient = (savedSettings?.contactEmail ?? DEFAULT_SETTINGS.contactEmail).trim();
+    const configured = (savedSettings?.contactEmail ?? DEFAULT_SETTINGS.contactEmail).trim();
+    if (configured) recipient = configured;
   } catch (error) {
     console.error(
       "Could not load owner notification recipient:",
       error instanceof Error ? error.name : error,
     );
-    return false;
   }
   if (!recipient) return false;
+
+  if (isSmtpConfigured()) {
+    return sendSmtpMail({
+      to: recipient,
+      subject: notification.subject,
+      text: notification.text,
+      ...(notification.html ? { html: notification.html } : {}),
+      ...(notification.replyTo ? { replyTo: notification.replyTo } : {}),
+    });
+  }
+
+  const apiKey = process.env["RESEND_API_KEY"];
+  const from = process.env["RESEND_FROM_EMAIL"];
+  if (!apiKey || !from) return false;
 
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",

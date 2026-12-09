@@ -78,7 +78,7 @@ export function AboutUsPage() {
                 Made for the love of the game.
               </h1>
               <p className="mt-6 max-w-xl text-base leading-7 text-white/75 sm:text-lg sm:leading-8">
-                JERZCRAFT helps athletes, clubs and teams find sportswear and equipment that feels
+                JERCYMINDS helps athletes, clubs and teams find sportswear and equipment that feels
                 right for the way they play. From everyday training to match day, we make it easier
                 to get your team ready.
               </p>
@@ -104,7 +104,7 @@ export function AboutUsPage() {
               <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-white/5 shadow-2xl">
                 <Image
                   src="/images/about-us.jpg"
-                  alt="The JERZCRAFT team at their showroom, surrounded by sports awards and certificates."
+                  alt="The JERCYMINDS team at their showroom, surrounded by sports awards and certificates."
                   width={1152}
                   height={864}
                   loading="eager"
@@ -145,7 +145,7 @@ export function AboutUsPage() {
           <div className="container-page">
             <div className="mx-auto max-w-2xl text-center">
               <p className="text-sm font-bold uppercase tracking-[0.2em] text-primary">
-                The JERZCRAFT difference
+                The JERCYMINDS difference
               </p>
               <h2 className="mt-3 font-display text-4xl font-bold uppercase text-charcoal sm:text-5xl">
                 Here for your next big moment

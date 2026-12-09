@@ -7,7 +7,7 @@ import { useStore } from "@/lib/store";
 const FOOTER_CONTACT_FALLBACK = {
   phone: "+91 98765 43210",
   email: "hello@jerzova.com",
-  address: "JERZCRAFT Sportswear, Plot 14, Textile Park Road, Surat, Gujarat 395002",
+  address: "JERCYMINDS Sportswear, Plot 14, Textile Park Road, Surat, Gujarat 395002",
 } as const;
 
 export function Footer() {
@@ -105,7 +105,7 @@ export function Footer() {
 
       <div className="border-t border-white/10">
         <div className="container-page flex flex-col items-center justify-between gap-2 py-5 text-xs text-white/50 sm:flex-row">
-          <span>© {new Date().getFullYear()} JERZCRAFT. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} JERCYMINDS. All rights reserved.</span>
           <span>Our team will contact you to confirm submitted orders.</span>
         </div>
       </div>
