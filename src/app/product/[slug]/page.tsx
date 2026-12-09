@@ -130,22 +130,22 @@ export default function ProductPage() {
 
   return (
     <SiteLayout className={productTypography}>
-      <section className="bg-[#f7f8fa] py-5 sm:py-8 lg:py-10">
+      <section className="bg-[#f7f8fa] py-3 sm:py-5 lg:py-6">
         <div className="container-page">
-          <div className="mb-5 sm:mb-7">
+          <div className="mb-3 sm:mb-4">
             <BackButton fallbackHref={fallbackBackHref} />
           </div>
 
-          <div className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(380px,0.92fr)] lg:gap-10">
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.04fr)_minmax(380px,0.96fr)] lg:gap-8">
             <div className="min-w-0 lg:flex lg:flex-col">
               <div
                 className={cn(
-                  "grid gap-3 lg:min-h-0 lg:flex-1 lg:gap-4",
-                  images.length > 1 && "lg:grid-cols-[76px_minmax(0,1fr)]",
+                  "grid gap-3 lg:h-[min(calc(100svh-11rem),540px)] lg:gap-3.5",
+                  images.length > 1 && "lg:grid-cols-[64px_minmax(0,1fr)]",
                 )}
               >
                 {images.length > 1 && (
-                  <div className="hidden max-h-[min(70vw,690px)] flex-col justify-center gap-3 overflow-y-auto lg:flex">
+                  <div className="hidden h-full flex-col justify-start gap-2.5 overflow-y-auto lg:flex">
                     {images.map((image, index) => (
                       <button
                         key={`${image}-${index}`}
@@ -169,7 +169,7 @@ export default function ProductPage() {
                 )}
 
                 <div
-                  className="group relative overflow-hidden rounded-2xl border border-border/70 bg-white shadow-sm sm:rounded-3xl lg:h-full"
+                  className="group relative overflow-hidden rounded-2xl border border-border/70 bg-white shadow-sm sm:rounded-3xl lg:h-full lg:min-h-0"
                   onTouchStart={(event) => {
                     touchStartX.current = event.touches[0]?.clientX ?? null;
                   }}
@@ -279,7 +279,7 @@ export default function ProductPage() {
               )}
             </div>
 
-            <div className="rounded-2xl border border-border/80 bg-white p-4 shadow-sm sm:rounded-3xl sm:p-5 lg:sticky lg:top-6 lg:p-6">
+            <div className="rounded-2xl border border-border/80 bg-white p-4 shadow-sm sm:rounded-3xl sm:p-5 lg:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">
                   {category?.name ?? "Sportswear"}
@@ -291,30 +291,30 @@ export default function ProductPage() {
                 )}
               </div>
 
-              <h1 className="font-display mt-2 text-4xl font-extrabold uppercase leading-[0.98] tracking-tight">
+              <h1 className="font-display mt-1.5 text-3xl font-extrabold uppercase leading-[1.02] tracking-tight sm:text-[32px]">
                 {product.name}
               </h1>
               {product.rating != null && product.reviews != null && (
-                <div className="mt-3 inline-flex items-center gap-1.5 text-sm">
+                <div className="mt-2 inline-flex items-center gap-1.5 text-sm">
                   <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
                   <span className="font-semibold">{product.rating.toFixed(1)}</span>
                   <span className="text-muted-foreground">({product.reviews} reviews)</span>
                 </div>
               )}
-              <p className="mt-3 max-w-xl text-sm leading-5 text-muted-foreground">
+              <p className="mt-2 line-clamp-2 max-w-xl text-sm leading-5 text-muted-foreground">
                 {product.description}
               </p>
 
-              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-border/70 py-3">
-                <span className="price-featured tracking-tight text-foreground">
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-border/70 py-2.5">
+                <span className="text-2xl font-extrabold tracking-tight text-foreground tabular-nums">
                   {formatINR(displayPrice)}
                 </span>
                 {displayComparePrice != null && displayComparePrice > displayPrice && (
                   <>
-                    <span className="text-base text-muted-foreground line-through">
+                    <span className="text-sm text-muted-foreground line-through tabular-nums">
                       {formatINR(displayComparePrice)}
                     </span>
-                    <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
+                    <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
                       Save{" "}
                       {Math.round(
                         ((displayComparePrice - displayPrice) / displayComparePrice) * 100,
@@ -326,12 +326,12 @@ export default function ProductPage() {
               </div>
 
               {hasVariants && (
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
                   {selectedVariant ? (
                     <>
                       <span
                         className={cn(
-                          "rounded-full px-2.5 py-1 font-bold",
+                          "rounded-full px-2.5 py-0.5 font-bold",
                           variantStatus === "Available"
                             ? "bg-emerald-100 text-emerald-700"
                             : variantStatus === "Low Stock"
@@ -350,14 +350,14 @@ export default function ProductPage() {
                       </span>
                     </>
                   ) : (
-                    <span className="rounded-full bg-slate-200 px-2.5 py-1 font-bold text-slate-600">
+                    <span className="rounded-full bg-slate-200 px-2.5 py-0.5 font-bold text-slate-600">
                       Combination unavailable
                     </span>
                   )}
                 </div>
               )}
 
-              <div className="mt-4 space-y-4">
+              <div className="mt-3 space-y-3">
                 {product.sizes.length > 0 && (
                   <fieldset>
                     <div className="flex items-center justify-between gap-3">
@@ -375,7 +375,7 @@ export default function ProductPage() {
                         </button>
                       )}
                     </div>
-                    <div className="mt-2 flex flex-wrap gap-2">
+                    <div className="mt-1.5 flex flex-wrap gap-2">
                       {product.sizes.map((option) => (
                         <button
                           key={option}
@@ -386,7 +386,7 @@ export default function ProductPage() {
                             setAdded(false);
                           }}
                           className={cn(
-                            "min-w-12 rounded-lg border px-3.5 py-2.5 text-sm font-semibold transition-colors duration-200",
+                            "min-w-10 rounded-lg border px-3 py-1.5 text-sm font-semibold transition-colors duration-200",
                             size === option
                               ? "border-primary bg-primary text-white"
                               : "border-border bg-white text-foreground hover:border-primary hover:text-primary",
@@ -405,7 +405,7 @@ export default function ProductPage() {
                       Colour{" "}
                       <span className="ml-1 font-medium text-muted-foreground">· {color}</span>
                     </legend>
-                    <div className="mt-2 flex flex-wrap gap-3">
+                    <div className="mt-1.5 flex flex-wrap gap-2.5">
                       {product.colors.map((option) => {
                         const selected = color === option;
                         return (
@@ -421,14 +421,14 @@ export default function ProductPage() {
                               setAdded(false);
                             }}
                             className={cn(
-                              "grid h-9 w-9 place-items-center rounded-full border-2 bg-white transition",
+                              "grid h-8 w-8 place-items-center rounded-full border-2 bg-white transition",
                               selected
-                                ? "border-primary ring-2 ring-primary/20 ring-offset-2"
-                                : "border-transparent hover:ring-2 hover:ring-border hover:ring-offset-2",
+                                ? "border-primary ring-2 ring-primary/20 ring-offset-1"
+                                : "border-transparent hover:ring-2 hover:ring-border hover:ring-offset-1",
                             )}
                           >
                             <span
-                              className="h-6 w-6 rounded-full border border-black/10"
+                              className="h-5 w-5 rounded-full border border-black/10"
                               style={{ backgroundColor: colorHex(option) }}
                             />
                           </button>
@@ -439,8 +439,8 @@ export default function ProductPage() {
                 )}
               </div>
 
-              <div className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-2 sm:gap-3">
-                <div className="flex h-11 w-[124px] shrink-0 items-center justify-between rounded-lg border border-border bg-[#fafbfc] px-1.5">
+              <div className="mt-3.5 grid grid-cols-[auto_minmax(0,1fr)] gap-2 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] sm:gap-2.5">
+                <div className="flex h-10 w-[112px] shrink-0 items-center justify-between rounded-lg border border-border bg-[#fafbfc] px-1.5">
                   <span className="text-[9px] font-bold uppercase tracking-wider">Qty</span>
                   <button
                     type="button"
@@ -449,7 +449,7 @@ export default function ProductPage() {
                     onClick={() => setQty((current) => Math.max(1, current - 1))}
                     className="grid h-7 w-7 place-items-center rounded-md text-foreground transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    <Minus className="h-4 w-4" />
+                    <Minus className="h-3.5 w-3.5" />
                   </button>
                   <input
                     type="number"
@@ -461,7 +461,7 @@ export default function ProductPage() {
                       const next = Number(event.target.value);
                       setQty(Math.max(1, Math.min(maxQuantity, Math.floor(next) || 1)));
                     }}
-                    className="w-7 bg-transparent text-center text-sm font-bold outline-none"
+                    className="w-6 bg-transparent text-center text-sm font-bold outline-none"
                   />
                   <button
                     type="button"
@@ -470,12 +470,12 @@ export default function ProductPage() {
                     onClick={() => setQty((current) => Math.min(maxQuantity, current + 1))}
                     className="grid h-7 w-7 place-items-center rounded-md text-foreground transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    <Plus className="h-4 w-4" />
+                    <Plus className="h-3.5 w-3.5" />
                   </button>
                 </div>
 
                 <Button
-                  className="h-11 w-full gap-2 rounded-lg bg-[#0866e9] text-sm font-bold uppercase tracking-wide text-white shadow-none transition hover:bg-[#0758c8] hover:shadow-sm"
+                  className="h-10 w-full gap-1.5 rounded-lg bg-[#0866e9] px-3 text-xs font-bold uppercase tracking-wide text-white shadow-none transition hover:bg-[#0758c8] hover:shadow-sm sm:text-sm"
                   disabled={isUnavailable || isPending}
                   onClick={() => startTransition(addSelectedProduct)}
                 >
@@ -492,7 +492,7 @@ export default function ProductPage() {
                 </Button>
                 <Button
                   variant="outline"
-                  className="col-span-2 h-11 w-full gap-2 rounded-lg border-[#0866e9] bg-white text-sm font-bold uppercase tracking-wide text-[#0866e9] transition hover:bg-blue-50"
+                  className="col-span-2 h-10 w-full gap-1.5 rounded-lg border-[#0866e9] bg-white px-3 text-xs font-bold uppercase tracking-wide text-[#0866e9] transition hover:bg-blue-50 sm:col-span-1 sm:text-sm"
                   disabled={isUnavailable || isPending}
                   onClick={() => {
                     if (isUnavailable) return;
@@ -508,7 +508,7 @@ export default function ProductPage() {
               {added && (
                 <Link
                   href="/cart"
-                  className="mt-3 block text-center text-sm font-semibold text-primary transition-colors hover:text-primary-dark"
+                  className="mt-2.5 block text-center text-sm font-semibold text-primary transition-colors hover:text-primary-dark"
                 >
                   View cart
                 </Link>

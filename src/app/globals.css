@@ -126,9 +126,9 @@
 }
 
 .admin-interface .font-display {
-  font-family: var(--font-display);
+  font-family: inherit;
   font-weight: 700;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.02em;
   text-transform: none;
 }
 
@@ -136,9 +136,9 @@
 .admin-interface h2,
 .admin-interface h3,
 .admin-interface h4 {
-  font-family: var(--font-display);
+  font-family: inherit;
   font-weight: 600;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   text-transform: none;
 }
 
@@ -185,21 +185,6 @@ h4 {
   text-transform: none;
 }
 
-.admin-interface h1 {
-  font-size: clamp(2.375rem, 4vw, 2.75rem);
-  font-weight: 700;
-}
-
-.admin-interface h2 {
-  font-size: clamp(1.625rem, 2.2vw, 1.875rem);
-  font-weight: 600;
-}
-
-.admin-interface h3 {
-  font-size: clamp(1.5rem, 2vw, 1.75rem);
-  font-weight: 600;
-}
-
 label {
   font-family: var(--font-sans);
   font-size: 0.875rem;
@@ -233,6 +218,7 @@ button {
     opacity: 0;
     transform: translate3d(0, 20px, 0);
   }
+
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0);
@@ -243,6 +229,7 @@ button {
   from {
     transform: scale(1.04);
   }
+
   to {
     transform: scale(1);
   }
@@ -253,6 +240,7 @@ button {
     opacity: 0;
     transform: translateY(14px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -263,6 +251,7 @@ button {
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -273,6 +262,7 @@ button {
     opacity: 0;
     transform: translate3d(0, -6px, 0);
   }
+
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0);
@@ -340,23 +330,23 @@ button {
   }
 }
 
-.hero-copy-enter > * {
+.hero-copy-enter>* {
   animation: hero-copy-enter 650ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 
-.hero-copy-enter > :nth-child(1) {
+.hero-copy-enter> :nth-child(1) {
   animation-delay: 50ms;
 }
 
-.hero-copy-enter > :nth-child(2) {
+.hero-copy-enter> :nth-child(2) {
   animation-delay: 130ms;
 }
 
-.hero-copy-enter > :nth-child(3) {
+.hero-copy-enter> :nth-child(3) {
   animation-delay: 210ms;
 }
 
-.hero-copy-enter > :nth-child(4) {
+.hero-copy-enter> :nth-child(4) {
   animation-delay: 290ms;
 }
 
@@ -397,6 +387,7 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {

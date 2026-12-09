@@ -59,10 +59,20 @@ export default function AdminLoginPage() {
       <div className="relative grid w-full max-w-5xl overflow-hidden rounded-2xl border border-white/10 bg-background shadow-2xl md:grid-cols-[1fr_1.1fr]">
         <aside className="hidden flex-col justify-between bg-charcoal-soft p-10 text-white md:flex">
           <div>
-            <Link href="/" className="font-display text-2xl font-extrabold tracking-wider">
-              JERCY<span className="text-primary">MINDS</span>
+            <Link
+              href="/"
+              aria-label="JERSEYMINDS Home"
+              className="inline-flex items-center rounded-xl bg-white px-3.5 py-2 shadow-sm"
+            >
+              <img
+                src="/images/logo%20(1).svg?v=2"
+                alt="JERSEYMINDS — Custom Sports & Corporate Jerseys"
+                width={981}
+                height={683}
+                className="h-12 w-auto object-contain"
+              />
             </Link>
-            <div className="mt-20">
+            <div className="mt-16">
               <ShieldCheck className="h-10 w-10 text-primary" />
               <h2 className="mt-5 font-display text-4xl font-extrabold leading-tight">
                 Store management,
@@ -74,7 +84,7 @@ export default function AdminLoginPage() {
               </p>
             </div>
           </div>
-          <p className="text-xs text-white/45">JERCYMINDS store administration</p>
+          <p className="text-xs text-white/45">JERSEYMINDS store administration</p>
         </aside>
 
         <form onSubmit={handleSubmit} className="space-y-6 p-7 sm:p-10">
@@ -84,13 +94,22 @@ export default function AdminLoginPage() {
           >
             <ArrowLeft className="h-4 w-4" /> Back to store
           </Link>
+          <div className="md:hidden">
+            <img
+              src="/images/logo%20(1).svg?v=2"
+              alt="JERSEYMINDS"
+              width={981}
+              height={683}
+              className="h-11 w-auto object-contain"
+            />
+          </div>
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
               Admin portal
             </p>
             <h1 className="mt-2 font-display text-4xl font-extrabold">Welcome back</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Sign in to manage your JERCYMINDS store.
+              Sign in to manage your JERSEYMINDS store.
             </p>
           </div>
           <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm">
