@@ -145,7 +145,7 @@ export default function CartPage() {
             <div>
               <BackButton fallbackHref="/shop" className="mb-4" />
               <p className="mb-1 text-xs font-bold uppercase tracking-[0.18em] text-primary">
-                JERSEYMINDS STORE
+                JERCYMINDS STORE
               </p>
               <h1 className="font-display text-4xl font-extrabold leading-none sm:text-5xl">
                 {confirmation ? "Order submitted successfully!" : "Your cart"}

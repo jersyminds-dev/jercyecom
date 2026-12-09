@@ -60,7 +60,7 @@ export default function AdminLoginPage() {
         <aside className="hidden flex-col justify-between bg-charcoal-soft p-10 text-white md:flex">
           <div>
             <Link href="/" className="font-display text-2xl font-extrabold tracking-wider">
-              JERZ<span className="text-primary">CRAFT</span>
+              JERCY<span className="text-primary">MINDS</span>
             </Link>
             <div className="mt-20">
               <ShieldCheck className="h-10 w-10 text-primary" />
@@ -74,7 +74,7 @@ export default function AdminLoginPage() {
               </p>
             </div>
           </div>
-          <p className="text-xs text-white/45">JERSEYMINDS store administration</p>
+          <p className="text-xs text-white/45">JERCYMINDS store administration</p>
         </aside>
 
         <form onSubmit={handleSubmit} className="space-y-6 p-7 sm:p-10">
@@ -90,7 +90,7 @@ export default function AdminLoginPage() {
             </p>
             <h1 className="mt-2 font-display text-4xl font-extrabold">Welcome back</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Sign in to manage your JERSEYMINDS store.
+              Sign in to manage your JERCYMINDS store.
             </p>
           </div>
           <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm">

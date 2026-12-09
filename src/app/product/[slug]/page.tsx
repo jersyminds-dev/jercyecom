@@ -31,13 +31,7 @@ import { addToCart, formatINR, toggleWishlist, useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import typography from "./product-typography.module.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-product-inter" });
-const bebasNeue = Bebas_Neue({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-product-bebas",
-});
-const productTypography = cn(typography["scope"], inter.variable, bebasNeue.variable);
+const productTypography = cn(typography["scope"]);
 
 export default function ProductPage() {
   const params = useParams<{ slug: string }>();

@@ -10,6 +10,7 @@ import type {
   CustomOrder,
   Order,
   StockMovement,
+  Testimonial,
   WebsiteSettings,
 } from "./types";
 
@@ -70,6 +71,7 @@ async function getDb() {
       db.collection("inventory_movements").createIndex({ sku: 1 }),
       db.collection("orders").createIndex({ id: 1 }, { unique: true }),
       db.collection("contact_messages").createIndex({ createdAt: -1 }),
+      db.collection("testimonials").createIndex({ status: 1, createdAt: -1 }),
     ]).catch(() => {
       globalThis.__jerzovaIndexesReady = false;
     });
@@ -118,6 +120,11 @@ export async function getOrdersCollection(): Promise<Collection<Order>> {
 export async function getContactMessagesCollection(): Promise<Collection<ContactMessage>> {
   const db = await getDb();
   return db.collection<ContactMessage>("contact_messages");
+}
+
+export async function getTestimonialsCollection(): Promise<Collection<Testimonial>> {
+  const db = await getDb();
+  return db.collection<Testimonial>("testimonials");
 }
 
 export async function getCustomOrdersCollection(): Promise<Collection<CustomOrder>> {

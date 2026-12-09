@@ -3,7 +3,13 @@ import { hasAdminSession } from "@/lib/admin-session";
 import { readServerCatalog, recordStockMovements, writeServerCatalog } from "@/lib/catalog-server";
 import { calculateTotalStock, findProductVariant } from "@/lib/inventory";
 import { DEFAULT_SETTINGS, SHIPPING_FLAT } from "@/lib/defaults";
+import { sendSmtpMail } from "@/lib/mailer";
 import { getOrdersCollection, getSettingsCollection } from "@/lib/mongodb";
+import {
+  buildOrderEmailHtml,
+  buildOrderEmailText,
+  getStatusEmailDetails,
+} from "@/lib/order-email-template";
 import { sendOwnerNotification } from "@/lib/owner-notification";
 import type { CartItem, CustomerInfo, Order, OrderItem, Product } from "@/lib/types";
 
@@ -291,9 +297,49 @@ export async function POST(request: Request) {
         );
       }
 
+      const origin = new URL(request.url).origin;
+      const trackUrl = `${origin}/track-order`;
+      const customerStatusDetails = getStatusEmailDetails(
+        order.status,
+        customer.name,
+        order.id,
+      );
+      const customerHtml = buildOrderEmailHtml(order, {
+        heading: customerStatusDetails.heading,
+        intro: customerStatusDetails.intro,
+        trackUrl,
+        badgeBg: customerStatusDetails.badgeBg,
+        badgeText: customerStatusDetails.badgeText,
+      });
+      const customerText = buildOrderEmailText(order, customerStatusDetails.intro, trackUrl);
+
+      let customerNotified = false;
+      if (customer.email) {
+        try {
+          customerNotified = await sendSmtpMail({
+            to: customer.email,
+            subject: customerStatusDetails.subject,
+            html: customerHtml,
+            text: customerText,
+          });
+        } catch (error) {
+          console.error(
+            "Customer confirmation email failed:",
+            error instanceof Error ? error.name : error,
+          );
+        }
+      }
+
       const ownerNotified = await sendOwnerNotification({
         replyTo: customer.email,
-        subject: `New JERSEYMINDS order ${order.id} — pending confirmation`,
+        subject: `New JERCYMINDS order ${order.id} — pending confirmation`,
+        html: buildOrderEmailHtml(order, {
+          heading: `New Order Received (${order.id})`,
+          intro: `A new order was placed by ${customer.name} (${customer.email}, ${customer.phone}).`,
+          trackUrl: `${origin}/admin`,
+          badgeBg: "#FEF3C7",
+          badgeText: "#92400E",
+        }),
         text: [
           `Order ID: ${order.id}`,
           `Status: ${order.status}`,
@@ -317,7 +363,7 @@ export async function POST(request: Request) {
       });
 
       return Response.json(
-        { order, products: updatedProducts, movementsRecorded, ownerNotified },
+        { order, products: updatedProducts, movementsRecorded, ownerNotified, customerNotified },
         { status: 201 },
       );
     }
