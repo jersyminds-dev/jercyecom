@@ -992,15 +992,21 @@ export async function deleteSubcategory(subcategoryId: string): Promise<void> {
   });
 }
 
-export function updateSettings(patch: Partial<WebsiteSettings>) {
-  const next = { ...state.settings, ...patch };
+export async function updateSettings(patch: Partial<WebsiteSettings>): Promise<void> {
+  const previous = state.settings;
+  const next = { ...previous, ...patch };
   commit({ settings: next });
-  if (typeof window !== "undefined") {
-    void fetch("/api/settings", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(next),
-    }).catch(() => undefined);
+  if (typeof window === "undefined") return;
+
+  const response = await fetch("/api/settings", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(next),
+  });
+  const body = await readApiResponse(response);
+  if (!response.ok) {
+    commit({ settings: previous });
+    throw new Error(getApiError(body, "Could not save store settings."));
   }
 }
 

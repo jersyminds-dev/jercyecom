@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Heart, ShoppingBag } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Heart, ShoppingBag } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Product } from "@/lib/types";
 import { colorHex } from "@/lib/defaults";
@@ -47,6 +47,15 @@ export function ProductCard({
   const shouldApplyTint =
     Boolean(selectedColor) && !colorImageUrl && activeColorHex.toLowerCase() !== "#f8f8f8";
   const productName = formatProductName(product.name);
+  const fabricLabel = product.fabric ? formatProductName(product.fabric) : "";
+  const sizeSummary =
+    product.sizes.length > 1
+      ? `${product.sizes[0]}–${product.sizes[product.sizes.length - 1]}`
+      : (product.sizes[0] ?? "");
+  const discountPercent =
+    product.comparePrice && product.comparePrice > product.price
+      ? Math.round(((product.comparePrice - product.price) / product.comparePrice) * 100)
+      : 0;
 
   useEffect(() => {
     if (!hoveringGallery || images.length < 2) return;
@@ -59,7 +68,7 @@ export function ProductCard({
   return (
     <div
       className={cn(
-        "site-product-card group relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_40px_-16px_rgba(10,60,200,0.25)]",
+        "site-product-card group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-card shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)] transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-[0_18px_36px_-16px_rgba(15,23,42,0.16)]",
         featured && "lg:flex-row",
       )}
     >
@@ -164,20 +173,35 @@ export function ProductCard({
 
       <div
         className={cn(
-          "flex min-w-0 flex-1 flex-col p-3 sm:p-4",
+          "flex min-w-0 flex-1 flex-col p-3.5 sm:p-4",
           featured && "lg:justify-center lg:p-8",
         )}
       >
+        {(fabricLabel || sizeSummary) && (
+          <div className="flex items-center justify-between gap-2">
+            {fabricLabel ? (
+              <span className="truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                {fabricLabel}
+              </span>
+            ) : (
+              <span />
+            )}
+            {sizeSummary && (
+              <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-slate-600">
+                {sizeSummary}
+              </span>
+            )}
+          </div>
+        )}
         <Link
           href={`/product/${product.slug}`}
-          className="product-title line-clamp-2 text-foreground hover:text-primary"
+          className="mt-1.5 line-clamp-2 font-sans text-base font-bold leading-snug tracking-tight text-slate-900 transition-colors hover:text-primary sm:text-[17px]"
         >
           {productName}
         </Link>
-        <p className="mt-0.5 text-xs text-muted-foreground">{product.fabric}</p>
         {product.colors.length > 0 && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Select colour">
-            {product.colors.slice(0, 6).map((c) => {
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5" aria-label="Select colour">
+            {product.colors.slice(0, 5).map((c) => {
               const active = selectedColor === c;
               return (
                 <button
@@ -187,51 +211,59 @@ export function ProductCard({
                   aria-label={`Preview ${c}`}
                   onClick={() => setSelectedColor(active ? "" : c)}
                   className={cn(
-                    "h-4 w-4 rounded-full border border-black/25 transition-transform hover:scale-110",
+                    "h-4 w-4 rounded-full border border-black/20 shadow-2xs transition-transform hover:scale-110",
                     active && "ring-2 ring-primary ring-offset-1",
                   )}
                   style={{ backgroundColor: colorHex(c) }}
                 />
               );
             })}
+            <span className="ml-1 text-[11px] font-medium text-slate-500">
+              {selectedColor ||
+                (product.colors.length === 1
+                  ? product.colors[0]
+                  : `${product.colors.length} colours`)}
+            </span>
           </div>
         )}
-        <div className="mt-3 flex items-baseline gap-2">
-          <span
+        <div className="mt-auto pt-3.5">
+          <div className="flex flex-wrap items-baseline gap-2 border-t border-slate-100 pt-3">
+            <span className="text-lg font-extrabold tracking-tight text-slate-900 tabular-nums sm:text-[19px]">
+              {formatINR(product.price)}
+            </span>
+            {product.comparePrice && product.comparePrice > product.price && (
+              <span className="text-xs font-medium text-slate-400 line-through tabular-nums sm:text-sm">
+                {formatINR(product.comparePrice)}
+              </span>
+            )}
+            {discountPercent > 0 && (
+              <span className="ml-auto rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
+                {discountPercent}% OFF
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              addToCart(
+                product.id,
+                product.sizes[0] ?? "M",
+                selectedColor || product.colors[0] || "",
+                1,
+              );
+              setAdded(true);
+            }}
             className={cn(
-              "price-featured",
-              product.comparePrice && product.comparePrice > product.price
-                ? "text-primary"
-                : "text-foreground",
+              "mt-3 inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 text-[13px] font-semibold tracking-wide transition-all",
+              added
+                ? "border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100/70"
+                : "bg-primary text-primary-foreground shadow-xs hover:bg-primary-dark",
             )}
           >
-            {formatINR(product.price)}
-          </span>
-          {product.comparePrice && product.comparePrice > product.price && (
-            <span className="text-sm text-muted-foreground line-through">
-              {formatINR(product.comparePrice)}
-            </span>
-          )}
+            {added ? <Check className="h-4 w-4" /> : <ShoppingBag className="h-4 w-4" />}
+            {added ? "Added to Cart" : "Add to Cart"}
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            addToCart(
-              product.id,
-              product.sizes[0] ?? "M",
-              selectedColor || product.colors[0] || "",
-              1,
-            );
-            setAdded(true);
-          }}
-          className={cn(
-            "mt-4 inline-flex w-full items-center justify-center gap-2 rounded-md border border-primary bg-primary px-3 py-2.5 text-xs font-bold uppercase tracking-wider text-primary-foreground transition-colors hover:bg-primary-dark",
-            added ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50" : "",
-          )}
-        >
-          <ShoppingBag className="h-4 w-4" />
-          {added ? "Added to cart" : "Add to cart"}
-        </button>
       </div>
     </div>
   );
