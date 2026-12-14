@@ -100,105 +100,105 @@ const TABS: {
   group: "Main" | "Catalog" | "Sales & CRM" | "Content & Settings";
   icon: LucideIcon;
 }[] = [
-    {
-      id: "overview",
-      label: "Overview",
-      description: "Store KPIs, recent activity, and quick links.",
-      group: "Main",
-      icon: LayoutDashboard,
-    },
-    {
-      id: "products",
-      label: "Products",
-      description: "Add, edit, or organize catalog products.",
-      group: "Catalog",
-      icon: Package,
-    },
-    {
-      id: "inventory",
-      label: "Inventory",
-      description: "Track variant stock levels and SKUs.",
-      group: "Catalog",
-      icon: Boxes,
-    },
-    {
-      id: "categories",
-      label: "Categories",
-      description: "Manage top-level store categories.",
-      group: "Catalog",
-      icon: Tags,
-    },
-    {
-      id: "subcategories",
-      label: "Subcategories",
-      description: "Organize menu groups and collections.",
-      group: "Catalog",
-      icon: FolderTree,
-    },
-    {
-      id: "orders",
-      label: "Orders",
-      description: "Review and fulfill customer orders.",
-      group: "Sales & CRM",
-      icon: ClipboardList,
-    },
-    {
-      id: "custom",
-      label: "Teamwear requests",
-      description: "Manage custom squad kit inquiries.",
-      group: "Sales & CRM",
-      icon: Shirt,
-    },
-    {
-      id: "contact-messages",
-      label: "Contact messages",
-      description: "Read inquiries submitted via Contact Us.",
-      group: "Sales & CRM",
-      icon: MessageSquareText,
-    },
-    {
-      id: "customers",
-      label: "Customers",
-      description: "Customer directory and spend history.",
-      group: "Sales & CRM",
-      icon: Users,
-    },
-    {
-      id: "testimonials",
-      label: "Testimonials",
-      description: "Publish and curate customer reviews.",
-      group: "Content & Settings",
-      icon: MessageSquareText,
-    },
-    {
-      id: "clients",
-      label: "Clients",
-      description: "Manage partner & club showcase gallery.",
-      group: "Content & Settings",
-      icon: ImagePlus,
-    },
-    {
-      id: "certificates",
-      label: "Certificates",
-      description: "Upload quality & award certificates.",
-      group: "Content & Settings",
-      icon: Award,
-    },
-    {
-      id: "catalogues",
-      label: "Catalogues PDF",
-      description: "Manage downloadable PDF catalogues.",
-      group: "Content & Settings",
-      icon: BookOpen,
-    },
-    {
-      id: "settings",
-      label: "Store settings",
-      description: "Configure storefront messaging and contact details.",
-      group: "Content & Settings",
-      icon: Settings2,
-    },
-  ];
+  {
+    id: "overview",
+    label: "Overview",
+    description: "Store KPIs, recent activity, and quick links.",
+    group: "Main",
+    icon: LayoutDashboard,
+  },
+  {
+    id: "products",
+    label: "Products",
+    description: "Add, edit, or organize catalog products.",
+    group: "Catalog",
+    icon: Package,
+  },
+  {
+    id: "inventory",
+    label: "Inventory",
+    description: "Track variant stock levels and SKUs.",
+    group: "Catalog",
+    icon: Boxes,
+  },
+  {
+    id: "categories",
+    label: "Categories",
+    description: "Manage top-level store categories.",
+    group: "Catalog",
+    icon: Tags,
+  },
+  {
+    id: "subcategories",
+    label: "Subcategories",
+    description: "Organize menu groups and collections.",
+    group: "Catalog",
+    icon: FolderTree,
+  },
+  {
+    id: "orders",
+    label: "Orders",
+    description: "Review and fulfill customer orders.",
+    group: "Sales & CRM",
+    icon: ClipboardList,
+  },
+  {
+    id: "custom",
+    label: "Teamwear requests",
+    description: "Manage custom squad kit inquiries.",
+    group: "Sales & CRM",
+    icon: Shirt,
+  },
+  {
+    id: "contact-messages",
+    label: "Contact messages",
+    description: "Read inquiries submitted via Contact Us.",
+    group: "Sales & CRM",
+    icon: MessageSquareText,
+  },
+  {
+    id: "customers",
+    label: "Customers",
+    description: "Customer directory and spend history.",
+    group: "Sales & CRM",
+    icon: Users,
+  },
+  {
+    id: "testimonials",
+    label: "Testimonials",
+    description: "Publish and curate customer reviews.",
+    group: "Content & Settings",
+    icon: MessageSquareText,
+  },
+  {
+    id: "clients",
+    label: "Clients",
+    description: "Manage partner & club showcase gallery.",
+    group: "Content & Settings",
+    icon: ImagePlus,
+  },
+  {
+    id: "certificates",
+    label: "Certificates",
+    description: "Upload quality & award certificates.",
+    group: "Content & Settings",
+    icon: Award,
+  },
+  {
+    id: "catalogues",
+    label: "Catalogues PDF",
+    description: "Manage downloadable PDF catalogues.",
+    group: "Content & Settings",
+    icon: BookOpen,
+  },
+  {
+    id: "settings",
+    label: "Store settings",
+    description: "Configure storefront messaging and contact details.",
+    group: "Content & Settings",
+    icon: Settings2,
+  },
+];
 const TAB_GROUPS = ["Main", "Catalog", "Sales & CRM", "Content & Settings"] as const;
 const BADGES: Badge[] = ["featured", "bestseller", "new"];
 const MAX_PRODUCT_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024;
@@ -651,14 +651,14 @@ export default function AdminDashboard() {
                       aria-current={active ? "page" : undefined}
                       onClick={() => selectTab(item.id)}
                       className={`group flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] font-medium transition-colors ${active
-                        ? "bg-primary text-white shadow-sm shadow-primary/30"
-                        : "text-slate-300 hover:bg-white/8 hover:text-white"
-                        }`}
+                          ? "bg-primary text-white shadow-sm shadow-primary/30"
+                          : "text-slate-300 hover:bg-white/8 hover:text-white"
+                      }`}
                     >
                       <span className="flex min-w-0 items-center gap-2.5">
                         <item.icon
                           className={`h-4 w-4 shrink-0 ${active ? "text-white" : "text-slate-400 group-hover:text-white"
-                            }`}
+                          }`}
                           aria-hidden="true"
                         />
                         <span className="truncate">{item.label}</span>
@@ -666,9 +666,9 @@ export default function AdminDashboard() {
                       {count !== undefined && count > 0 && (
                         <span
                           className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${active
-                            ? "bg-white/20 text-white"
-                            : "bg-white/10 text-slate-300 group-hover:bg-white/15"
-                            }`}
+                              ? "bg-white/20 text-white"
+                              : "bg-white/10 text-slate-300 group-hover:bg-white/15"
+                          }`}
                         >
                           {count}
                         </span>
@@ -916,7 +916,7 @@ export default function AdminDashboard() {
                     <div
                       key={order.id}
                       className={`flex flex-wrap items-center justify-between gap-3 rounded-xl px-3 py-3 text-sm sm:px-4 ${index % 2 === 0 ? "bg-slate-50" : "bg-white"
-                        }`}
+                      }`}
                     >
                       <span className="flex items-center gap-3">
                         <span className="grid h-9 w-9 place-items-center rounded-lg bg-white text-slate-500 shadow-sm">
@@ -957,7 +957,7 @@ export default function AdminDashboard() {
                 <Button onClick={() => openProductEditor("new")}>Add product</Button>
               </div>
               {productEditor && (
-                < ProductEditorModal
+                <ProductEditorModal
                   editing={productEditor}
                   allProducts={products}
                   categories={categories}
@@ -991,14 +991,14 @@ export default function AdminDashboard() {
                 />
               )}
               {inventoryProductId && (() => {
-                const invProduct = products.find((p) => p.id === inventoryProductId);
-                return invProduct ? (
-                  <InventoryModal
-                    product={invProduct}
-                    onClose={() => setInventoryProductId(null)}
-                  />
-                ) : null;
-              })()}
+                  const invProduct = products.find((p) => p.id === inventoryProductId);
+                  return invProduct ? (
+                    <InventoryModal
+                      product={invProduct}
+                      onClose={() => setInventoryProductId(null)}
+                    />
+                  ) : null;
+                })()}
               <div className="mt-5 overflow-x-auto rounded-xl border border-slate-200">
                 <table className="w-full min-w-[820px] text-left text-sm">
                   <thead className="border-b border-slate-200 bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -1064,9 +1064,9 @@ export default function AdminDashboard() {
                           <td className="px-3 py-3.5">
                             <span
                               className={`inline-block rounded-full px-2.5 py-1 text-xs font-bold ${variants.length > 0
-                                ? "bg-blue-50 text-primary"
-                                : "bg-slate-100 text-slate-500"
-                                }`}
+                                  ? "bg-blue-50 text-primary"
+                                  : "bg-slate-100 text-slate-500"
+                              }`}
                             >
                               {variants.length} {variants.length === 1 ? "variant" : "variants"}
                             </span>
@@ -1106,11 +1106,11 @@ export default function AdminDashboard() {
                             {variants.length > 0 ? (
                               <span
                                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${totalStock === 0
-                                  ? "bg-rose-100 text-rose-700"
-                                  : hasLowStock
-                                    ? "bg-amber-100 text-amber-800"
-                                    : "bg-emerald-100 text-emerald-700"
-                                  }`}
+                                    ? "bg-rose-100 text-rose-700"
+                                    : hasLowStock
+                                      ? "bg-amber-100 text-amber-800"
+                                      : "bg-emerald-100 text-emerald-700"
+                                }`}
                               >
                                 {totalStock}
                                 {hasLowStock && " · Low"}
@@ -1251,30 +1251,30 @@ export default function AdminDashboard() {
                       </div>
                       {(uploadedCategoryImage ||
                         (categoryEditor !== "new" && categoryEditor.image)) && (
-                          <div className="mt-3 flex items-center gap-3">
-                            <img
-                              src={
-                                uploadedCategoryImage?.dataUrl ??
-                                (categoryEditor !== "new" ? categoryEditor.image : "")
-                              }
-                              alt="Category image preview"
-                              className="h-16 w-16 rounded-lg border object-cover"
-                            />
-                            <span className="text-sm text-muted-foreground">
-                              {uploadedCategoryImage?.name ?? "Current category image"}
-                            </span>
-                            {uploadedCategoryImage && (
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setUploadedCategoryImage(null)}
-                              >
-                                Remove upload
-                              </Button>
-                            )}
-                          </div>
-                        )}
+                        <div className="mt-3 flex items-center gap-3">
+                          <img
+                            src={
+                              uploadedCategoryImage?.dataUrl ??
+                              (categoryEditor !== "new" ? categoryEditor.image : "")
+                            }
+                            alt="Category image preview"
+                            className="h-16 w-16 rounded-lg border object-cover"
+                          />
+                          <span className="text-sm text-muted-foreground">
+                            {uploadedCategoryImage?.name ?? "Current category image"}
+                          </span>
+                          {uploadedCategoryImage && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setUploadedCategoryImage(null)}
+                            >
+                              Remove upload
+                            </Button>
+                          )}
+                        </div>
+                      )}
                       {categoryImageError && (
                         <p role="alert" className="mt-2 text-sm text-destructive">
                           {categoryImageError}
@@ -1524,702 +1524,720 @@ export default function AdminDashboard() {
             />
           )}
 
-              {tab === "orders" && (
-                <section className="space-y-5">
-                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-                    {[
-                      {
-                        label: "Total Orders",
-                        filterValue: "all" as const,
-                        value: orders.length,
-                        icon: ClipboardList,
-                        tone: "bg-blue-50 text-blue-600",
-                      },
-                      {
-                        label: "Pending Confirmation",
-                        filterValue: "Pending Confirmation" as const,
-                        value: orders.filter((order) => order.status === "Pending Confirmation").length,
-                        icon: Clock3,
-                        tone: "bg-amber-50 text-amber-600",
-                      },
-                      {
-                        label: "Confirmed",
-                        filterValue: "Confirmed" as const,
-                        value: orders.filter((order) => order.status === "Confirmed").length,
-                        icon: CheckCircle2,
-                        tone: "bg-emerald-50 text-emerald-600",
-                      },
-                      {
-                        label: "Processing",
-                        filterValue: "Processing" as const,
-                        value: orders.filter(
-                          (order) => order.status === "Processing" || order.status === "In Production",
-                        ).length,
-                        icon: ChartNoAxesCombined,
-                        tone: "bg-violet-50 text-violet-600",
-                      },
-                      {
-                        label: "Delivered",
-                        filterValue: "Delivered" as const,
-                        value: orders.filter(
-                          (order) => order.status === "Delivered" || order.status === "Completed",
-                        ).length,
-                        icon: Truck,
-                        tone: "bg-teal-50 text-teal-600",
-                      },
-                    ].map(({ label, filterValue, value, icon: Icon, tone }) => {
-                      const selected = orderStatusFilter === filterValue;
-                      return (
-                        <button
-                          key={label}
-                          type="button"
-                          onClick={() => {
-                            setOrderStatusFilter(filterValue);
-                            setOrderPage(1);
-                          }}
-                          className={`flex items-center gap-3 rounded-2xl border bg-white px-4 py-3.5 text-left shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-sm ${selected
-                            ? "border-primary ring-2 ring-primary/15"
-                            : "border-slate-200/90 hover:border-slate-300"
-                            }`}
-                        >
-                          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tone}`}>
-                            <Icon className="h-5 w-5" aria-hidden="true" />
-                          </span>
-                          <div className="min-w-0">
-                            <p className="truncate text-xs font-medium text-slate-500">{label}</p>
-                            <p className="mt-0.5 text-xl font-bold leading-none text-slate-950 tabular-nums">
-                              {value}
-                            </p>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
-                    <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
-                      <div>
-                        <h2 className="text-lg font-semibold text-slate-950">All Orders</h2>
-                        <p className="mt-0.5 text-xs text-slate-500">
-                          {filteredOrders.length} {filteredOrders.length === 1 ? "order" : "orders"}{" "}
-                          matching current filters
+          {tab === "orders" && (
+            <section className="space-y-5">
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                {[
+                  {
+                    label: "Total Orders",
+                    filterValue: "all" as const,
+                    value: orders.length,
+                    icon: ClipboardList,
+                    tone: "bg-blue-50 text-blue-600",
+                  },
+                  {
+                    label: "Pending Confirmation",
+                    filterValue: "Pending Confirmation" as const,
+                    value: orders.filter((order) => order.status === "Pending Confirmation").length,
+                    icon: Clock3,
+                    tone: "bg-amber-50 text-amber-600",
+                  },
+                  {
+                    label: "Confirmed",
+                    filterValue: "Confirmed" as const,
+                    value: orders.filter((order) => order.status === "Confirmed").length,
+                    icon: CheckCircle2,
+                    tone: "bg-emerald-50 text-emerald-600",
+                  },
+                  {
+                    label: "Processing",
+                    filterValue: "Processing" as const,
+                    value: orders.filter(
+                      (order) => order.status === "Processing" || order.status === "In Production",
+                    ).length,
+                    icon: ChartNoAxesCombined,
+                    tone: "bg-violet-50 text-violet-600",
+                  },
+                  {
+                    label: "Delivered",
+                    filterValue: "Delivered" as const,
+                    value: orders.filter(
+                      (order) => order.status === "Delivered" || order.status === "Completed",
+                    ).length,
+                    icon: Truck,
+                    tone: "bg-teal-50 text-teal-600",
+                  },
+                ].map(({ label, filterValue, value, icon: Icon, tone }) => {
+                  const selected = orderStatusFilter === filterValue;
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => {
+                        setOrderStatusFilter(filterValue);
+                        setOrderPage(1);
+                      }}
+                      className={`flex items-center gap-3 rounded-2xl border bg-white px-4 py-3.5 text-left shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-sm ${selected
+                          ? "border-primary ring-2 ring-primary/15"
+                          : "border-slate-200/90 hover:border-slate-300"
+                      }`}
+                    >
+                      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tone}`}>
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-medium text-slate-500">{label}</p>
+                        <p className="mt-0.5 text-xl font-bold leading-none text-slate-950 tabular-nums">
+                          {value}
                         </p>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <label className="relative min-w-[200px] flex-1 sm:flex-initial">
-                          <Search
-                            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                            aria-hidden="true"
-                          />
-                          <input
-                            type="search"
-                            value={orderSearch}
-                            onChange={(event) => {
-                              setOrderSearch(event.target.value);
-                              setOrderPage(1);
-                            }}
-                            placeholder="Search order ID or customer…"
-                            aria-label="Search orders by order ID or customer name"
-                            className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-xs font-medium text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/15 sm:w-56"
-                          />
-                        </label>
-                        <label className="relative">
-                          <CalendarDays
-                            className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
-                            aria-hidden="true"
-                          />
-                          <select
-                            aria-label="Filter orders by date"
-                            value={orderDateRange}
-                            onChange={(event) => {
-                              setOrderDateRange(event.target.value);
-                              setOrderPage(1);
-                            }}
-                            className="h-9 appearance-none rounded-lg border border-slate-200 bg-white pl-8 pr-7 text-xs font-medium text-slate-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
-                          >
-                            <option value="7">Last 7 Days</option>
-                            <option value="30">Last 30 Days</option>
-                            <option value="90">Last 90 Days</option>
-                            <option value="all">All Time</option>
-                          </select>
-                          <ChevronDown
-                            className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
-                            aria-hidden="true"
-                          />
-                        </label>
-                        <label className="relative">
-                          <Filter
-                            className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
-                            aria-hidden="true"
-                          />
-                          <select
-                            aria-label="Filter orders by status"
-                            value={orderStatusFilter}
-                            onChange={(event) => {
-                              setOrderStatusFilter(event.target.value as OrderStatus | "all");
-                              setOrderPage(1);
-                            }}
-                            className="h-9 appearance-none rounded-lg border border-slate-200 bg-white pl-8 pr-7 text-xs font-medium text-slate-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
-                          >
-                            <option value="all">All Statuses</option>
-                            {availableOrderStatuses.map((status) => (
-                              <option key={status} value={status}>
-                                {status}
-                              </option>
-                            ))}
-                          </select>
-                          <ChevronDown
-                            className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
-                            aria-hidden="true"
-                          />
-                        </label>
-                        {(orderSearch || orderDateRange !== "30" || orderStatusFilter !== "all") && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-9 rounded-lg px-3 text-xs font-medium normal-case"
-                            onClick={() => {
-                              setOrderSearch("");
-                              setOrderDateRange("30");
-                              setOrderStatusFilter("all");
-                              setOrderPage(1);
-                            }}
-                          >
-                            Reset
-                          </Button>
-                        )}
-                      </div>
-                    </div>
+                    </button>
+                  );
+                })}
+              </div>
 
-                    <div className="hidden grid-cols-[1.25fr_1.15fr_1.4fr_0.8fr_minmax(174px,1.25fr)_auto] items-center gap-4 border-b border-slate-100 bg-slate-50/80 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 xl:grid">
-                      <span>Order</span>
-                      <span>Customer</span>
-                      <span>Product</span>
-                      <span>Total</span>
-                      <span>Status</span>
-                      <span className="text-right">Actions</span>
-                    </div>
+              <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
+                <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+                  <div>
+                    <h2 className="text-lg font-semibold text-slate-950">All Orders</h2>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {filteredOrders.length} {filteredOrders.length === 1 ? "order" : "orders"}{" "}
+                      matching current filters
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="relative min-w-[200px] flex-1 sm:flex-initial">
+                      <Search
+                        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="search"
+                        value={orderSearch}
+                        onChange={(event) => {
+                          setOrderSearch(event.target.value);
+                          setOrderPage(1);
+                        }}
+                        placeholder="Search order ID or customer…"
+                        aria-label="Search orders by order ID or customer name"
+                        className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-xs font-medium text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/15 sm:w-56"
+                      />
+                    </label>
+                    <label className="relative">
+                      <CalendarDays
+                        className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                        aria-hidden="true"
+                      />
+                      <select
+                        aria-label="Filter orders by date"
+                        value={orderDateRange}
+                        onChange={(event) => {
+                          setOrderDateRange(event.target.value);
+                          setOrderPage(1);
+                        }}
+                        className="h-9 appearance-none rounded-lg border border-slate-200 bg-white pl-8 pr-7 text-xs font-medium text-slate-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+                      >
+                        <option value="7">Last 7 Days</option>
+                        <option value="30">Last 30 Days</option>
+                        <option value="90">Last 90 Days</option>
+                        <option value="all">All Time</option>
+                      </select>
+                      <ChevronDown
+                        className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                        aria-hidden="true"
+                      />
+                    </label>
+                    <label className="relative">
+                      <Filter
+                        className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                        aria-hidden="true"
+                      />
+                      <select
+                        aria-label="Filter orders by status"
+                        value={orderStatusFilter}
+                        onChange={(event) => {
+                          setOrderStatusFilter(event.target.value as OrderStatus | "all");
+                          setOrderPage(1);
+                        }}
+                        className="h-9 appearance-none rounded-lg border border-slate-200 bg-white pl-8 pr-7 text-xs font-medium text-slate-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+                      >
+                        <option value="all">All Statuses</option>
+                        {availableOrderStatuses.map((status) => (
+                          <option key={status} value={status}>
+                            {status}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown
+                        className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                        aria-hidden="true"
+                      />
+                    </label>
+                    {(orderSearch || orderDateRange !== "30" || orderStatusFilter !== "all") && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-9 rounded-lg px-3 text-xs font-medium normal-case"
+                        onClick={() => {
+                          setOrderSearch("");
+                          setOrderDateRange("30");
+                          setOrderStatusFilter("all");
+                          setOrderPage(1);
+                        }}
+                      >
+                        Reset
+                      </Button>
+                    )}
+                  </div>
+                </div>
 
-                    {filteredOrders.length ? (
-                      <div className="divide-y divide-slate-100">
-                        {pageOrders.map((order) => {
-                          const firstItem = order.items[0];
-                          const quantity = order.items.reduce((sum, item) => sum + item.qty, 0);
-                          const discount =
-                            order.discount ??
-                            order.items.reduce(
-                              (sum, item) =>
-                                sum +
+                <div className="hidden grid-cols-[1.25fr_1.15fr_1.4fr_0.8fr_minmax(174px,1.25fr)_auto] items-center gap-4 border-b border-slate-100 bg-slate-50/80 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 xl:grid">
+                  <span>Order</span>
+                  <span>Customer</span>
+                  <span>Product</span>
+                  <span>Total</span>
+                  <span>Status</span>
+                  <span className="text-right">Actions</span>
+                </div>
+
+                {filteredOrders.length ? (
+                  <div className="divide-y divide-slate-100">
+                    {pageOrders.map((order) => {
+                      const firstItem = order.items[0];
+                      const quantity = order.items.reduce((sum, item) => sum + item.qty, 0);
+                      const discount =
+                        order.discount ??
+                        order.items.reduce(
+                          (sum, item) =>
+                            sum +
                                 Math.max(0, (item.originalPrice ?? item.price) - item.price) *
                                 item.qty,
-                              0,
-                            );
-                          const subtotal = order.originalSubtotal ?? order.subtotal + discount;
-                          const isExpanded = expandedOrderId === order.id;
-                          const detailsId = `order-details-${order.id}`;
-                          const statusTone =
-                            order.status === "Pending Confirmation"
-                              ? "border-amber-200 bg-amber-50 text-amber-800"
-                              : order.status === "Confirmed" || order.status === "Delivered"
-                                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                                : order.status === "Processing" || order.status === "In Production"
-                                  ? "border-violet-200 bg-violet-50 text-violet-800"
-                                  : order.status === "Dispatched" || order.status === "Shipped"
-                                    ? "border-blue-200 bg-blue-50 text-blue-800"
-                                    : order.status === "Cancelled"
-                                      ? "border-red-200 bg-red-50 text-red-800"
-                                      : "border-slate-200 bg-slate-50 text-slate-700";
+                          0,
+                        );
+                      const subtotal = order.originalSubtotal ?? order.subtotal + discount;
+                      const isExpanded = expandedOrderId === order.id;
+                      const detailsId = `order-details-${order.id}`;
+                      const statusTone =
+                        order.status === "Pending Confirmation"
+                          ? "border-amber-200 bg-amber-50 text-amber-800"
+                          : order.status === "Confirmed" || order.status === "Delivered"
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                            : order.status === "Processing" || order.status === "In Production"
+                              ? "border-violet-200 bg-violet-50 text-violet-800"
+                              : order.status === "Dispatched" || order.status === "Shipped"
+                                ? "border-blue-200 bg-blue-50 text-blue-800"
+                                : order.status === "Cancelled"
+                                  ? "border-red-200 bg-red-50 text-red-800"
+                                  : "border-slate-200 bg-slate-50 text-slate-700";
 
-                          return (
-                            <Fragment key={order.id}>
-                              <article className="grid grid-cols-1 gap-3 px-4 py-3.5 transition-colors hover:bg-slate-50/50 sm:grid-cols-2 sm:px-5 xl:grid-cols-[1.25fr_1.15fr_1.4fr_0.8fr_minmax(174px,1.25fr)_auto] xl:items-center xl:gap-4">
-                                <div className="min-w-0">
-                                  <p className="truncate font-mono text-xs font-semibold text-slate-900">
-                                    #{order.id}
-                                  </p>
-                                  <p className="mt-0.5 truncate text-[11px] text-slate-500">
-                                    {formatDateTime(order.createdAt)}
-                                  </p>
-                                </div>
-                                <div className="min-w-0">
-                                  <p className="truncate text-sm font-semibold text-slate-900">
-                                    {order.customer.name}
-                                  </p>
-                                  <p className="mt-0.5 truncate text-xs text-slate-500">
-                                    {order.customer.phone}
-                                  </p>
-                                </div>
-                                <div className="flex min-w-0 items-center gap-2.5">
-                                  <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-slate-200/80 bg-white">
-                                    {firstItem?.image ? (
-                                      <img
-                                        src={firstItem.image}
-                                        alt={firstItem.name}
-                                        loading="lazy"
-                                        className="h-full w-full object-contain p-1"
-                                      />
-                                    ) : (
-                                      <Package className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                                    )}
-                                  </span>
-                                  <div className="min-w-0">
-                                    <p className="truncate text-xs font-semibold text-slate-800">
-                                      {firstItem?.name || "Product unavailable"}
-                                      {order.items.length > 1 ? ` +${order.items.length - 1}` : ""}
-                                    </p>
-                                    <p className="mt-0.5 text-[11px] text-slate-500">
-                                      {quantity} {quantity === 1 ? "item" : "items"}
-                                    </p>
-                                  </div>
-                                </div>
-                                <div>
-                                  <p className="text-sm font-bold text-slate-950 tabular-nums">
-                                    {formatINR(order.total)}
-                                  </p>
-                                </div>
-                                <div>
-                                  <select
-                                    aria-label={`Status for order ${order.id}`}
-                                    value={order.status}
-                                    onChange={(event) => {
-                                      const status = event.target.value as OrderStatus;
-                                      void runAdminAction(
-                                        () => updateOrderStatus(order.id, status),
-                                        "Order status updated.",
-                                      );
-                                    }}
-                                    className={`h-8 w-full min-w-[168px] rounded-full border px-3 text-xs font-semibold outline-none focus:ring-2 focus:ring-primary/20 ${statusTone}`}
-                                  >
-                                    {!ORDER_STATUSES.includes(order.status) && (
-                                      <option value={order.status}>{order.status}</option>
-                                    )}
-                                    {ORDER_STATUSES.map((status) => (
-                                      <option key={status} value={status}>
-                                        {status}
-                                      </option>
-                                    ))}
-                                  </select>
-                                </div>
-                                <div className="flex items-center justify-start gap-1.5 xl:justify-end">
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    aria-expanded={isExpanded}
-                                    aria-controls={detailsId}
+                      return (
+                        <Fragment key={order.id}>
+                          <article className="grid grid-cols-1 gap-3 px-4 py-3.5 transition-colors hover:bg-slate-50/50 sm:grid-cols-2 sm:px-5 xl:grid-cols-[1.25fr_1.15fr_1.4fr_0.8fr_minmax(174px,1.25fr)_auto] xl:items-center xl:gap-4">
+                            <div className="min-w-0">
+                              <p className="truncate font-mono text-xs font-semibold text-slate-900">
+                                #{order.id}
+                              </p>
+                              <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                                {formatDateTime(order.createdAt)}
+                              </p>
+                            </div>
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold text-slate-900">
+                                {order.customer.name}
+                              </p>
+                              <p className="mt-0.5 truncate text-xs text-slate-500">
+                                {order.customer.phone}
+                              </p>
+                            </div>
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-slate-200/80 bg-white">
+                                {firstItem?.image ? (
+                                  <img
+                                    src={firstItem.image}
+                                    alt={firstItem.name}
+                                    loading="lazy"
+                                    className="h-full w-full object-contain p-1"
+                                  />
+                                ) : (
+                                  <Package className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                                )}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="truncate text-xs font-semibold text-slate-800">
+                                  {firstItem?.name || "Product unavailable"}
+                                  {order.items.length > 1 ? ` +${order.items.length - 1}` : ""}
+                                </p>
+                                <p className="mt-0.5 text-[11px] text-slate-500">
+                                  {quantity} {quantity === 1 ? "item" : "items"}
+                                </p>
+                              </div>
+                            </div>
+                            <div>
+                              <p className="text-sm font-bold text-slate-950 tabular-nums">
+                                {formatINR(order.total)}
+                              </p>
+                            </div>
+                            <div>
+                              <select
+                                aria-label={`Status for order ${order.id}`}
+                                value={order.status}
+                                onChange={(event) => {
+                                  const status = event.target.value as OrderStatus;
+                                  void runAdminAction(
+                                    () => updateOrderStatus(order.id, status),
+                                    "Order status updated.",
+                                  );
+                                }}
+                                className={`h-8 w-full min-w-[168px] rounded-full border px-3 text-xs font-semibold outline-none focus:ring-2 focus:ring-primary/20 ${statusTone}`}
+                              >
+                                {!ORDER_STATUSES.includes(order.status) && (
+                                  <option value={order.status}>{order.status}</option>
+                                )}
+                                {ORDER_STATUSES.map((status) => (
+                                  <option key={status} value={status}>
+                                    {status}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div className="flex items-center justify-start gap-1.5 xl:justify-end">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                aria-expanded={isExpanded}
+                                aria-controls={detailsId}
                                     onClick={() =>
                                       setExpandedOrderId(isExpanded ? null : order.id)
                                     }
-                                    className="h-8 gap-1 rounded-lg px-2.5 text-xs font-medium normal-case"
-                                  >
-                                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                                    {isExpanded ? "Hide" : "View"}
-                                    {isExpanded ? (
-                                      <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-                                    ) : (
-                                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                                    )}
-                                  </Button>
-                                  <Button
-                                    type="button"
-                                    size="icon"
-                                    variant="outline"
-                                    aria-label={`Delete order ${order.id}`}
-                                    title={`Delete order ${order.id}`}
-                                    onClick={() => {
-                                      if (window.confirm(`Delete order ${order.id}?`)) {
-                                        runAdminAction(() => deleteOrder(order.id), "Order deleted.");
-                                        if (isExpanded) setExpandedOrderId(null);
-                                      }
-                                    }}
-                                    className="h-8 w-8 rounded-lg text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-700"
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                  </Button>
-                                </div>
-                              </article>
+                                className="h-8 gap-1 rounded-lg px-2.5 text-xs font-medium normal-case"
+                              >
+                                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                {isExpanded ? "Hide" : "View"}
+                                {isExpanded ? (
+                                  <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                                ) : (
+                                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                                )}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="outline"
+                                aria-label={`Delete order ${order.id}`}
+                                title={`Delete order ${order.id}`}
+                                onClick={() => {
+                                  if (window.confirm(`Delete order ${order.id}?`)) {
+                                    runAdminAction(() => deleteOrder(order.id), "Order deleted.");
+                                    if (isExpanded) setExpandedOrderId(null);
+                                  }
+                                }}
+                                className="h-8 w-8 rounded-lg text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              </Button>
+                            </div>
+                          </article>
 
-                              {isExpanded && (
-                                <div
-                                  id={detailsId}
-                                  className="border-t border-slate-100 bg-slate-50/70 p-4 sm:p-5"
-                                >
-                                  <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
-                                    <section className="rounded-xl border border-slate-200 bg-white p-4">
-                                      <h4 className="text-xl uppercase leading-none text-slate-900">
-                                        Product Details
-                                      </h4>
-                                      <div className="mt-3 space-y-3">
-                                        {order.items.map((item, index) => (
-                                          <div
-                                            key={`${item.productId}-${item.variantId ?? index}`}
-                                            className="border-t border-slate-100 pt-3"
-                                          >
-                                            <div className="flex items-start gap-3">
-                                              <span className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-50">
-                                                {item.image ? (
-                                                  <img
-                                                    src={item.image}
-                                                    alt={item.name}
-                                                    loading="lazy"
-                                                    className="h-full w-full object-contain p-1"
-                                                  />
-                                                ) : (
-                                                  <Package
-                                                    className="h-5 w-5 text-slate-400"
-                                                    aria-hidden="true"
-                                                  />
-                                                )}
-                                              </span>
-                                              <div className="min-w-0">
-                                                <p className="text-sm font-medium text-slate-950">
-                                                  {item.name}
-                                                </p>
-                                                <p className="mt-1 break-all text-[11px] text-slate-500">
-                                                  SKU: {item.sku || "Not available"}
-                                                </p>
-                                              </div>
-                                            </div>
-                                            <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
-                                              <div>
-                                                <dt className="text-slate-500">Size</dt>
-                                                <dd className="font-medium text-slate-800">{item.size}</dd>
-                                              </div>
-                                              <div>
-                                                <dt className="text-slate-500">Colour</dt>
-                                                <dd className="font-medium text-slate-800">{item.color}</dd>
-                                              </div>
-                                              <div>
-                                                <dt className="text-slate-500">Quantity</dt>
-                                                <dd className="font-medium text-slate-800">{item.qty}</dd>
-                                              </div>
-                                              <div>
-                                                <dt className="text-slate-500">Unit price</dt>
-                                                <dd className="price text-slate-800">
-                                                  {formatINR(item.price)}
-                                                </dd>
-                                              </div>
-                                            </dl>
+                          {isExpanded && (
+                            <div
+                              id={detailsId}
+                              className="border-t border-slate-100 bg-slate-50/70 p-4 sm:p-5"
+                            >
+                              <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
+                                <section className="rounded-xl border border-slate-200 bg-white p-4">
+                                  <h4 className="text-xl uppercase leading-none text-slate-900">
+                                    Product Details
+                                  </h4>
+                                  <div className="mt-3 space-y-3">
+                                    {order.items.map((item, index) => (
+                                      <div
+                                        key={`${item.productId}-${item.variantId ?? index}`}
+                                        className="border-t border-slate-100 pt-3"
+                                      >
+                                        <div className="flex items-start gap-3">
+                                          <span className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-50">
+                                            {item.image ? (
+                                              <img
+                                                src={item.image}
+                                                alt={item.name}
+                                                loading="lazy"
+                                                className="h-full w-full object-contain p-1"
+                                              />
+                                            ) : (
+                                              <Package
+                                                className="h-5 w-5 text-slate-400"
+                                                aria-hidden="true"
+                                              />
+                                            )}
+                                          </span>
+                                          <div className="min-w-0">
+                                            <p className="text-sm font-medium text-slate-950">
+                                              {item.name}
+                                            </p>
+                                            <p className="mt-1 break-all text-[11px] text-slate-500">
+                                              SKU: {item.sku || "Not available"}
+                                            </p>
                                           </div>
-                                        ))}
+                                        </div>
+                                        <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                                          <div>
+                                            <dt className="text-slate-500">Size</dt>
+                                                <dd className="font-medium text-slate-800">{item.size}</dd>
+                                          </div>
+                                          <div>
+                                            <dt className="text-slate-500">Colour</dt>
+                                                <dd className="font-medium text-slate-800">{item.color}</dd>
+                                          </div>
+                                          <div>
+                                            <dt className="text-slate-500">Quantity</dt>
+                                                <dd className="font-medium text-slate-800">{item.qty}</dd>
+                                          </div>
+                                          <div>
+                                            <dt className="text-slate-500">Unit price</dt>
+                                            <dd className="price text-slate-800">
+                                              {formatINR(item.price)}
+                                            </dd>
+                                          </div>
+                                        </dl>
                                       </div>
-                                    </section>
+                                    ))}
+                                  </div>
+                                </section>
 
-                                    <section className="rounded-xl border border-slate-200 bg-white p-4">
-                                      <h4 className="text-xl uppercase leading-none text-slate-900">
-                                        Customer Details
-                                      </h4>
-                                      <dl className="mt-3 space-y-3 text-sm">
-                                        <div>
-                                          <dt className="text-xs text-slate-500">Customer name</dt>
-                                          <dd className="mt-0.5 font-medium text-slate-900">
-                                            {order.customer.name}
-                                          </dd>
-                                        </div>
-                                        <div>
-                                          <dt className="text-xs text-slate-500">Phone number</dt>
-                                          <dd className="mt-0.5 font-medium text-slate-900">
-                                            {order.customer.phone}
-                                          </dd>
-                                        </div>
-                                        <div>
-                                          <dt className="text-xs text-slate-500">Email address</dt>
-                                          <dd className="mt-0.5 break-all font-medium text-slate-900">
-                                            {order.customer.email}
-                                          </dd>
-                                        </div>
-                                      </dl>
-                                    </section>
+                                <section className="rounded-xl border border-slate-200 bg-white p-4">
+                                  <h4 className="text-xl uppercase leading-none text-slate-900">
+                                    Customer Details
+                                  </h4>
+                                  <dl className="mt-3 space-y-3 text-sm">
+                                    <div>
+                                      <dt className="text-xs text-slate-500">Customer name</dt>
+                                      <dd className="mt-0.5 font-medium text-slate-900">
+                                        {order.customer.name}
+                                      </dd>
+                                    </div>
+                                    <div>
+                                      <dt className="text-xs text-slate-500">Phone number</dt>
+                                      <dd className="mt-0.5 font-medium text-slate-900">
+                                        {order.customer.phone}
+                                      </dd>
+                                    </div>
+                                    <div>
+                                      <dt className="text-xs text-slate-500">Email address</dt>
+                                      <dd className="mt-0.5 break-all font-medium text-slate-900">
+                                        {order.customer.email}
+                                      </dd>
+                                    </div>
+                                  </dl>
+                                </section>
 
-                                    <section className="rounded-xl border border-slate-200 bg-white p-4">
-                                      <div className="flex items-center gap-2">
+                                <section className="rounded-xl border border-slate-200 bg-white p-4">
+                                  <div className="flex items-center gap-2">
                                         <MapPin
                                           className="h-4 w-4 text-primary"
                                           aria-hidden="true"
                                         />
-                                        <h4 className="text-xl uppercase leading-none text-slate-900">
-                                          Delivery Address
-                                        </h4>
-                                      </div>
-                                      <address className="mt-3 not-italic text-sm leading-6 text-slate-700">
-                                        <span className="font-medium text-slate-950">
-                                          {order.customer.address}
-                                        </span>
-                                        <br />
-                                        {order.customer.city}, {order.customer.state}
-                                        <br />
-                                        PIN {order.customer.pincode}
-                                      </address>
-                                    </section>
+                                    <h4 className="text-xl uppercase leading-none text-slate-900">
+                                      Delivery Address
+                                    </h4>
+                                  </div>
+                                  <address className="mt-3 not-italic text-sm leading-6 text-slate-700">
+                                    <span className="font-medium text-slate-950">
+                                      {order.customer.address}
+                                    </span>
+                                    <br />
+                                    {order.customer.city}, {order.customer.state}
+                                    <br />
+                                    PIN {order.customer.pincode}
+                                  </address>
+                                </section>
 
-                                    <section className="rounded-xl border border-slate-200 bg-white p-4">
-                                      <h4 className="text-xl uppercase leading-none text-slate-900">
-                                        Order Summary
-                                      </h4>
-                                      <dl className="mt-3 space-y-2 text-sm">
-                                        <div className="flex justify-between gap-3">
-                                          <dt className="text-slate-500">Subtotal</dt>
-                                          <dd className="price text-slate-900">
-                                            {formatINR(subtotal)}
-                                          </dd>
-                                        </div>
-                                        {discount > 0 && (
-                                          <div className="flex justify-between gap-3 text-emerald-700">
-                                            <dt>Product discount</dt>
-                                            <dd className="price">−{formatINR(discount)}</dd>
-                                          </div>
-                                        )}
-                                        <div className="flex justify-between gap-3">
-                                          <dt className="text-slate-500">Shipping charges</dt>
-                                          <dd className="price text-slate-900">
+                                <section className="rounded-xl border border-slate-200 bg-white p-4">
+                                  <h4 className="text-xl uppercase leading-none text-slate-900">
+                                    Order Summary
+                                  </h4>
+                                  <dl className="mt-3 space-y-2 text-sm">
+                                    <div className="flex justify-between gap-3">
+                                      <dt className="text-slate-500">Subtotal</dt>
+                                      <dd className="price text-slate-900">
+                                        {formatINR(subtotal)}
+                                      </dd>
+                                    </div>
+                                    {discount > 0 && (
+                                      <div className="flex justify-between gap-3 text-emerald-700">
+                                        <dt>Product discount</dt>
+                                        <dd className="price">−{formatINR(discount)}</dd>
+                                      </div>
+                                    )}
+                                    <div className="flex justify-between gap-3">
+                                      <dt className="text-slate-500">Shipping charges</dt>
+                                      <dd className="price text-slate-900">
                                             {order.shipping === 0
                                               ? "Free"
                                               : formatINR(order.shipping)}
-                                          </dd>
-                                        </div>
-                                        <div className="flex justify-between gap-3 border-t border-slate-200 pt-3">
-                                          <dt className="font-semibold text-slate-950">Final total</dt>
+                                      </dd>
+                                    </div>
+                                    <div className="flex justify-between gap-3 border-t border-slate-200 pt-3">
+                                      <dt className="font-semibold text-slate-950">Final total</dt>
                                           <dd
                                             className="price-featured text-primary"
                                           >
-                                            {formatINR(order.total)}
-                                          </dd>
-                                        </div>
-                                      </dl>
-                                    </section>
-                                  </div>
-                                </div>
-                              )}
-                            </Fragment>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="px-6 py-14 text-center">
-                        <span className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-blue-50 text-primary">
-                          <ClipboardList className="h-6 w-6" aria-hidden="true" />
-                        </span>
-                        <h3 className="mt-4 text-2xl uppercase text-slate-900">
-                          {orders.length ? "No matching orders" : "No orders yet"}
-                        </h3>
-                        <p className="mt-1 text-sm text-slate-500">
-                          {orders.length
-                            ? "Try another search or clear the selected filters."
-                            : "Submitted customer orders will appear here."}
-                        </p>
-                      </div>
-                    )}
+                                        {formatINR(order.total)}
+                                      </dd>
+                                    </div>
+                                  </dl>
+                                </section>
+                              </div>
+                            </div>
+                          )}
+                        </Fragment>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="px-6 py-14 text-center">
+                    <span className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-blue-50 text-primary">
+                      <ClipboardList className="h-6 w-6" aria-hidden="true" />
+                    </span>
+                    <h3 className="mt-4 text-2xl uppercase text-slate-900">
+                      {orders.length ? "No matching orders" : "No orders yet"}
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500">
+                      {orders.length
+                        ? "Try another search or clear the selected filters."
+                        : "Submitted customer orders will appear here."}
+                    </p>
+                  </div>
+                )}
 
-                    <footer className="flex flex-col justify-between gap-3 border-t border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:px-5">
-                      <p className="text-xs text-slate-500">
-                        Showing{" "}
-                        {filteredOrders.length
-                          ? `${(currentOrderPage - 1) * orderPageSize + 1}–${Math.min(
-                            currentOrderPage * orderPageSize,
-                            filteredOrders.length,
-                          )}`
-                          : "0"}{" "}
-                        of {filteredOrders.length} orders
-                      </p>
-                      {orderPageCount > 1 && (
-                        <nav className="flex items-center gap-1" aria-label="Order pages">
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="outline"
-                            aria-label="Previous page"
-                            disabled={currentOrderPage === 1}
-                            onClick={() => setOrderPage(currentOrderPage - 1)}
-                            className="h-8 w-8"
-                          >
-                            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                          </Button>
-                          {orderPageNumbers.map((pageNumber) => (
-                            <Button
-                              key={pageNumber}
-                              type="button"
-                              size="sm"
-                              variant={currentOrderPage === pageNumber ? "primary" : "outline"}
-                              aria-current={currentOrderPage === pageNumber ? "page" : undefined}
-                              aria-label={`Page ${pageNumber}`}
-                              onClick={() => setOrderPage(pageNumber)}
-                              className="h-8 min-w-8 px-2"
-                            >
-                              {pageNumber}
-                            </Button>
-                          ))}
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="outline"
-                            aria-label="Next page"
-                            disabled={currentOrderPage === orderPageCount}
-                            onClick={() => setOrderPage(currentOrderPage + 1)}
-                            className="h-8 w-8"
-                          >
-                            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                          </Button>
-                        </nav>
-                      )}
-                    </footer>
-                  </section>
-                </section>
-              )}
+                <footer className="flex flex-col justify-between gap-3 border-t border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:px-5">
+                  <p className="text-xs text-slate-500">
+                    Showing{" "}
+                    {filteredOrders.length
+                      ? `${(currentOrderPage - 1) * orderPageSize + 1}–${Math.min(
+                          currentOrderPage * orderPageSize,
+                          filteredOrders.length,
+                        )}`
+                      : "0"}{" "}
+                    of {filteredOrders.length} orders
+                  </p>
+                  {orderPageCount > 1 && (
+                    <nav className="flex items-center gap-1" aria-label="Order pages">
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        aria-label="Previous page"
+                        disabled={currentOrderPage === 1}
+                        onClick={() => setOrderPage(currentOrderPage - 1)}
+                        className="h-8 w-8"
+                      >
+                        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                      {orderPageNumbers.map((pageNumber) => (
+                        <Button
+                          key={pageNumber}
+                          type="button"
+                          size="sm"
+                          variant={currentOrderPage === pageNumber ? "primary" : "outline"}
+                          aria-current={currentOrderPage === pageNumber ? "page" : undefined}
+                          aria-label={`Page ${pageNumber}`}
+                          onClick={() => setOrderPage(pageNumber)}
+                          className="h-8 min-w-8 px-2"
+                        >
+                          {pageNumber}
+                        </Button>
+                      ))}
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        aria-label="Next page"
+                        disabled={currentOrderPage === orderPageCount}
+                        onClick={() => setOrderPage(currentOrderPage + 1)}
+                        className="h-8 w-8"
+                      >
+                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </nav>
+                  )}
+                </footer>
+              </section>
+            </section>
+          )}
 
-              {tab === "custom" && (
-                <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                  <h2 className="font-display text-2xl font-bold">Custom teamwear requests</h2>
-                  {customOrders.length ? (
-                    <div className="mt-4 space-y-4">
-                      {customOrders.map((order) => (
-                        <article key={order.id} className="rounded-lg border border-border p-4">
-                          <div className="flex flex-wrap items-start justify-between gap-4">
-                            <div className="flex gap-4">
-                              {order.logoDataUrl && (
-                                <img
-                                  src={order.logoDataUrl}
-                                  alt={`${order.teamName} logo`}
-                                  className="h-16 w-16 rounded border border-border object-contain p-1"
-                                />
-                              )}
-                              <div>
-                                <p className="font-bold">
+          {tab === "custom" && (
+            <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+              <h2 className="font-display text-2xl font-bold">Custom teamwear requests</h2>
+              {customOrders.length ? (
+                <div className="mt-4 space-y-4">
+                  {customOrders.map((order) => (
+                    <article key={order.id} className="rounded-lg border border-border p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="flex gap-4">
+                          {order.logoDataUrl && (
+                            <img
+                              src={order.logoDataUrl}
+                              alt={`${order.teamName} logo`}
+                              className="h-16 w-16 rounded border border-border object-contain p-1"
+                            />
+                          )}
+                          <div>
+                            <p className="font-bold">
                                   {order.customizationType === "single"
                                     ? "Single jersey"
                                     : "Team kit"}{" "}
-                                  · {order.teamName}
-                                  {order.jerseyNumber ? ` · #${order.jerseyNumber}` : ""} ·{" "}
-                                  {order.jerseyType}
-                                </p>
-                                <p className="text-sm text-muted-foreground">
-                                  {order.customer.name} · {order.customer.email} ·{" "}
-                                  {order.customer.phone}
-                                </p>
-                                <p className="mt-1 text-sm">
-                                  {order.totalQty} pieces · {order.primaryColor} /{" "}
-                                  {order.secondaryColor} · logo: {order.logoPlacement}
-                                </p>
-                                <p className="text-sm font-semibold">
+                              · {order.teamName}
+                              {order.jerseyNumber ? ` · #${order.jerseyNumber}` : ""} ·{" "}
+                              {order.jerseyType}
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                              {order.customer.name} · {order.customer.email} ·{" "}
+                              {order.customer.phone}
+                            </p>
+                            {order.productName && (
+                              <p className="mt-1 text-sm">Selected product: {order.productName}</p>
+                            )}
+                            <p className="mt-1 text-sm">
+                              {order.totalQty} pieces · color:{" "}
+                              {order.kitColor || `${order.primaryColor} / ${order.secondaryColor}`}{" "}
+                              · logo: {order.logoPlacement}
+                            </p>
+                            {order.designImageDataUrl && (
+                              <img
+                                src={order.designImageDataUrl}
+                                alt={`${order.teamName} uploaded design`}
+                                className="mt-2 h-20 w-20 rounded border border-border object-contain p-1"
+                              />
+                            )}
+                            {order.colorReferenceDataUrl && (
+                              <img
+                                src={order.colorReferenceDataUrl}
+                                alt={`${order.teamName} color reference`}
+                                className="mt-2 h-20 w-20 rounded border border-border object-cover p-1"
+                              />
+                            )}
+                            <p className="text-sm font-semibold">
                                   <span className="price">{formatINR(order.estimatedTotal)}</span>{" "}
                                   · {order.id} ·{" "}
                                   {formatDateTime(order.createdAt)}
-                                </p>
-                                {order.notes && (
-                                  <p className="mt-2 text-sm text-muted-foreground">{order.notes}</p>
-                                )}
-                              </div>
-                            </div>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => {
-                                if (window.confirm(`Delete request ${order.id}?`))
+                            </p>
+                            {order.notes && (
+                              <p className="mt-2 text-sm text-muted-foreground">{order.notes}</p>
+                            )}
+                          </div>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            if (window.confirm(`Delete request ${order.id}?`))
                                   runAdminAction(
                                     () => deleteCustomOrder(order.id),
                                     "Request deleted.",
                                   );
-                              }}
-                            >
-                              Delete
-                            </Button>
-                          </div>
-                          <details className="mt-3 text-sm">
-                            <summary className="cursor-pointer font-semibold">
-                              Player roster ({order.members.length})
-                            </summary>
-                            <ul className="mt-2 grid gap-1 sm:grid-cols-2">
-                              {order.members.map((member) => (
-                                <li key={member.id}>
-                                  {member.number}. {member.name} · {member.size} · {member.color}
-                                </li>
-                              ))}
-                            </ul>
-                          </details>
-                          <select
-                            aria-label={`Status for teamwear request ${order.id}`}
-                            value={order.status}
-                            onChange={(event) => {
-                              const status = event.target.value as OrderStatus;
-                              void runAdminAction(
-                                () => updateCustomOrderStatus(order.id, status),
-                                "Request status updated.",
-                              );
-                            }}
-                            className="field mt-3 w-auto"
-                          >
-                            {!ORDER_STATUSES.includes(order.status) && (
-                              <option value={order.status}>{order.status}</option>
-                            )}
-                            {ORDER_STATUSES.map((status) => (
-                              <option key={status}>{status}</option>
-                            ))}
-                          </select>
-                        </article>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="mt-4 text-sm text-muted-foreground">No custom requests yet.</p>
-                  )}
-                </section>
-              )}
-
-              {tab === "contact-messages" && <ContactMessageManagement />}
-
-              {tab === "testimonials" && <TestimonialManagement />}
-
-              {tab === "customers" && (
-                <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                  <h2 className="font-display text-2xl font-bold">Customers</h2>
-                  {customers.length ? (
-                    <div className="mt-4 overflow-x-auto">
-                      <table className="w-full min-w-[640px] text-left text-sm">
-                        <thead>
-                          <tr className="border-b border-border text-muted-foreground">
-                            <th className="py-3">Customer</th>
-                            <th>Contact</th>
-                            <th>Orders</th>
-                            <th>Last order</th>
-                            <th className="text-right">Spend</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {customers.map((customer) => (
-                            <tr key={customer.id} className="border-b border-border/70">
-                              <td className="py-3 font-semibold">{customer.name}</td>
-                              <td>
-                                {customer.email}
-                                <br />
-                                {customer.phone}
-                              </td>
-                              <td>{customer.orderCount}</td>
-                              <td>{formatDateTime(customer.lastOrderAt)}</td>
-                              <td className="price text-right">{formatINR(customer.totalSpent)}</td>
-                            </tr>
+                          }}
+                        >
+                          Delete
+                        </Button>
+                      </div>
+                      <details className="mt-3 text-sm">
+                        <summary className="cursor-pointer font-semibold">
+                          Player roster ({order.members.length})
+                        </summary>
+                        <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+                          {order.members.map((member) => (
+                            <li key={member.id}>
+                              {member.number}. {member.name} · {member.size} · {member.color}
+                            </li>
                           ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  ) : (
-                    <p className="mt-4 text-sm text-muted-foreground">No customers yet.</p>
-                  )}
-                </section>
+                        </ul>
+                      </details>
+                      <select
+                        aria-label={`Status for teamwear request ${order.id}`}
+                        value={order.status}
+                        onChange={(event) => {
+                          const status = event.target.value as OrderStatus;
+                          void runAdminAction(
+                            () => updateCustomOrderStatus(order.id, status),
+                            "Request status updated.",
+                          );
+                        }}
+                        className="field mt-3 w-auto"
+                      >
+                        {!ORDER_STATUSES.includes(order.status) && (
+                          <option value={order.status}>{order.status}</option>
+                        )}
+                        {ORDER_STATUSES.map((status) => (
+                          <option key={status}>{status}</option>
+                        ))}
+                      </select>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-4 text-sm text-muted-foreground">No custom requests yet.</p>
               )}
+            </section>
+          )}
 
-              {tab === "clients" && <ClientManagement />}
+          {tab === "contact-messages" && <ContactMessageManagement />}
 
-              {tab === "certificates" && <CertificateManagement />}
+          {tab === "testimonials" && <TestimonialManagement />}
 
-              {tab === "catalogues" && <CatalogueManagement />}
+          {tab === "customers" && (
+            <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+              <h2 className="font-display text-2xl font-bold">Customers</h2>
+              {customers.length ? (
+                <div className="mt-4 overflow-x-auto">
+                  <table className="w-full min-w-[640px] text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-border text-muted-foreground">
+                        <th className="py-3">Customer</th>
+                        <th>Contact</th>
+                        <th>Orders</th>
+                        <th>Last order</th>
+                        <th className="text-right">Spend</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {customers.map((customer) => (
+                        <tr key={customer.id} className="border-b border-border/70">
+                          <td className="py-3 font-semibold">{customer.name}</td>
+                          <td>
+                            {customer.email}
+                            <br />
+                            {customer.phone}
+                          </td>
+                          <td>{customer.orderCount}</td>
+                          <td>{formatDateTime(customer.lastOrderAt)}</td>
+                          <td className="price text-right">{formatINR(customer.totalSpent)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="mt-4 text-sm text-muted-foreground">No customers yet.</p>
+              )}
+            </section>
+          )}
 
-              {tab === "settings" && (
+          {tab === "clients" && <ClientManagement />}
+
+          {tab === "certificates" && <CertificateManagement />}
+
+          {tab === "catalogues" && <CatalogueManagement />}
+
+          {tab === "settings" && (
                 <StoreSettingsPanel
                   settings={settings}
                   onSave={updateSettings}
                   onNotice={setNotice}
                 />
-              )}
-            </div>
+          )}
+        </div>
       </div>
     </main>
   );

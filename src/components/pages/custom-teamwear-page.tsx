@@ -1,119 +1,207 @@
 "use client";
 
 import Link from "next/link";
-import { ImagePlus, Shirt, Trash2 } from "lucide-react";
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import readXlsxFile from "read-excel-file/browser";
+import { ImagePlus, Plus, Shirt, Trash2, Upload, X } from "lucide-react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { BackButton } from "@/components/site/back-button";
 import { SiteLayout } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
+import { optimizeImageForStorage } from "@/lib/image-optimization";
 import { submitCustomOrder, useStore } from "@/lib/store";
-import { JERSEY_TYPES, LOGO_PLACEMENTS } from "@/lib/types";
+import { MAX_TEAM_PLAYERS, MIN_TEAM_PLAYERS, parseTeamRosterRows } from "@/lib/team-roster";
+import { JERSEY_TYPES, LOGO_PLACEMENTS, SIZE_OPTIONS, type TeamMember } from "@/lib/types";
 
-const PRESET_COLORS = [
-  { name: "Electric Blue", hex: "#0a5cff" },
-  { name: "Black", hex: "#111111" },
-  { name: "White", hex: "#f8f8f8" },
-  { name: "Red", hex: "#d61f2c" },
-  { name: "Navy", hex: "#1b2a55" },
-  { name: "Green", hex: "#17803d" },
-  { name: "Yellow", hex: "#ffd400" },
-  { name: "Orange", hex: "#ff6a1f" },
-];
 const MAX_LOGO_UPLOAD_BYTES = 10 * 1024 * 1024;
 const MAX_STORED_LOGO_BYTES = 750 * 1024;
 const ALLOWED_LOGO_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+const DEFAULT_KIT_COLOR = "#0a5cff";
+
+function normalizedKitColor(value: string): string {
+  return value.trim().replace(/\s+/g, "");
+}
+
+function isValidKitColor(value: string): boolean {
+  const color = value.trim();
+  if (/^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(color)) return true;
+  return Boolean(
+    color && typeof CSS !== "undefined" && CSS.supports("color", normalizedKitColor(color)),
+  );
+}
+
+function getPreviewColor(value: string): string {
+  if (isValidKitColor(value)) return normalizedKitColor(value);
+  return DEFAULT_KIT_COLOR;
+}
+
+function newTeamMember(index: number, color: string): TeamMember {
+  return {
+    id: `member-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 8)}`,
+    name: "",
+    number: String(index + 1),
+    size: "M",
+    color,
+  };
+}
 
 export function CustomTeamwearPage() {
-  const { categories } = useStore();
+  const { categories, products } = useStore();
   const [submittedOrder, setSubmittedOrder] = useState<string>();
   const [customizationType, setCustomizationType] = useState<"team" | "single">("team");
   const [teamName, setTeamName] = useState("");
   const [playerName, setPlayerName] = useState("");
   const [jerseyNumber, setJerseyNumber] = useState("10");
+  const [members, setMembers] = useState<TeamMember[]>(() =>
+    Array.from({ length: MIN_TEAM_PLAYERS }, (_, index) => newTeamMember(index, "#0a5cff")),
+  );
   const [sport, setSport] = useState("cricket");
   const [jerseyType, setJerseyType] = useState<string>(JERSEY_TYPES[0]);
-  const [primaryColor, setPrimaryColor] = useState("#0a5cff");
-  const [secondaryColor, setSecondaryColor] = useState("#f8f8f8");
+  const [kitColor, setKitColor] = useState(DEFAULT_KIT_COLOR);
   const [logoPlacement, setLogoPlacement] = useState<string>(LOGO_PLACEMENTS[0]);
+  const [selectedProductId, setSelectedProductId] = useState("");
   const [logoDataUrl, setLogoDataUrl] = useState<string>();
   const [logoName, setLogoName] = useState("");
+  const [designImageDataUrl, setDesignImageDataUrl] = useState<string>();
+  const [designImageName, setDesignImageName] = useState("");
+  const [colorReferenceDataUrl, setColorReferenceDataUrl] = useState<string>();
+  const [colorReferenceName, setColorReferenceName] = useState("");
   const [logoProcessing, setLogoProcessing] = useState(false);
+  const [designProcessing, setDesignProcessing] = useState(false);
+  const [colorProcessing, setColorProcessing] = useState(false);
   const [error, setError] = useState("");
-  const [quantity, setQuantity] = useState("0");
   const [designNotes, setDesignNotes] = useState("");
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const designInputRef = useRef<HTMLInputElement>(null);
+  const colorInputRef = useRef<HTMLInputElement>(null);
+  const rosterInputRef = useRef<HTMLInputElement>(null);
+  const customizedProduct = products.find((product) => product.id === selectedProductId);
+  const previewColor = getPreviewColor(kitColor);
 
-  async function uploadLogo(event: ChangeEvent<HTMLInputElement>) {
+  useEffect(() => {
+    setSelectedProductId(new URLSearchParams(window.location.search).get("product") ?? "");
+  }, []);
+
+  async function uploadImage(
+    event: ChangeEvent<HTMLInputElement>,
+    imageType: "logo" | "design" | "color",
+  ) {
     const input = event.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
     if (!ALLOWED_LOGO_TYPES.has(file.type)) {
-      setError("Choose a PNG, JPG or WEBP image for your team logo.");
+      setError(
+        `Choose a PNG, JPG or WEBP image for your ${
+          imageType === "logo" ? "team logo" : imageType === "design" ? "design" : "color reference"
+        }.`,
+      );
       input.value = "";
       return;
     }
     if (file.size > MAX_LOGO_UPLOAD_BYTES) {
-      setError("Logo images must be 10 MB or smaller.");
+      setError("Images must be 10 MB or smaller.");
       input.value = "";
       return;
     }
-    setLogoProcessing(true);
+    if (imageType === "logo") setLogoProcessing(true);
+    else if (imageType === "design") setDesignProcessing(true);
+    else setColorProcessing(true);
     setError("");
-    let bitmap: ImageBitmap | undefined;
     try {
-      bitmap = await createImageBitmap(file);
-      const canvas = document.createElement("canvas");
-      const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
-      let width = Math.max(1, Math.round(bitmap.width * scale));
-      let height = Math.max(1, Math.round(bitmap.height * scale));
-
-      while (Math.max(width, height) >= 64) {
-        canvas.width = width;
-        canvas.height = height;
-        const context = canvas.getContext("2d");
-        if (!context) throw new Error("Image processing is unavailable.");
-        context.drawImage(bitmap, 0, 0, width, height);
-
-        for (const quality of [0.85, 0.7, 0.55, 0.4]) {
-          const blob = await new Promise<Blob | null>((resolve) =>
-            canvas.toBlob(resolve, "image/webp", quality),
-          );
-          if (blob && blob.size <= MAX_STORED_LOGO_BYTES) {
-            const reader = new FileReader();
-            const dataUrl = await new Promise<string>((resolve, reject) => {
-              reader.onload = () =>
-                typeof reader.result === "string"
-                  ? resolve(reader.result)
-                  : reject(new Error("Could not read the optimized image."));
-              reader.onerror = () => reject(new Error("Could not read the optimized image."));
-              reader.readAsDataURL(blob);
-            });
-            setLogoDataUrl(dataUrl);
-            setLogoName(file.name);
-            return;
-          }
-        }
-        width = Math.max(1, Math.floor(width * 0.75));
-        height = Math.max(1, Math.floor(height * 0.75));
+      const dataUrl = await optimizeImageForStorage(file, MAX_STORED_LOGO_BYTES);
+      if (imageType === "logo") {
+        setLogoDataUrl(dataUrl);
+        setLogoName(file.name);
+      } else if (imageType === "design") {
+        setDesignImageDataUrl(dataUrl);
+        setDesignImageName(file.name);
+      } else {
+        setColorReferenceDataUrl(dataUrl);
+        setColorReferenceName(file.name);
       }
-      throw new Error("This logo could not be optimized for upload.");
     } catch {
-      setError("We couldn't process this logo. Try a PNG, JPG or WEBP image under 10 MB.");
+      setError(
+        `We couldn't process this ${imageType === "color" ? "color reference" : imageType}. Try a PNG, JPG or WEBP image under 10 MB.`,
+      );
       input.value = "";
     } finally {
-      bitmap?.close();
-      setLogoProcessing(false);
+      if (imageType === "logo") setLogoProcessing(false);
+      else if (imageType === "design") setDesignProcessing(false);
+      else setColorProcessing(false);
     }
+  }
+
+  async function uploadRoster(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    setError("");
+    try {
+      if (!file.name.toLowerCase().endsWith(".xlsx")) {
+        throw new Error("Upload an Excel workbook in .xlsx format.");
+      }
+      if (file.size > MAX_LOGO_UPLOAD_BYTES) {
+        throw new Error("The Excel workbook must be 10 MB or smaller.");
+      }
+      if (
+        members.some((member) => member.name.trim()) &&
+        !window.confirm("Replace the current player list with this spreadsheet?")
+      ) {
+        return;
+      }
+      const [sheet] = await readXlsxFile(file);
+      if (!sheet) throw new Error("The uploaded workbook has no worksheets.");
+      setMembers(parseTeamRosterRows(sheet.data, previewColor));
+    } catch (uploadError) {
+      setError(
+        uploadError instanceof Error
+          ? uploadError.message
+          : "The roster spreadsheet could not be read.",
+      );
+    } finally {
+      input.value = "";
+    }
+  }
+
+  function updateMember(id: string, updates: Partial<TeamMember>) {
+    setMembers((current) =>
+      current.map((member) => (member.id === id ? { ...member, ...updates } : member)),
+    );
+  }
+
+  function addMember() {
+    if (members.length >= MAX_TEAM_PLAYERS) return;
+    setMembers((current) => [...current, newTeamMember(current.length, previewColor)]);
+  }
+
+  function removeMember(id: string) {
+    if (members.length <= MIN_TEAM_PLAYERS) return;
+    setMembers((current) => current.filter((member) => member.id !== id));
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const pieces =
-      customizationType === "single"
-        ? 1
-        : Math.min(1000, Math.max(0, Number(form.get("quantity")) || 0));
+    if (!isValidKitColor(kitColor)) {
+      setError("Enter a valid CSS color name or hex code.");
+      return;
+    }
+    if (customizationType === "team" && members.length < MIN_TEAM_PLAYERS) {
+      setError(`Add at least ${MIN_TEAM_PLAYERS} players to the team roster.`);
+      return;
+    }
     const displayName = customizationType === "single" ? playerName.trim() : teamName.trim();
+    const orderMembers =
+      customizationType === "single"
+        ? [
+            {
+              id: "single-player",
+              name: displayName,
+              number: jerseyNumber.trim(),
+              size: "M",
+              color: previewColor,
+            },
+          ]
+        : members.map((member) => ({ ...member, color: previewColor }));
     try {
       const order = submitCustomOrder({
         customer: {
@@ -130,17 +218,17 @@ export function CustomTeamwearPage() {
         ...(customizationType === "single" ? { jerseyNumber: jerseyNumber.trim() } : {}),
         categorySlug: sport,
         jerseyType,
-        primaryColor,
-        secondaryColor,
+        ...(customizedProduct
+          ? { productId: customizedProduct.id, productName: customizedProduct.name }
+          : {}),
+        kitColor: kitColor.trim(),
+        primaryColor: previewColor,
+        secondaryColor: previewColor,
         ...(logoDataUrl ? { logoDataUrl } : {}),
+        ...(designImageDataUrl ? { designImageDataUrl } : {}),
+        ...(colorReferenceDataUrl ? { colorReferenceDataUrl } : {}),
         logoPlacement,
-        members: Array.from({ length: pieces }, (_, index) => ({
-          id: `member-${index + 1}`,
-          name: customizationType === "single" ? displayName : `Player ${index + 1}`,
-          number: customizationType === "single" ? jerseyNumber.trim() : String(index + 1),
-          size: "M",
-          color: primaryColor,
-        })),
+        members: orderMembers,
         perPiecePrice: 899,
         notes: String(form.get("notes") || ""),
       });
@@ -169,10 +257,11 @@ export function CustomTeamwearPage() {
               type="button"
               aria-pressed={customizationType === type}
               onClick={() => setCustomizationType(type)}
-              className={`min-w-32 rounded-full px-6 py-3 text-xs font-extrabold uppercase tracking-[0.16em] transition-all ${customizationType === type
-                ? "bg-amber-400 text-charcoal shadow-[0_4px_14px_rgba(251,191,36,0.3)]"
-                : "text-muted-foreground hover:text-foreground"
-                }`}
+              className={`min-w-32 rounded-full px-6 py-3 text-xs font-extrabold uppercase tracking-[0.16em] transition-all ${
+                customizationType === type
+                  ? "bg-amber-400 text-charcoal shadow-[0_4px_14px_rgba(251,191,36,0.3)]"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
             >
               {type === "team" ? "Team wear" : "Singles"}
             </button>
@@ -210,22 +299,6 @@ export function CustomTeamwearPage() {
                       required
                       value={teamName}
                       onChange={(event) => setTeamName(event.target.value)}
-                      className="field mt-2"
-                    />
-                  </label>
-                  <label className="label-text">
-                    Number of players
-                    <input
-                      name="quantity"
-                      type="number"
-                      min="0"
-                      max="1000"
-                      value={quantity}
-                      onChange={(event) => setQuantity(event.target.value)}
-                      onBlur={() =>
-                        setQuantity(String(Math.min(1000, Math.max(0, Number(quantity) || 0))))
-                      }
-                      required
                       className="field mt-2"
                     />
                   </label>
@@ -289,28 +362,174 @@ export function CustomTeamwearPage() {
                   ))}
                 </select>
               </label>
+              {customizationType === "team" && (
+                <section className="space-y-3 sm:col-span-2" aria-labelledby="team-roster-heading">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 id="team-roster-heading" className="font-semibold">
+                        Player roster ({members.length})
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        At least {MIN_TEAM_PLAYERS} players required. Enter names or upload an .xlsx
+                        roster with Name, Number and Size columns.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">
+                        <Upload className="h-4 w-4" />
+                        Upload Excel
+                        <input
+                          ref={rosterInputRef}
+                          type="file"
+                          accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                          onChange={(event) => void uploadRoster(event)}
+                          className="sr-only"
+                          aria-label="Upload team roster Excel file"
+                        />
+                      </label>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={addMember}
+                        disabled={members.length >= MAX_TEAM_PLAYERS}
+                      >
+                        <Plus className="mr-1 h-4 w-4" />
+                        Add player
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
+                    {members.map((member, index) => (
+                      <div
+                        key={member.id}
+                        className="grid grid-cols-[minmax(0,1fr)_88px_90px_36px] items-end gap-2 rounded-md border border-border p-2"
+                      >
+                        <label className="min-w-0 text-xs font-medium">
+                          {index === 0 ? "Player name" : `Player ${index + 1}`}
+                          <input
+                            value={member.name}
+                            onChange={(event) =>
+                              updateMember(member.id, { name: event.target.value })
+                            }
+                            required
+                            autoComplete="off"
+                            placeholder={`Player ${index + 1}`}
+                            className="field mt-1 h-9 px-2 text-sm"
+                          />
+                        </label>
+                        <label className="text-xs font-medium">
+                          Number
+                          <input
+                            value={member.number}
+                            onChange={(event) =>
+                              updateMember(member.id, { number: event.target.value })
+                            }
+                            maxLength={3}
+                            className="field mt-1 h-9 px-2 text-sm"
+                          />
+                        </label>
+                        <label className="text-xs font-medium">
+                          Size
+                          <select
+                            value={member.size}
+                            onChange={(event) =>
+                              updateMember(member.id, { size: event.target.value })
+                            }
+                            className="field mt-1 h-9 px-2 text-sm"
+                          >
+                            {!SIZE_OPTIONS.some((size) => size === member.size) && (
+                              <option value={member.size}>{member.size}</option>
+                            )}
+                            {SIZE_OPTIONS.map((size) => (
+                              <option key={size} value={size}>
+                                {size}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => removeMember(member.id)}
+                          disabled={members.length <= MIN_TEAM_PLAYERS}
+                          aria-label={`Remove player ${index + 1}`}
+                          className="grid h-9 w-9 place-items-center rounded text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-30"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
               <label className="label-text">
-                Players (minimum 20)
+                Kit color
                 <input
-                  name="quantity"
-                  type="number"
-                  min="20"
-                  max="1000"
-                  value={quantity}
-                  onChange={(event) => setQuantity(event.target.value)}
-                  onBlur={() =>
-                    setQuantity(String(Math.min(1000, Math.max(20, Number(quantity) || 20))))
-                  }
+                  name="kitColor"
+                  type="text"
+                  value={kitColor}
                   required
+                  onChange={(event) => setKitColor(event.target.value)}
+                  placeholder="Enter a color name or hex code"
                   className="field mt-2"
                 />
+                <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                  Use a CSS color name or hex code, for example royalblue or #0a5cff.
+                </span>
+                {kitColor.trim() && !isValidKitColor(kitColor) && (
+                  <span role="alert" className="mt-1 block text-xs text-destructive">
+                    Enter a valid CSS color name or hex code for the preview.
+                  </span>
+                )}
               </label>
-              <ColorPicker label="Primary colour" value={primaryColor} onChange={setPrimaryColor} />
-              <ColorPicker
-                label="Secondary colour"
-                value={secondaryColor}
-                onChange={setSecondaryColor}
-              />
+              <div className="label-text">
+                <label htmlFor="color-reference">
+                  Upload color reference{" "}
+                  <span className="normal-case font-normal text-muted-foreground">
+                    (optional · PNG, JPG, WEBP)
+                  </span>
+                </label>
+                <input
+                  ref={colorInputRef}
+                  id="color-reference"
+                  name="colorReference"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(event) => void uploadImage(event, "color")}
+                  disabled={colorProcessing}
+                  className="field mt-2 h-auto py-2 text-xs"
+                />
+                {colorProcessing && (
+                  <span role="status" className="mt-2 block text-xs text-muted-foreground">
+                    Optimizing color reference…
+                  </span>
+                )}
+                {colorReferenceName && colorReferenceDataUrl && (
+                  <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-border p-2">
+                    <span className="flex min-w-0 items-center gap-2 text-xs">
+                      <img
+                        src={colorReferenceDataUrl}
+                        alt="Uploaded color reference"
+                        className="h-10 w-10 rounded border border-border object-cover"
+                      />
+                      <span className="truncate">{colorReferenceName}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setColorReferenceDataUrl(undefined);
+                        setColorReferenceName("");
+                        setError("");
+                        if (colorInputRef.current) colorInputRef.current.value = "";
+                      }}
+                      className="text-xs font-semibold text-destructive hover:underline"
+                      aria-label="Remove color reference image"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </div>
               <label className="label-text">
                 Logo placement
                 <select
@@ -339,7 +558,7 @@ export function CustomTeamwearPage() {
                     name="logo"
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
-                    onChange={uploadLogo}
+                    onChange={(event) => void uploadImage(event, "logo")}
                     disabled={logoProcessing}
                     className="min-w-0 flex-1 text-xs"
                   />
@@ -371,6 +590,57 @@ export function CustomTeamwearPage() {
                       aria-label="Remove uploaded team logo"
                     >
                       <Trash2 className="h-4 w-4" /> Remove logo
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div className="label-text sm:col-span-2">
+                <label htmlFor="design-upload">
+                  Upload your design{" "}
+                  <span className="normal-case font-normal text-muted-foreground">
+                    (optional · PNG, JPG, WEBP · up to 10 MB)
+                  </span>
+                </label>
+                <span className="mt-2 flex items-center gap-3 rounded-md border border-dashed border-border p-3">
+                  <ImagePlus className="h-5 w-5 shrink-0 text-primary" />
+                  <input
+                    ref={designInputRef}
+                    id="design-upload"
+                    name="design"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(event) => void uploadImage(event, "design")}
+                    disabled={designProcessing}
+                    className="min-w-0 flex-1 text-xs"
+                  />
+                </span>
+                {designProcessing && (
+                  <span role="status" className="mt-2 block text-xs text-muted-foreground">
+                    Optimizing design for preview…
+                  </span>
+                )}
+                {designImageName && designImageDataUrl && (
+                  <div className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/50 p-2">
+                    <span className="flex min-w-0 items-center gap-2 text-xs">
+                      <img
+                        src={designImageDataUrl}
+                        alt="Uploaded design preview"
+                        className="h-12 w-12 rounded border border-border bg-white object-contain p-1"
+                      />
+                      <span className="truncate">{designImageName}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDesignImageDataUrl(undefined);
+                        setDesignImageName("");
+                        setError("");
+                        if (designInputRef.current) designInputRef.current.value = "";
+                      }}
+                      className="inline-flex shrink-0 items-center gap-1 rounded px-2 py-1 text-xs font-semibold text-destructive hover:bg-destructive/10"
+                      aria-label="Remove uploaded design"
+                    >
+                      <Trash2 className="h-4 w-4" /> Remove design
                     </button>
                   </div>
                 )}
@@ -409,14 +679,12 @@ export function CustomTeamwearPage() {
                   {error}
                 </p>
               )}
-              <Button type="submit" className="sm:col-span-2" disabled={logoProcessing}>
-                Submit {customizationType === "team" ? "team" : "single jersey"} request · ₹
-                {(
-                  (customizationType === "single"
-                    ? 1
-                    : Math.min(1000, Math.max(0, Number(quantity) || 0))) * 899
-                ).toLocaleString("en-IN")}{" "}
-                est.
+              <Button
+                type="submit"
+                className="sm:col-span-2"
+                disabled={logoProcessing || designProcessing || colorProcessing}
+              >
+                Submit
               </Button>
             </div>
             <aside className="h-fit min-w-0 rounded-xl border border-border bg-steel p-4 sm:p-5 lg:sticky lg:top-24">
@@ -428,24 +696,70 @@ export function CustomTeamwearPage() {
                 <JerseyMockup
                   side="Front"
                   displayName={customizationType === "single" ? playerName : teamName}
-                  jerseyNumber={customizationType === "single" ? jerseyNumber : "10"}
+                  jerseyNumber={
+                    customizationType === "single" ? jerseyNumber : members[0]?.number || "10"
+                  }
                   jerseyType={jerseyType}
-                  primaryColor={primaryColor}
-                  secondaryColor={secondaryColor}
+                  primaryColor={previewColor}
+                  secondaryColor={previewColor}
                   {...(logoDataUrl ? { logoDataUrl } : {})}
+                  {...(designImageDataUrl ? { designImageDataUrl } : {})}
                   logoPlacement={logoPlacement}
                 />
                 <JerseyMockup
                   side="Back"
                   displayName={customizationType === "single" ? playerName : teamName}
-                  jerseyNumber={customizationType === "single" ? jerseyNumber : "10"}
+                  jerseyNumber={
+                    customizationType === "single" ? jerseyNumber : members[0]?.number || "10"
+                  }
                   jerseyType={jerseyType}
-                  primaryColor={primaryColor}
-                  secondaryColor={secondaryColor}
+                  primaryColor={previewColor}
+                  secondaryColor={previewColor}
                   {...(logoDataUrl ? { logoDataUrl } : {})}
+                  {...(designImageDataUrl ? { designImageDataUrl } : {})}
                   logoPlacement={logoPlacement}
                 />
               </div>
+              {customizedProduct && (
+                <div className="mt-4 rounded-lg border border-border bg-background p-3">
+                  <p className="mb-2 text-xs font-semibold">
+                    Selected product: {customizedProduct.name}
+                  </p>
+                  <div className="relative overflow-hidden rounded-md bg-muted">
+                    {customizedProduct.images[0] ? (
+                      <img
+                        src={customizedProduct.images[0]}
+                        alt={`${customizedProduct.name} preview`}
+                        className="h-36 w-full object-contain"
+                      />
+                    ) : (
+                      <div className="grid h-36 place-items-center text-xs text-muted-foreground">
+                        Product image unavailable
+                      </div>
+                    )}
+                    {designImageDataUrl && (
+                      <img
+                        src={designImageDataUrl}
+                        alt="Uploaded design overlay"
+                        className="absolute bottom-2 right-2 h-14 w-14 rounded border border-border bg-white/90 object-contain p-1"
+                      />
+                    )}
+                  </div>
+                </div>
+              )}
+              {colorReferenceDataUrl && (
+                <div className="mt-4 flex items-center gap-3 rounded-lg border border-border bg-background p-3">
+                  <img
+                    src={colorReferenceDataUrl}
+                    alt="Uploaded color reference preview"
+                    className="h-14 w-14 rounded border border-border object-cover"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold">Color reference</p>
+                    <p className="truncate text-xs text-muted-foreground">{colorReferenceName}</p>
+                  </div>
+                </div>
+              )}
               <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border pt-4 text-xs">
                 <DesignDetail
                   label={customizationType === "single" ? "Player" : "Team"}
@@ -460,14 +774,13 @@ export function CustomTeamwearPage() {
                 />
                 <DesignDetail label="Kit" value={jerseyType} />
                 {customizationType === "team" ? (
-                  <DesignDetail
-                    label="Players"
-                    value={`${Math.min(1000, Math.max(0, Number(quantity) || 0))}`}
-                  />
+                  <DesignDetail label="Players" value={`${members.length}`} />
                 ) : (
                   <DesignDetail label="Jersey number" value={jerseyNumber || "—"} />
                 )}
                 <DesignDetail label="Logo" value={logoName || "Not uploaded"} />
+                <DesignDetail label="Design" value={designImageName || "Not uploaded"} />
+                <DesignDetail label="Kit color" value={kitColor || "Not specified"} />
                 <DesignDetail label="Placement" value={logoPlacement} />
               </dl>
               {designNotes.trim() && (
@@ -475,21 +788,12 @@ export function CustomTeamwearPage() {
                   <strong>Design notes:</strong> {designNotes}
                 </p>
               )}
-              <div className="mt-3 flex items-center justify-between text-xs">
-                <span className="flex items-center gap-2">
-                  <i
-                    className="h-4 w-4 rounded-full border"
-                    style={{ backgroundColor: primaryColor }}
-                  />
-                  Primary
-                </span>
-                <span className="flex items-center gap-2">
-                  <i
-                    className="h-4 w-4 rounded-full border"
-                    style={{ backgroundColor: secondaryColor }}
-                  />
-                  Secondary
-                </span>
+              <div className="mt-3 flex items-center gap-2 text-xs">
+                <i
+                  className="h-4 w-4 rounded-full border"
+                  style={{ backgroundColor: previewColor }}
+                />
+                <span>Kit color</span>
               </div>
               <p className="mt-4 border-t border-border pt-4 text-sm font-semibold">
                 {customizationType === "single" ? "Single jersey" : "Team order"} · ₹899 / piece
@@ -501,7 +805,6 @@ export function CustomTeamwearPage() {
     </SiteLayout>
   );
 }
-
 function logoPosition(placement: string): { left: string; top: string } {
   const positions: Record<string, { left: string; top: string }> = {
     "Front Left Chest": { left: "27%", top: "35%" },
@@ -510,6 +813,9 @@ function logoPosition(placement: string): { left: string; top: string } {
     "Left Sleeve": { left: "10%", top: "35%" },
     "Right Sleeve": { left: "75%", top: "35%" },
     "Back Side": { left: "42%", top: "60%" },
+    "Lower Logo": { left: "42%", top: "72%" },
+    "Lower Left": { left: "27%", top: "72%" },
+    "Lower Right": { left: "57%", top: "72%" },
   };
   return positions[placement] ?? { left: "27%", top: "35%" };
 }
@@ -533,6 +839,7 @@ function JerseyMockup({
   primaryColor,
   secondaryColor,
   logoDataUrl,
+  designImageDataUrl,
   logoPlacement,
 }: {
   side: "Front" | "Back";
@@ -542,6 +849,7 @@ function JerseyMockup({
   primaryColor: string;
   secondaryColor: string;
   logoDataUrl?: string;
+  designImageDataUrl?: string;
   logoPlacement: string;
 }) {
   const frontLogo = side === "Front" && logoPlacement !== "Back Side";
@@ -635,6 +943,13 @@ function JerseyMockup({
             </>
           )}
         </svg>
+        {designImageDataUrl && side === "Front" && (
+          <img
+            src={designImageDataUrl}
+            alt={`${side} uploaded design preview`}
+            className="absolute left-[27%] top-[39%] h-[30%] w-[46%] object-contain mix-blend-multiply"
+          />
+        )}
         {(frontLogo || backLogo) &&
           (logoDataUrl ? (
             <img
@@ -654,44 +969,5 @@ function JerseyMockup({
       </div>
       <p className="text-center text-[10px] font-semibold uppercase tracking-wide">{side}</p>
     </div>
-  );
-}
-
-function ColorPicker({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <fieldset className="label-text">
-      <legend>{label}</legend>
-      <div className="mt-2 flex items-center gap-3">
-        <input
-          aria-label={label}
-          type="color"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          className="h-11 w-14 cursor-pointer rounded border border-border bg-background p-1"
-        />
-        <code className="text-xs uppercase">{value}</code>
-      </div>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {PRESET_COLORS.map((color) => (
-          <button
-            key={color.hex}
-            type="button"
-            aria-label={`${label}: ${color.name}`}
-            title={color.name}
-            onClick={() => onChange(color.hex)}
-            className={`h-6 w-6 rounded-full border ${value === color.hex ? "ring-2 ring-primary ring-offset-2" : ""}`}
-            style={{ backgroundColor: color.hex }}
-          />
-        ))}
-      </div>
-    </fieldset>
   );
 }

@@ -1,4 +1,5 @@
 import { getCustomOrdersCollection } from "@/lib/mongodb";
+import { MAX_TEAM_PLAYERS, MIN_TEAM_PLAYERS } from "@/lib/team-roster";
 import type { CustomOrder } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -24,6 +25,20 @@ export async function POST(request: Request) {
   const order = body.customOrder;
   if (!order || !order.id || !order.teamName) {
     return Response.json({ error: "Custom order details are required." }, { status: 400 });
+  }
+  if (
+    order.customizationType === "team" &&
+    (!Array.isArray(order.members) ||
+      order.members.length < MIN_TEAM_PLAYERS ||
+      order.members.length > MAX_TEAM_PLAYERS ||
+      order.members.some(
+        (member) => !member || typeof member.name !== "string" || !member.name.trim(),
+      ))
+  ) {
+    return Response.json(
+      { error: `Team orders require ${MIN_TEAM_PLAYERS}-${MAX_TEAM_PLAYERS} named players.` },
+      { status: 400 },
+    );
   }
 
   try {
