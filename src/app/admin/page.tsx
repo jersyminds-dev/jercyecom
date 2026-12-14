@@ -1415,13 +1415,18 @@ export default function AdminDashboard() {
                             size="sm"
                             variant="outline"
                             onClick={() => {
-                              const subCount = subcategories.filter(
-                                (item) => item.categoryId === category.id,
-                              ).length;
+                              const categorySubcategoryIds = new Set(
+                                subcategories
+                                  .filter((item) => item.categoryId === category.id)
+                                  .map((item) => item.id),
+                              );
+                              const subCount = categorySubcategoryIds.size;
                               const prodCount = products.filter(
                                 (item) =>
                                   item.categoryId === category.id ||
-                                  item.categorySlug === category.slug,
+                                  item.categorySlug === category.slug ||
+                                  (item.subcategoryId !== undefined &&
+                                    categorySubcategoryIds.has(item.subcategoryId)),
                               ).length;
                               const message =
                                 subCount > 0 || prodCount > 0

@@ -1,3 +1,10 @@
+import {
+  getActiveCategories,
+  getActiveSubcategoriesForCategory,
+  getSubcategorySlug,
+} from "./category-helpers";
+import type { Category, Subcategory } from "./types";
+
 export interface NavMenuLink {
   label: string;
   href: string;
@@ -15,6 +22,29 @@ export interface NavMenuSection {
   audience?: "men" | "women" | "kids";
   sale?: boolean;
   columns?: NavMenuColumn[];
+}
+
+export function buildCategoryNavColumns(
+  categories: Category[],
+  subcategories: Subcategory[],
+): NavMenuColumn[] {
+  const seenSlugs = new Set<string>();
+  return getActiveCategories(categories)
+    .filter((category) => {
+      if (seenSlugs.has(category.slug)) return false;
+      seenSlugs.add(category.slug);
+      return true;
+    })
+    .map((category) => ({
+      heading: category.name.toUpperCase(),
+      items: [
+        { label: `All ${category.name}`, href: `/${category.slug}` },
+        ...getActiveSubcategoriesForCategory(subcategories, category.id).map((subcategory) => ({
+          label: subcategory.name,
+          href: `/${category.slug}/${getSubcategorySlug(subcategory)}`,
+        })),
+      ],
+    }));
 }
 
 function shopHref(params: Record<string, string>): string {
@@ -382,12 +412,12 @@ const categoriesSection: NavMenuSection = {
 };
 
 const nonAudienceSections = ALL_NAV_SECTIONS.filter(
-  (section) => section.id !== "men" && section.id !== "women",
+  (section) =>
+    section.id !== "men" && section.id !== "women" && section.id !== "sports",
 );
-const sportsIndex = nonAudienceSections.findIndex((section) => section.id === "sports");
 
 export const NAV_SECTIONS: NavMenuSection[] = [
-  ...nonAudienceSections.slice(0, sportsIndex + 1),
+  ...nonAudienceSections.slice(0, 1),
   categoriesSection,
-  ...nonAudienceSections.slice(sportsIndex + 1),
+  ...nonAudienceSections.slice(1),
 ];

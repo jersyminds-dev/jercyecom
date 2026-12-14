@@ -9,10 +9,12 @@ import {
   DELETE as deleteVariant,
   PATCH as updateVariant,
 } from "@/app/api/products/[id]/variants/[variantId]/route";
+import { DELETE as deleteCategory } from "@/app/api/categories/[id]/route";
+import { DELETE as deleteSubcategory } from "@/app/api/subcategories/[id]/route";
 import { hasAdminSession } from "@/lib/admin-session";
 import { readServerCatalog, writeServerCatalog } from "@/lib/catalog-server";
 import { getContactMessagesCollection, getCustomerArchivesCollection } from "@/lib/mongodb";
-import type { CatalogSnapshot, Product } from "@/lib/types";
+import type { CatalogSnapshot, Category, Product, Subcategory } from "@/lib/types";
 
 vi.mock("@/lib/admin-session", () => ({ hasAdminSession: vi.fn() }));
 vi.mock("@/lib/catalog-server", () => ({
@@ -55,6 +57,19 @@ const product: Product = {
   hasSizes: true,
   variants: [firstVariant, secondVariant],
 };
+const category: Category = {
+  id: "category-cricket",
+  slug: "cricket",
+  name: "Cricket",
+  description: "",
+  image: "",
+};
+const subcategory: Subcategory = {
+  id: "subcategory-bats",
+  slug: "bats",
+  name: "Bats",
+  categoryId: category.id,
+};
 
 let catalog: CatalogSnapshot;
 const contactDeleteOne = vi.fn();
@@ -86,6 +101,48 @@ beforeEach(() => {
 });
 
 describe("admin inventory, customer, and contact actions", () => {
+  it("deletes a category and its linked products and subcategories", async () => {
+    catalog = {
+      categories: [category],
+      subcategories: [subcategory],
+      products: [
+        { ...structuredClone(product), categorySlug: "legacy", subcategoryId: subcategory.id },
+      ],
+    };
+
+    const response = await deleteCategory(
+      new Request(`http://localhost/api/categories/${category.id}?cascade=true`, {
+        method: "DELETE",
+      }),
+      { params: Promise.resolve({ id: category.id }) },
+    );
+
+    expect(response.status).toBe(200);
+    expect(catalog.categories).toHaveLength(0);
+    expect(catalog.subcategories).toHaveLength(0);
+    expect(catalog.products).toHaveLength(0);
+  });
+
+  it("deletes a subcategory and clears its product assignments", async () => {
+    catalog = {
+      categories: [category],
+      subcategories: [subcategory],
+      products: [{ ...structuredClone(product), subcategoryId: subcategory.id }],
+    };
+
+    const response = await deleteSubcategory(
+      new Request(`http://localhost/api/subcategories/${subcategory.id}?cascade=true`, {
+        method: "DELETE",
+      }),
+      { params: Promise.resolve({ id: subcategory.id }) },
+    );
+
+    expect(response.status).toBe(200);
+    expect(catalog.subcategories).toHaveLength(0);
+    expect(catalog.products).toHaveLength(1);
+    expect(catalog.products[0]).not.toHaveProperty("subcategoryId");
+  });
+
   it("edits inventory variant fields and recomputes product facets", async () => {
     const response = await updateVariant(
       new Request("http://localhost/api/products/product-blue/variants/variant-small-blue", {

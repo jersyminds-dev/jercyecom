@@ -295,8 +295,16 @@ export function CategoryManagement({
 
   async function handleDeleteCategory(category: Category) {
     const subCount = subcategories.filter((s) => s.categoryId === category.id).length;
+    const subcategoryIds = new Set(
+      subcategories
+        .filter((subcategory) => subcategory.categoryId === category.id)
+        .map((subcategory) => subcategory.id),
+    );
     const prodCount = products.filter(
-      (p) => p.categoryId === category.id || p.categorySlug === category.slug,
+      (product) =>
+        product.categoryId === category.id ||
+        product.categorySlug === category.slug ||
+        (product.subcategoryId !== undefined && subcategoryIds.has(product.subcategoryId)),
     ).length;
     const message =
       subCount > 0 || prodCount > 0
