@@ -185,6 +185,35 @@ describe("admin subcategories", () => {
     }
   });
 
+  it("cascade deletes a category and its subcategories when cascade is enabled", async () => {
+    const category: Category = {
+      id: "cat-test-cascade",
+      slug: "",
+      name: "Cascade Category",
+      description: "Test cascade delete",
+      image: "/test.jpg",
+    };
+    const subcategory: Subcategory = {
+      id: "subcat-test-cascade",
+      name: "Cascade Subcategory",
+      categoryId: category.id,
+    };
+    await saveCategory(category);
+    await saveSubcategory(subcategory);
+
+    await deleteCategory(category.id, { cascade: true });
+
+    const savedCategories = JSON.parse(
+      window.localStorage.getItem("jerzova_categories") ?? "[]",
+    ) as Category[];
+    const savedSubcategories = JSON.parse(
+      window.localStorage.getItem("jerzova_subcategories") ?? "[]",
+    ) as Subcategory[];
+
+    expect(savedCategories.some((item) => item.id === category.id)).toBe(false);
+    expect(savedSubcategories.some((item) => item.id === subcategory.id)).toBe(false);
+  });
+
   describe("cross-tab catalog updates", () => {
     it("refreshes the shared product list when another tab updates local storage", () => {
       const storageKey = "jerzova_products";
