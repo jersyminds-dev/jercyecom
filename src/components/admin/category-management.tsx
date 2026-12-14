@@ -294,9 +294,17 @@ export function CategoryManagement({
   }
 
   async function handleDeleteCategory(category: Category) {
-    if (!window.confirm(`Delete category "${category.name}"?`)) return;
+    const subCount = subcategories.filter((s) => s.categoryId === category.id).length;
+    const prodCount = products.filter(
+      (p) => p.categoryId === category.id || p.categorySlug === category.slug,
+    ).length;
+    const message =
+      subCount > 0 || prodCount > 0
+        ? `Delete category "${category.name}" along with ${subCount} subcategory(s) and ${prodCount} product(s) from the database?`
+        : `Delete category "${category.name}"?`;
+    if (!window.confirm(message)) return;
     try {
-      const res = await fetch(`/api/categories/${encodeURIComponent(category.id)}`, {
+      const res = await fetch(`/api/categories/${encodeURIComponent(category.id)}?cascade=true`, {
         method: "DELETE",
       });
       const data = (await res.json()) as { error?: string };
@@ -364,9 +372,14 @@ export function CategoryManagement({
   }
 
   async function handleDeleteSubcategory(sub: Subcategory) {
-    if (!window.confirm(`Delete subcategory "${sub.name}"?`)) return;
+    const prodCount = products.filter((p) => p.subcategoryId === sub.id).length;
+    const message =
+      prodCount > 0
+        ? `Delete subcategory "${sub.name}"? ${prodCount} product(s) will be unassigned from it.`
+        : `Delete subcategory "${sub.name}"?`;
+    if (!window.confirm(message)) return;
     try {
-      const res = await fetch(`/api/subcategories/${encodeURIComponent(sub.id)}`, {
+      const res = await fetch(`/api/subcategories/${encodeURIComponent(sub.id)}?cascade=true`, {
         method: "DELETE",
       });
       const data = (await res.json()) as { error?: string };

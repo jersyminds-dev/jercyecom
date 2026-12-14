@@ -55,6 +55,7 @@ import { colorHex } from "@/lib/defaults";
 import { optimizeImageForStorage } from "@/lib/image-optimization";
 import {
   deleteCategory,
+  deleteSubcategory,
   deleteCustomOrder,
   deleteOrder,
   deleteProduct,
@@ -1427,11 +1428,29 @@ export default function AdminDashboard() {
                             size="sm"
                             variant="outline"
                             onClick={() => {
-                              if (window.confirm(`Delete "${category.name}"?`))
-                                void runAdminAction(
-                                  () => deleteCategory(category.id),
-                                  "Category deleted.",
-                                );
+                              const subCount = subcategories.filter(
+                                (item) => item.categoryId === category.id,
+                              ).length;
+                              const prodCount = products.filter(
+                                (item) =>
+                                  item.categoryId === category.id ||
+                                  item.categorySlug === category.slug,
+                              ).length;
+                              const message =
+                                subCount > 0 || prodCount > 0
+                                  ? `Delete "${category.name}" along with ${subCount} subcategory(s) and ${prodCount} product(s) from the database?`
+                                  : `Delete "${category.name}"?`;
+                              if (window.confirm(message)) {
+                                void runAdminAction(async () => {
+                                  await deleteCategory(category.id, { cascade: true });
+                                  if (
+                                    categoryEditor !== "new" &&
+                                    categoryEditor?.id === category.id
+                                  ) {
+                                    setCategoryEditor(null);
+                                  }
+                                }, "Category deleted.");
+                              }
                             }}
                           >
                             Delete
@@ -1475,20 +1494,40 @@ export default function AdminDashboard() {
                                               </p>
                                             )}
                                           </div>
-                                          <Button
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() => {
-                                              setTab("products");
-                                              setNotice("");
-                                              openProductEditor("new", {
-                                                categorySlug: category.slug,
-                                                subcategoryId: subcategory.id,
-                                              });
-                                            }}
-                                          >
-                                            Add product
-                                          </Button>
+                                          <div className="flex flex-wrap items-center gap-2">
+                                            <Button
+                                              size="sm"
+                                              variant="outline"
+                                              onClick={() => {
+                                                setTab("products");
+                                                setNotice("");
+                                                openProductEditor("new", {
+                                                  categorySlug: category.slug,
+                                                  subcategoryId: subcategory.id,
+                                                });
+                                              }}
+                                            >
+                                              Add product
+                                            </Button>
+                                            <Button
+                                              size="sm"
+                                              variant="outline"
+                                              onClick={() => {
+                                                const message =
+                                                  subcategoryProducts.length > 0
+                                                    ? `Delete subcategory "${subcategory.name}"? ${subcategoryProducts.length} product(s) will be unassigned from it.`
+                                                    : `Delete subcategory "${subcategory.name}"?`;
+                                                if (window.confirm(message)) {
+                                                  void runAdminAction(
+                                                    () => deleteSubcategory(subcategory.id),
+                                                    "Subcategory deleted.",
+                                                  );
+                                                }
+                                              }}
+                                            >
+                                              Delete
+                                            </Button>
+                                          </div>
                                         </div>
                                       </div>
                                     );

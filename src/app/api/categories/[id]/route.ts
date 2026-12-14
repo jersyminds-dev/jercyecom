@@ -92,43 +92,52 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
   if (!(await hasAdminSession())) {
     return Response.json({ error: "Admin sign-in is required." }, { status: 401 });
   }
   const { id } = await context.params;
+  const cascade = new URL(request.url).searchParams.get("cascade") === "true";
   const { catalog, revision } = await readServerCatalog();
   const existing = catalog.categories.find((c) => c.id === id);
   if (!existing) return Response.json({ error: "Category not found." }, { status: 404 });
 
-  const assignedProducts = catalog.products.filter(
-    (p) => p.categoryId === existing.id || p.categorySlug === existing.slug,
-  );
-  if (assignedProducts.length > 0) {
-    return Response.json(
-      {
-        error: `Cannot delete "${existing.name}" because ${assignedProducts.length} product(s) are assigned to it. Reassign or deactivate instead.`,
-      },
-      { status: 409 },
+  if (!cascade) {
+    const assignedProducts = catalog.products.filter(
+      (p) => p.categoryId === existing.id || p.categorySlug === existing.slug,
     );
-  }
+    if (assignedProducts.length > 0) {
+      return Response.json(
+        {
+          error: `Cannot delete "${existing.name}" because ${assignedProducts.length} product(s) are assigned to it. Reassign or deactivate instead.`,
+        },
+        { status: 409 },
+      );
+    }
 
-  const assignedSubcategories = catalog.subcategories.filter((s) => s.categoryId === existing.id);
-  if (assignedSubcategories.length > 0) {
-    return Response.json(
-      {
-        error: `Cannot delete "${existing.name}" because it still has ${assignedSubcategories.length} subcategory(s). Delete or move them first.`,
-      },
-      { status: 409 },
+    const assignedSubcategories = catalog.subcategories.filter(
+      (s) => s.categoryId === existing.id,
     );
+    if (assignedSubcategories.length > 0) {
+      return Response.json(
+        {
+          error: `Cannot delete "${existing.name}" because it still has ${assignedSubcategories.length} subcategory(s). Delete or move them first.`,
+        },
+        { status: 409 },
+      );
+    }
   }
 
   const saved = await writeServerCatalog(
     {
       ...catalog,
       categories: catalog.categories.filter((c) => c.id !== existing.id),
+      subcategories: catalog.subcategories.filter((s) => s.categoryId !== existing.id),
+      products: catalog.products.filter(
+        (p) => p.categoryId !== existing.id && p.categorySlug !== existing.slug,
+      ),
     },
     revision,
   );

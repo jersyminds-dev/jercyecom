@@ -964,23 +964,30 @@ export async function saveCategory(category: Category): Promise<void> {
   }
 }
 
-export async function deleteCategory(categoryId: string): Promise<void> {
+export async function deleteCategory(
+  categoryId: string,
+  options?: { cascade?: boolean },
+): Promise<void> {
   const category = state.categories.find((c) => c.id === categoryId);
   if (!category) return;
-  const hasProducts = state.products.some((p) => p.categorySlug === category.slug);
-  if (hasProducts) {
-    throw new Error("This category has products assigned. Move or delete them first.");
-  }
-  const hasSubcategories = state.subcategories.some(
-    (subcategory) => subcategory.categoryId === categoryId,
-  );
-  if (hasSubcategories) {
-    throw new Error("This category has subcategories assigned. Move or delete them first.");
+  if (!options?.cascade) {
+    const hasProducts = state.products.some((p) => p.categorySlug === category.slug);
+    if (hasProducts) {
+      throw new Error("This category has products assigned. Move or delete them first.");
+    }
+    const hasSubcategories = state.subcategories.some(
+      (subcategory) => subcategory.categoryId === categoryId,
+    );
+    if (hasSubcategories) {
+      throw new Error("This category has subcategories assigned. Move or delete them first.");
+    }
   }
   await commitCatalog({
-    products: state.products,
+    products: state.products.filter(
+      (p) => p.categoryId !== categoryId && p.categorySlug !== category.slug,
+    ),
     categories: state.categories.filter((c) => c.id !== categoryId),
-    subcategories: state.subcategories,
+    subcategories: state.subcategories.filter((s) => s.categoryId !== categoryId),
   });
 }
 

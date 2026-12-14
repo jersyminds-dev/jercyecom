@@ -92,31 +92,40 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
   if (!(await hasAdminSession())) {
     return Response.json({ error: "Admin sign-in is required." }, { status: 401 });
   }
   const { id } = await context.params;
+  const cascade = new URL(request.url).searchParams.get("cascade") === "true";
   const { catalog, revision } = await readServerCatalog();
   const existing = catalog.subcategories.find((s) => s.id === id);
   if (!existing) return Response.json({ error: "Subcategory not found." }, { status: 404 });
 
-  const assignedProducts = catalog.products.filter((p) => p.subcategoryId === existing.id);
-  if (assignedProducts.length > 0) {
-    return Response.json(
-      {
-        error: `Cannot delete "${existing.name}" because ${assignedProducts.length} product(s) are assigned to it. Reassign those products or deactivate the subcategory instead.`,
-      },
-      { status: 409 },
-    );
+  if (!cascade) {
+    const assignedProducts = catalog.products.filter((p) => p.subcategoryId === existing.id);
+    if (assignedProducts.length > 0) {
+      return Response.json(
+        {
+          error: `Cannot delete "${existing.name}" because ${assignedProducts.length} product(s) are assigned to it. Reassign those products or deactivate the subcategory instead.`,
+        },
+        { status: 409 },
+      );
+    }
   }
 
   const saved = await writeServerCatalog(
     {
       ...catalog,
       subcategories: catalog.subcategories.filter((s) => s.id !== existing.id),
+      products: catalog.products.map((p) => {
+        if (p.subcategoryId !== existing.id) return p;
+        const next = { ...p };
+        delete next.subcategoryId;
+        return next;
+      }),
     },
     revision,
   );
