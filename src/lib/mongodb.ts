@@ -37,6 +37,12 @@ export interface CatalogueGalleryDocument {
   catalogues: CatalogueItem[];
 }
 
+export interface CustomerArchiveDocument {
+  _id: string;
+  email: string;
+  archivedAt: string;
+}
+
 declare global {
   var __jerzovaMongoClientPromise: Promise<MongoClient> | undefined;
   var __jerzovaIndexesReady: boolean | undefined;
@@ -120,6 +126,13 @@ export async function getOrdersCollection(): Promise<Collection<Order>> {
 export async function getContactMessagesCollection(): Promise<Collection<ContactMessage>> {
   const db = await getDb();
   return db.collection<ContactMessage>("contact_messages");
+}
+
+export async function getCustomerArchivesCollection(): Promise<
+  Collection<CustomerArchiveDocument>
+> {
+  const db = await getDb();
+  return db.collection<CustomerArchiveDocument>("customer_archives");
 }
 
 export async function getTestimonialsCollection(): Promise<Collection<Testimonial>> {

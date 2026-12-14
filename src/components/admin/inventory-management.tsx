@@ -10,11 +10,16 @@ import {
   Plus,
   Search,
 } from "lucide-react";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { getVariantStatus } from "@/lib/inventory";
 import { colorHex } from "@/lib/defaults";
-import { adjustVariantStock, formatINR } from "@/lib/store";
+import {
+  adjustVariantStock,
+  deleteProductVariant,
+  formatINR,
+  updateProductVariant,
+} from "@/lib/store";
 import {
   STOCK_TRANSACTION_TYPES,
   type Product,
@@ -49,6 +54,17 @@ export function InventoryManagement({
   const [txType, setTxType] = useState<StockTransactionType>("Purchase");
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
+  const [editingRow, setEditingRow] = useState<SkuRow | null>(null);
+  const [editValues, setEditValues] = useState({
+    size: "",
+    color: "",
+    sku: "",
+    barcode: "",
+    originalPrice: "",
+    salePrice: "",
+    lowStockThreshold: "",
+    isActive: true,
+  });
 
   const [movements, setMovements] = useState<StockMovement[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -171,6 +187,77 @@ export function InventoryManagement({
       await loadMovements();
     } catch (err) {
       onNotice(err instanceof Error ? err.message : "Could not adjust stock.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function startEditing(row: SkuRow) {
+    setEditingRow(row);
+    setEditValues({
+      size: row.variant.size,
+      color: row.variant.color,
+      sku: row.variant.sku,
+      barcode: row.variant.barcode ?? "",
+      originalPrice: String(row.variant.originalPrice),
+      salePrice: String(row.variant.salePrice),
+      lowStockThreshold: String(row.variant.lowStockThreshold),
+      isActive: row.variant.isActive,
+    });
+  }
+
+  async function handleEditSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!editingRow) return;
+    const originalPrice = Number(editValues.originalPrice);
+    const salePrice = Number(editValues.salePrice);
+    const lowStockThreshold = Number(editValues.lowStockThreshold);
+    if (
+      !editValues.size.trim() ||
+      !editValues.color.trim() ||
+      !editValues.sku.trim() ||
+      !Number.isFinite(originalPrice) ||
+      !Number.isFinite(salePrice) ||
+      !Number.isInteger(lowStockThreshold) ||
+      lowStockThreshold < 0
+    ) {
+      onNotice("Enter a size, colour, SKU, valid prices, and a non-negative stock threshold.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await updateProductVariant(editingRow.product.id, editingRow.variant.id, {
+        size: editValues.size.trim(),
+        color: editValues.color.trim(),
+        sku: editValues.sku.trim(),
+        barcode: editValues.barcode.trim(),
+        originalPrice,
+        salePrice,
+        lowStockThreshold,
+        isActive: editValues.isActive,
+      });
+      onNotice(`Updated inventory item ${editValues.sku.trim()}.`);
+      setEditingRow(null);
+    } catch (err) {
+      onNotice(err instanceof Error ? err.message : "Could not update inventory item.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDeleteVariant(row: SkuRow) {
+    if (!window.confirm(`Delete SKU "${row.variant.sku}"? Stock movement history will remain.`)) {
+      return;
+    }
+    setSaving(true);
+    try {
+      await deleteProductVariant(row.product.id, row.variant.id);
+      if (editingRow?.variant.id === row.variant.id) setEditingRow(null);
+      if (selectedRow?.variant.id === row.variant.id) setSelectedRow(null);
+      onNotice(`Deleted inventory item ${row.variant.sku}.`);
+    } catch (err) {
+      onNotice(err instanceof Error ? err.message : "Could not delete inventory item.");
     } finally {
       setSaving(false);
     }
@@ -341,7 +428,7 @@ export function InventoryManagement({
               <th className="px-3 py-3 text-right">Price</th>
               <th className="px-3 py-3 text-right">Stock</th>
               <th className="px-3 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Quick Adjust</th>
+              <th className="px-4 py-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 bg-white">
@@ -360,7 +447,8 @@ export function InventoryManagement({
               </tr>
             ) : (
               filteredRows.map((row) => (
-                <tr key={row.variant.id} className="hover:bg-blue-50/30">
+                <Fragment key={row.variant.id}>
+                <tr className="hover:bg-blue-50/30">
                   <td className="px-4 py-3">
                     <p className="font-mono text-xs font-bold text-slate-900">
                       {row.variant.sku}
@@ -425,6 +513,23 @@ export function InventoryManagement({
                       </button>
                       <button
                         type="button"
+                        disabled={saving}
+                        onClick={() => startEditing(row)}
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => void handleDeleteVariant(row)}
+                        className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                      >
+                        Delete
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving}
                         onClick={() => {
                           setSelectedRow(row);
                           setQuickSku(row.variant.sku);
@@ -437,6 +542,139 @@ export function InventoryManagement({
                     </div>
                   </td>
                 </tr>
+                {editingRow?.variant.id === row.variant.id && (
+                  <tr>
+                    <td colSpan={7} className="bg-slate-50 p-4">
+                      <form onSubmit={handleEditSubmit} className="grid gap-3 sm:grid-cols-4">
+                        <label className="label-text">
+                          Size
+                          <input
+                            value={editValues.size}
+                            onChange={(event) =>
+                              setEditValues((current) => ({ ...current, size: event.target.value }))
+                            }
+                            required
+                            className="field mt-1"
+                          />
+                        </label>
+                        <label className="label-text">
+                          Colour
+                          <input
+                            value={editValues.color}
+                            onChange={(event) =>
+                              setEditValues((current) => ({ ...current, color: event.target.value }))
+                            }
+                            required
+                            className="field mt-1"
+                          />
+                        </label>
+                        <label className="label-text">
+                          SKU
+                          <input
+                            value={editValues.sku}
+                            onChange={(event) =>
+                              setEditValues((current) => ({ ...current, sku: event.target.value }))
+                            }
+                            required
+                            className="field mt-1"
+                          />
+                        </label>
+                        <label className="label-text">
+                          Barcode
+                          <input
+                            value={editValues.barcode}
+                            onChange={(event) =>
+                              setEditValues((current) => ({
+                                ...current,
+                                barcode: event.target.value,
+                              }))
+                            }
+                            className="field mt-1"
+                          />
+                        </label>
+                        <label className="label-text">
+                          Original price
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={editValues.originalPrice}
+                            onChange={(event) =>
+                              setEditValues((current) => ({
+                                ...current,
+                                originalPrice: event.target.value,
+                              }))
+                            }
+                            required
+                            className="field mt-1"
+                          />
+                        </label>
+                        <label className="label-text">
+                          Sale price
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={editValues.salePrice}
+                            onChange={(event) =>
+                              setEditValues((current) => ({
+                                ...current,
+                                salePrice: event.target.value,
+                              }))
+                            }
+                            required
+                            className="field mt-1"
+                          />
+                        </label>
+                        <label className="label-text">
+                          Low stock threshold
+                          <input
+                            type="number"
+                            min="0"
+                            step="1"
+                            value={editValues.lowStockThreshold}
+                            onChange={(event) =>
+                              setEditValues((current) => ({
+                                ...current,
+                                lowStockThreshold: event.target.value,
+                              }))
+                            }
+                            required
+                            className="field mt-1"
+                          />
+                        </label>
+                        <label className="flex items-center gap-2 pt-6 text-sm font-medium">
+                          <input
+                            type="checkbox"
+                            checked={editValues.isActive}
+                            onChange={(event) =>
+                              setEditValues((current) => ({
+                                ...current,
+                                isActive: event.target.checked,
+                              }))
+                            }
+                          />
+                          Active
+                        </label>
+                        <div className="flex gap-2 sm:col-span-4">
+                          <Button type="submit" size="sm" disabled={saving}>
+                            {saving ? "Saving…" : "Save changes"}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={saving}
+                            onClick={() => setEditingRow(null)}
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      </form>
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))
             )}
           </tbody>

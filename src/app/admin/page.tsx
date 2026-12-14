@@ -41,6 +41,7 @@ import { CertificateManagement } from "@/components/admin/certificate-management
 import { CatalogueManagement } from "@/components/admin/catalogue-management";
 import { ClientManagement } from "@/components/admin/client-management";
 import { ContactMessageManagement } from "@/components/admin/contact-message-management";
+import { CustomerManagement } from "@/components/admin/customer-management";
 import { InventoryModal } from "@/components/admin/inventory-drawer";
 import { InventoryManagement } from "@/components/admin/inventory-management";
 import { HomepageCategorySettings } from "@/components/admin/homepage-category-settings";
@@ -2168,43 +2169,7 @@ export default function AdminDashboard() {
 
               {tab === "testimonials" && <TestimonialManagement />}
 
-              {tab === "customers" && (
-                <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                  <h2 className="font-display text-2xl font-bold">Customers</h2>
-                  {customers.length ? (
-                    <div className="mt-4 overflow-x-auto">
-                      <table className="w-full min-w-[640px] text-left text-sm">
-                        <thead>
-                          <tr className="border-b border-border text-muted-foreground">
-                            <th className="py-3">Customer</th>
-                            <th>Contact</th>
-                            <th>Orders</th>
-                            <th>Last order</th>
-                            <th className="text-right">Spend</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {customers.map((customer) => (
-                            <tr key={customer.id} className="border-b border-border/70">
-                              <td className="py-3 font-semibold">{customer.name}</td>
-                              <td>
-                                {customer.email}
-                                <br />
-                                {customer.phone}
-                              </td>
-                              <td>{customer.orderCount}</td>
-                              <td>{formatDateTime(customer.lastOrderAt)}</td>
-                              <td className="price text-right">{formatINR(customer.totalSpent)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  ) : (
-                    <p className="mt-4 text-sm text-muted-foreground">No customers yet.</p>
-                  )}
-                </section>
-              )}
+              {tab === "customers" && <CustomerManagement customers={customers} />}
 
               {tab === "clients" && <ClientManagement />}
 
