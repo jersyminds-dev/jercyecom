@@ -275,6 +275,9 @@ export const LOGO_PLACEMENTS = [
   "Left Sleeve",
   "Right Sleeve",
   "Back Side",
+  "Lower Logo",
+  "Lower Left",
+  "Lower Right",
 ] as const;
 
 export type LogoPlacement = (typeof LOGO_PLACEMENTS)[number];
@@ -301,9 +304,14 @@ export interface CustomOrder {
   jerseyNumber?: string;
   categorySlug: string;
   jerseyType: string;
+  productId?: string;
+  productName?: string;
+  kitColor?: string;
   primaryColor: string;
   secondaryColor: string;
   logoDataUrl?: string;
+  designImageDataUrl?: string;
+  colorReferenceDataUrl?: string;
   logoPlacement: string;
   members: TeamMember[];
   totalQty: number;

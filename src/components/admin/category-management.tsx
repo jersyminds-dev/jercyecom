@@ -12,8 +12,9 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { optimizeImageForStorage } from "@/lib/image-optimization";
 import {
   getSubcategorySlug,
   isCategoryActive,
@@ -23,6 +24,22 @@ import {
 } from "@/lib/category-helpers";
 import type { Category, Product, Subcategory } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+const MAX_CATEGORY_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024;
+const CATEGORY_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
+
+async function optimizeCategoryImage(
+  file: File,
+  kind: "category" | "subcategory",
+): Promise<string> {
+  if (!CATEGORY_IMAGE_TYPES.includes(file.type)) {
+    throw new Error(`Choose a PNG, JPG, or WEBP ${kind} image.`);
+  }
+  if (file.size > MAX_CATEGORY_IMAGE_UPLOAD_BYTES) {
+    throw new Error(`The ${kind} image must be 10 MB or smaller.`);
+  }
+  return optimizeImageForStorage(file);
+}
 
 export function CategoryManagement({
   view = "categories",
@@ -48,6 +65,11 @@ export function CategoryManagement({
   const [catSlug, setCatSlug] = useState("");
   const [catDesc, setCatDesc] = useState("");
   const [catImage, setCatImage] = useState("");
+  const [uploadedCatImage, setUploadedCatImage] = useState<{
+    name: string;
+    dataUrl: string;
+  } | null>(null);
+  const [catImageError, setCatImageError] = useState("");
   const [catImageAlt, setCatImageAlt] = useState("");
   const [catOrder, setCatOrder] = useState("1");
   const [catActive, setCatActive] = useState(true);
@@ -63,6 +85,11 @@ export function CategoryManagement({
   const [subParentId, setSubParentId] = useState("");
   const [subDesc, setSubDesc] = useState("");
   const [subImage, setSubImage] = useState("");
+  const [uploadedSubImage, setUploadedSubImage] = useState<{
+    name: string;
+    dataUrl: string;
+  } | null>(null);
+  const [subImageError, setSubImageError] = useState("");
   const [subImageAlt, setSubImageAlt] = useState("");
   const [subOrder, setSubOrder] = useState("1");
   const [subActive, setSubActive] = useState(true);
@@ -106,6 +133,8 @@ export function CategoryManagement({
       setCatSlug("");
       setCatDesc("");
       setCatImage("");
+      setUploadedCatImage(null);
+      setCatImageError("");
       setCatImageAlt("");
       setCatOrder(String(categories.length + 1));
       setCatActive(true);
@@ -116,7 +145,12 @@ export function CategoryManagement({
       setCatName(target.name);
       setCatSlug(target.slug);
       setCatDesc(target.description);
-      setCatImage(target.image);
+      const isUploadedImage = target.image.startsWith("data:image/");
+      setCatImage(isUploadedImage ? "" : target.image);
+      setUploadedCatImage(
+        isUploadedImage ? { name: "Current uploaded image", dataUrl: target.image } : null,
+      );
+      setCatImageError("");
       setCatImageAlt(target.imageAlt ?? "");
       setCatOrder(String(target.displayOrder ?? 1));
       setCatActive(isCategoryActive(target));
@@ -134,6 +168,8 @@ export function CategoryManagement({
       setSubParentId(parentId);
       setSubDesc("");
       setSubImage("");
+      setUploadedSubImage(null);
+      setSubImageError("");
       setSubImageAlt("");
       setSubOrder(
         String(subcategories.filter((s) => s.categoryId === parentId).length + 1),
@@ -147,13 +183,59 @@ export function CategoryManagement({
       setSubSlug(getSubcategorySlug(target));
       setSubParentId(target.categoryId);
       setSubDesc(target.description ?? "");
-      setSubImage(target.image ?? "");
+      const targetImage = target.image ?? "";
+      const isUploadedImage = targetImage.startsWith("data:image/");
+      setSubImage(isUploadedImage ? "" : targetImage);
+      setUploadedSubImage(
+        isUploadedImage ? { name: "Current uploaded image", dataUrl: targetImage } : null,
+      );
+      setSubImageError("");
       setSubImageAlt(target.imageAlt ?? "");
       setSubOrder(String(target.displayOrder ?? 1));
       setSubActive(isSubcategoryActive(target));
       setSubSeoTitle(target.seoTitle ?? "");
       setSubSeoDesc(target.seoDescription ?? "");
       setSubSeoKeywords(target.seoKeywords ?? "");
+    }
+  }
+
+  async function uploadCategoryImage(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    setCatImageError("");
+    try {
+      setUploadedCatImage({
+        name: file.name,
+        dataUrl: await optimizeCategoryImage(file, "category"),
+      });
+      setCatImage("");
+    } catch (error) {
+      setCatImageError(
+        error instanceof Error ? error.message : "The category image could not be uploaded.",
+      );
+    } finally {
+      input.value = "";
+    }
+  }
+
+  async function uploadSubcategoryImage(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    setSubImageError("");
+    try {
+      setUploadedSubImage({
+        name: file.name,
+        dataUrl: await optimizeCategoryImage(file, "subcategory"),
+      });
+      setSubImage("");
+    } catch (error) {
+      setSubImageError(
+        error instanceof Error ? error.message : "The subcategory image could not be uploaded.",
+      );
+    } finally {
+      input.value = "";
     }
   }
 
@@ -166,7 +248,7 @@ export function CategoryManagement({
         name: catName.trim(),
         slug: catSlug.trim() || slugifyName(catName),
         description: catDesc.trim(),
-        image: catImage.trim(),
+        image: uploadedCatImage?.dataUrl ?? catImage.trim(),
         imageAlt: catImageAlt.trim(),
         displayOrder: Math.max(0, Math.floor(Number(catOrder) || 0)),
         isActive: catActive,
@@ -236,7 +318,7 @@ export function CategoryManagement({
         slug: subSlug.trim() || slugifyName(subName),
         categoryId: subParentId,
         description: subDesc.trim(),
-        image: subImage.trim(),
+        image: uploadedSubImage?.dataUrl ?? subImage.trim(),
         imageAlt: subImageAlt.trim(),
         displayOrder: Math.max(0, Math.floor(Number(subOrder) || 0)),
         isActive: subActive,
@@ -735,14 +817,55 @@ export function CategoryManagement({
                   Active (visible on storefront &amp; product form)
                 </label>
                 <label className="label-text sm:col-span-2">
-                  Image URL
+                  Image URL (optional)
                   <input
                     value={catImage}
-                    onChange={(e) => setCatImage(e.target.value)}
+                    onChange={(e) => {
+                      setCatImage(e.target.value);
+                      if (e.target.value.trim()) setUploadedCatImage(null);
+                    }}
                     placeholder="/images/categories/cricket.jpg"
                     className="field mt-1"
                   />
                 </label>
+                <label className="label-text sm:col-span-2">
+                  Or upload an image from device (PNG, JPG, or WEBP; max 10 MB)
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={uploadCategoryImage}
+                    className="mt-1 block w-full rounded-md border border-slate-200 bg-white p-2 text-sm"
+                  />
+                </label>
+                {(uploadedCatImage || catImage) && (
+                  <div className="flex items-center gap-3 sm:col-span-2">
+                    <img
+                      src={uploadedCatImage?.dataUrl ?? catImage}
+                      alt={catName.trim() || "Category image preview"}
+                      className="h-20 w-20 rounded-lg border border-slate-200 object-cover"
+                    />
+                    {uploadedCatImage && (
+                      <>
+                        <span className="text-sm text-muted-foreground">
+                          {uploadedCatImage.name}
+                        </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setUploadedCatImage(null)}
+                        >
+                          Remove upload
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                )}
+                {catImageError && (
+                  <p role="alert" className="text-sm text-destructive sm:col-span-2">
+                    {catImageError}
+                  </p>
+                )}
                 <label className="label-text sm:col-span-2">
                   Image Alt Text
                   <input
@@ -870,13 +993,54 @@ export function CategoryManagement({
                   Active (visible on storefront &amp; product form)
                 </label>
                 <label className="label-text sm:col-span-2">
-                  Subcategory Image URL
+                  Subcategory Image URL (optional)
                   <input
                     value={subImage}
-                    onChange={(e) => setSubImage(e.target.value)}
+                    onChange={(e) => {
+                      setSubImage(e.target.value);
+                      if (e.target.value.trim()) setUploadedSubImage(null);
+                    }}
                     className="field mt-1"
                   />
                 </label>
+                <label className="label-text sm:col-span-2">
+                  Or upload an image from device (PNG, JPG, or WEBP; max 10 MB)
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={uploadSubcategoryImage}
+                    className="mt-1 block w-full rounded-md border border-slate-200 bg-white p-2 text-sm"
+                  />
+                </label>
+                {(uploadedSubImage || subImage) && (
+                  <div className="flex items-center gap-3 sm:col-span-2">
+                    <img
+                      src={uploadedSubImage?.dataUrl ?? subImage}
+                      alt={subName.trim() || "Subcategory image preview"}
+                      className="h-20 w-20 rounded-lg border border-slate-200 object-cover"
+                    />
+                    {uploadedSubImage && (
+                      <>
+                        <span className="text-sm text-muted-foreground">
+                          {uploadedSubImage.name}
+                        </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setUploadedSubImage(null)}
+                        >
+                          Remove upload
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                )}
+                {subImageError && (
+                  <p role="alert" className="text-sm text-destructive sm:col-span-2">
+                    {subImageError}
+                  </p>
+                )}
                 <label className="label-text sm:col-span-2">
                   Image Alt Text
                   <input

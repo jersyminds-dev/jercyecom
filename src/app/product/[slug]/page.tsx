@@ -513,6 +513,16 @@ export default function ProductPage() {
                   View cart
                 </Link>
               )}
+              <Button
+                asChild
+                variant="outline"
+                className="mt-2 h-10 w-full gap-1.5 border-[#0866e9] bg-white text-xs font-bold uppercase tracking-wide text-[#0866e9] hover:bg-blue-50 sm:text-sm"
+              >
+                <Link href={`/custom-teamwear?product=${encodeURIComponent(product.id)}`}>
+                  <Palette className="h-4 w-4" />
+                  Customize this product
+                </Link>
+              </Button>
             </div>
           </div>
 
