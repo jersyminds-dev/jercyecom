@@ -103,10 +103,18 @@ export async function DELETE(
   const { catalog, revision } = await readServerCatalog();
   const existing = catalog.categories.find((c) => c.id === id);
   if (!existing) return Response.json({ error: "Category not found." }, { status: 404 });
+  const removedSubcategoryIds = new Set(
+    catalog.subcategories
+      .filter((subcategory) => subcategory.categoryId === existing.id)
+      .map((subcategory) => subcategory.id),
+  );
 
   if (!cascade) {
     const assignedProducts = catalog.products.filter(
-      (p) => p.categoryId === existing.id || p.categorySlug === existing.slug,
+      (product) =>
+        product.categoryId === existing.id ||
+        product.categorySlug === existing.slug ||
+        (product.subcategoryId !== undefined && removedSubcategoryIds.has(product.subcategoryId)),
     );
     if (assignedProducts.length > 0) {
       return Response.json(
@@ -134,9 +142,15 @@ export async function DELETE(
     {
       ...catalog,
       categories: catalog.categories.filter((c) => c.id !== existing.id),
-      subcategories: catalog.subcategories.filter((s) => s.categoryId !== existing.id),
+      subcategories: catalog.subcategories.filter(
+        (subcategory) => !removedSubcategoryIds.has(subcategory.id),
+      ),
       products: catalog.products.filter(
-        (p) => p.categoryId !== existing.id && p.categorySlug !== existing.slug,
+        (product) =>
+          product.categoryId !== existing.id &&
+          product.categorySlug !== existing.slug &&
+          (product.subcategoryId === undefined ||
+            !removedSubcategoryIds.has(product.subcategoryId)),
       ),
     },
     revision,

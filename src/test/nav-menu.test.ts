@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { NAV_SECTIONS } from "@/lib/nav-menu";
+import { buildCategoryNavColumns, NAV_SECTIONS } from "@/lib/nav-menu";
 
 describe("Navbar mega-menu sections", () => {
-  it("omits Kit Builder and Sale from the navbar", () => {
+  it("omits Sports, Kit Builder, and Sale from the navbar", () => {
     expect(NAV_SECTIONS.map((s) => s.label)).toEqual([
       "Kids",
-      "Sports",
       "Categories",
       "About Us",
       "Clients",
@@ -13,7 +12,12 @@ describe("Navbar mega-menu sections", () => {
       "Catalogues PDF",
     ]);
     expect(
-      NAV_SECTIONS.some((section) => section.label === "Kit Builder" || section.label === "Sale"),
+      NAV_SECTIONS.some(
+        (section) =>
+          section.label === "Sports" ||
+          section.label === "Kit Builder" ||
+          section.label === "Sale",
+      ),
     ).toBe(false);
   });
 
@@ -139,57 +143,63 @@ describe("Navbar mega-menu sections", () => {
     ]);
   });
 
-  it("includes every Sports menu column and item", () => {
-    const sports = NAV_SECTIONS.find((s) => s.id === "sports");
-    expect(
-      sports?.columns?.map((c) => ({ heading: c.heading, items: c.items.map((i) => i.label) })),
-    ).toEqual([
+  it("does not include Sports as a top-level navbar section", () => {
+    expect(NAV_SECTIONS.find((section) => section.id === "sports")).toBeUndefined();
+  });
+
+  it("builds category and subcategory links from active admin catalog entries", () => {
+    const columns = buildCategoryNavColumns(
+      [
+        {
+          id: "category-cricket",
+          name: "Cricket",
+          slug: "cricket",
+          description: "",
+          image: "",
+          displayOrder: 2,
+        },
+        {
+          id: "category-new",
+          name: "New Category",
+          slug: "new-category",
+          description: "",
+          image: "",
+          displayOrder: 1,
+        },
+        {
+          id: "category-hidden",
+          name: "Hidden Category",
+          slug: "hidden-category",
+          description: "",
+          image: "",
+          isActive: false,
+        },
+      ],
+      [
+        { id: "sub-new", categoryId: "category-new", name: "Custom Subcategory" },
+        {
+          id: "sub-hidden",
+          categoryId: "category-new",
+          name: "Inactive Subcategory",
+          isActive: false,
+        },
+        { id: "sub-cricket", categoryId: "category-cricket", name: "Jerseys" },
+      ],
+    );
+
+    expect(columns).toEqual([
+      {
+        heading: "NEW CATEGORY",
+        items: [
+          { label: "All New Category", href: "/new-category" },
+          { label: "Custom Subcategory", href: "/new-category/custom-subcategory" },
+        ],
+      },
       {
         heading: "CRICKET",
         items: [
-          "All Cricket",
-          "Helmets",
-          "Helmet Accessories",
-          "On Field Clothing",
-          "Cricket Bags",
-          "Athletic Supporters",
-          "Cricket Socks",
-          "Caps & Hats",
-          "Body Armour",
-          "Cricket Gloves (professional Range)",
-          "Cricket Kit",
-          "Cricket Bats (professional Range)",
-          "Wicketkeeping (professional Range)",
-          "Other Cricket Accessories",
-          "Cricket Balls",
-          "Cricket Legguard (professional Range)",
-        ],
-      },
-      {
-        heading: "HOCKEY",
-        items: [
-          "All Hockey",
-          "Composite Sticks",
-          "Wooden Sticks",
-          "Goalie Stick",
-          "Goalkeeper Kit",
-          "Hockey Bags",
-          "Face Mask",
-          "Gloves",
-          "Grips",
-          "Balls",
-          "Clothing",
-        ],
-      },
-      {
-        heading: "PICKLE & PADEL",
-        items: [
-          "Pickle Bags",
-          "Pickle Set",
-          "Pickle Balls",
-          "Padel Racket",
-          "Pickle Racket",
-          "Padel Bags",
+          { label: "All Cricket", href: "/cricket" },
+          { label: "Jerseys", href: "/cricket/jerseys" },
         ],
       },
     ]);

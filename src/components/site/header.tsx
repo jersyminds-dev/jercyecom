@@ -6,10 +6,12 @@ import { ArrowRight, ChevronDown, Heart, Menu, Search, ShoppingBag, X } from "lu
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   getActiveCategories,
-  getActiveSubcategoriesForCategory,
-  getSubcategorySlug,
 } from "@/lib/category-helpers";
-import { NAV_SECTIONS, type NavMenuSection } from "@/lib/nav-menu";
+import {
+  buildCategoryNavColumns,
+  NAV_SECTIONS,
+  type NavMenuSection,
+} from "@/lib/nav-menu";
 import { getCartCount, getUniqueCategories, useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -139,79 +141,18 @@ export function Header() {
   const count = getCartCount(cart);
 
   const navSections: NavMenuSection[] = useMemo(() => {
-    const hiddenNavSlugs = new Set(["kit-builder", "sale"]);
-    const mainNavSlugs = new Set(["men", "women"]);
-    const activeCats = getUniqueCategories(getActiveCategories(categories)).filter(
-      (category) => !hiddenNavSlugs.has(category.slug),
-    );
-    const mainCats = activeCats.filter((category) => mainNavSlugs.has(category.slug));
-    if (mainCats.length === 0) return STATIC_NAV_SECTIONS;
-
-    const audienceCats = mainCats.filter(
-      (category) => category.slug === "men" || category.slug === "women",
-    );
-    const topLevelCats = mainCats.filter(
-      (category) => category.slug !== "men" && category.slug !== "women",
-    );
-    const otherCats = activeCats.filter((category) => !mainNavSlugs.has(category.slug));
+    const activeCategories = getUniqueCategories(getActiveCategories(categories));
+    if (activeCategories.length === 0) return STATIC_NAV_SECTIONS;
 
     const mainSections: NavMenuSection[] = [
       HOME_NAV_SECTION,
-      ...topLevelCats.map((category) => {
-        const subcategoriesForCategory = getActiveSubcategoriesForCategory(
-          subcategories,
-          category.id,
-        );
-        return {
-          id: category.slug,
-          label: category.name,
-          href: `/${category.slug}`,
-          ...(subcategoriesForCategory.length > 0
-            ? {
-                columns: [
-                  {
-                    heading: category.name.toUpperCase(),
-                    items: subcategoriesForCategory.map((subcategory) => ({
-                      label: subcategory.name,
-                      href: `/${category.slug}/${getSubcategorySlug(subcategory)}`,
-                    })),
-                  },
-                ],
-              }
-            : {}),
-        };
-      }),
-    ];
-
-    const categoryColumns = audienceCats.map((category) => ({
-      heading: category.name.toUpperCase(),
-      items: [
-        { label: `All ${category.name}`, href: `/${category.slug}` },
-        ...getActiveSubcategoriesForCategory(subcategories, category.id).map((subcategory) => ({
-          label: subcategory.name,
-          href: `/${category.slug}/${getSubcategorySlug(subcategory)}`,
-        })),
-      ],
-    }));
-
-    if (otherCats.length > 0) {
-      categoryColumns.push({
-        heading: "SHOP BY CATEGORY",
-        items: otherCats.map((category) => ({
-          label: category.name,
-          href: `/shop?category=${encodeURIComponent(category.slug)}`,
-        })),
-      });
-    }
-
-    if (categoryColumns.length > 0) {
-      mainSections.splice(Math.min(3, mainSections.length), 0, {
+      {
         id: "categories",
         label: "Categories",
         href: "/shop",
-        columns: categoryColumns,
-      });
-    }
+        columns: buildCategoryNavColumns(activeCategories, subcategories),
+      },
+    ];
 
     for (const id of ["about-us", "clients", "certificates", "catalogues"] as const) {
       const section = NAV_SECTIONS.find((item) => item.id === id);
