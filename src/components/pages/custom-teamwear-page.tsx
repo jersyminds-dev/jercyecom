@@ -410,13 +410,7 @@ export function CustomTeamwearPage() {
                 </p>
               )}
               <Button type="submit" className="sm:col-span-2" disabled={logoProcessing}>
-                Submit {customizationType === "team" ? "team" : "single jersey"} request · ₹
-                {(
-                  (customizationType === "single"
-                    ? 1
-                    : Math.min(1000, Math.max(0, Number(quantity) || 0))) * 899
-                ).toLocaleString("en-IN")}{" "}
-                est.
+                Submit
               </Button>
             </div>
             <aside className="h-fit min-w-0 rounded-xl border border-border bg-steel p-4 sm:p-5 lg:sticky lg:top-24">
