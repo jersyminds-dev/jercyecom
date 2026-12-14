@@ -43,7 +43,6 @@ import { ClientManagement } from "@/components/admin/client-management";
 import { ContactMessageManagement } from "@/components/admin/contact-message-management";
 import { CustomerManagement } from "@/components/admin/customer-management";
 import { InventoryModal } from "@/components/admin/inventory-drawer";
-import { InventoryManagement } from "@/components/admin/inventory-management";
 import { HomepageCategorySettings } from "@/components/admin/homepage-category-settings";
 import { ProductEditorModal } from "@/components/admin/product-editor-modal";
 import { StoreSettingsPanel } from "@/components/admin/store-settings-panel";
@@ -82,7 +81,6 @@ import { ORDER_STATUSES } from "@/lib/types";
 type AdminTab =
   | "overview"
   | "products"
-  | "inventory"
   | "categories"
   | "homepage-categories"
   | "subcategories"
@@ -115,13 +113,6 @@ const TABS: {
     description: "Add, edit, or organize catalog products.",
     group: "Catalog",
     icon: Package,
-  },
-  {
-    id: "inventory",
-    label: "Inventory",
-    description: "Track variant stock levels and SKUs.",
-    group: "Catalog",
-    icon: Boxes,
   },
   {
     id: "categories",
@@ -1166,10 +1157,6 @@ export default function AdminDashboard() {
                 </table>
               </div>
             </section>
-          )}
-
-          {tab === "inventory" && (
-            <InventoryManagement products={products} onNotice={setNotice} />
           )}
 
           {tab === "categories" && (
