@@ -1,5 +1,10 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { findProductVariant } from "./inventory";
+import {
+  calculateTotalStock,
+  deriveColorsFromVariants,
+  deriveSizesFromVariants,
+  findProductVariant,
+} from "./inventory";
 import type {
   CartItem,
   CatalogSnapshot,
@@ -10,6 +15,7 @@ import type {
   Order,
   OrderStatus,
   Product,
+  ProductVariant,
   StockTransactionType,
   Subcategory,
   WebsiteSettings,
@@ -274,6 +280,22 @@ function applyRemoteCatalog(catalog: CatalogSnapshot, revision: number) {
 
 function isApiRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+function isProductVariant(value: unknown): value is ProductVariant {
+  if (!isApiRecord(value)) return false;
+  return (
+    typeof value["id"] === "string" &&
+    typeof value["size"] === "string" &&
+    typeof value["color"] === "string" &&
+    typeof value["sku"] === "string" &&
+    (value["barcode"] === undefined || typeof value["barcode"] === "string") &&
+    typeof value["originalPrice"] === "number" &&
+    typeof value["salePrice"] === "number" &&
+    typeof value["stockQuantity"] === "number" &&
+    typeof value["lowStockThreshold"] === "number" &&
+    typeof value["isActive"] === "boolean"
+  );
 }
 
 async function readApiResponse(response: Response): Promise<Record<string, unknown>> {
@@ -694,13 +716,16 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus): P
   });
 }
 
-export function deleteOrder(orderId: string) {
-  commit({ orders: state.orders.filter((order) => order.id !== orderId) });
-  if (typeof window !== "undefined") {
-    void fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
-      method: "DELETE",
-    }).catch(() => undefined);
+export async function deleteOrder(orderId: string): Promise<void> {
+  const response = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
+    method: "DELETE",
+  });
+  const body = await readApiResponse(response);
+  if (!response.ok) {
+    throw new Error(getApiError(body, "Could not delete order."));
   }
+
+  commit({ orders: state.orders.filter((order) => order.id !== orderId) });
 }
 
 export async function updateCustomOrderStatus(orderId: string, status: OrderStatus): Promise<void> {
@@ -720,13 +745,16 @@ export async function updateCustomOrderStatus(orderId: string, status: OrderStat
   });
 }
 
-export function deleteCustomOrder(orderId: string) {
-  commit({ customOrders: state.customOrders.filter((order) => order.id !== orderId) });
-  if (typeof window !== "undefined") {
-    void fetch(`/api/custom-orders/${encodeURIComponent(orderId)}`, {
-      method: "DELETE",
-    }).catch(() => undefined);
+export async function deleteCustomOrder(orderId: string): Promise<void> {
+  const response = await fetch(`/api/custom-orders/${encodeURIComponent(orderId)}`, {
+    method: "DELETE",
+  });
+  const body = await readApiResponse(response);
+  if (!response.ok) {
+    throw new Error(getApiError(body, "Could not delete custom order."));
   }
+
+  commit({ customOrders: state.customOrders.filter((order) => order.id !== orderId) });
 }
 
 /* ---------- admin catalog management ---------- */
@@ -808,6 +836,83 @@ export async function adjustVariantStock(
       ...p,
       variants: nextVariants,
       ...(totalStock !== undefined ? { totalStock } : {}),
+    };
+  });
+  commit({ products: nextProducts });
+}
+
+export async function updateProductVariant(
+  productId: string,
+  variantId: string,
+  patch: Partial<Omit<ProductVariant, "id" | "stockQuantity">>,
+): Promise<void> {
+  const response = await fetch(
+    `/api/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    },
+  );
+  const body = await readApiResponse(response);
+  if (!response.ok) {
+    throw new Error(getApiError(body, "Could not update inventory item."));
+  }
+  if (!isProductVariant(body["variant"]) || body["variant"].id !== variantId) {
+    throw new Error("The inventory service returned invalid variant data.");
+  }
+  if (typeof body["revision"] === "number" && Number.isInteger(body["revision"])) {
+    catalogRevision = body["revision"];
+  }
+
+  const updatedVariant = body["variant"];
+  const nextProducts = state.products.map((product) => {
+    if (product.id !== productId) return product;
+    const variants = (product.variants ?? []).map((variant) =>
+      variant.id === variantId ? updatedVariant : variant,
+    );
+    return {
+      ...product,
+      variants,
+      sizes: deriveSizesFromVariants(variants, product.sizes),
+      colors: deriveColorsFromVariants(variants, product.colors),
+      totalStock:
+        typeof body["totalStock"] === "number"
+          ? body["totalStock"]
+          : calculateTotalStock(variants),
+    };
+  });
+  commit({ products: nextProducts });
+}
+
+export async function deleteProductVariant(productId: string, variantId: string): Promise<void> {
+  const response = await fetch(
+    `/api/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`,
+    { method: "DELETE" },
+  );
+  const body = await readApiResponse(response);
+  if (!response.ok) {
+    throw new Error(getApiError(body, "Could not delete inventory item."));
+  }
+  if (body["deletedId"] !== variantId) {
+    throw new Error("The inventory service did not confirm the item deletion.");
+  }
+  if (typeof body["revision"] === "number" && Number.isInteger(body["revision"])) {
+    catalogRevision = body["revision"];
+  }
+
+  const nextProducts = state.products.map((product) => {
+    if (product.id !== productId) return product;
+    const variants = (product.variants ?? []).filter((variant) => variant.id !== variantId);
+    return {
+      ...product,
+      variants,
+      sizes: deriveSizesFromVariants(variants, product.sizes),
+      colors: deriveColorsFromVariants(variants, product.colors),
+      totalStock:
+        typeof body["totalStock"] === "number"
+          ? body["totalStock"]
+          : calculateTotalStock(variants),
     };
   });
   commit({ products: nextProducts });

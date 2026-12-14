@@ -41,6 +41,7 @@ import { CertificateManagement } from "@/components/admin/certificate-management
 import { CatalogueManagement } from "@/components/admin/catalogue-management";
 import { ClientManagement } from "@/components/admin/client-management";
 import { ContactMessageManagement } from "@/components/admin/contact-message-management";
+import { CustomerManagement } from "@/components/admin/customer-management";
 import { InventoryModal } from "@/components/admin/inventory-drawer";
 import { InventoryManagement } from "@/components/admin/inventory-management";
 import { HomepageCategorySettings } from "@/components/admin/homepage-category-settings";
