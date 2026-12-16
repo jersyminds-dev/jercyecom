@@ -136,6 +136,7 @@ export interface Product {
   description: string;
   fabric?: string;
   sizeLength?: string;
+  model?: string;
   sizes: string[];
   colors: string[];
   colorImages?: Record<string, string>;

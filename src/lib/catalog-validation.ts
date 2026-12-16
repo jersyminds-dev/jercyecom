@@ -85,6 +85,8 @@ function isProduct(value: unknown): value is Product {
     isStringArray(value["images"]) &&
     typeof value["description"] === "string" &&
     (value["fabric"] === undefined || typeof value["fabric"] === "string") &&
+    (value["sizeLength"] === undefined || typeof value["sizeLength"] === "string") &&
+    (value["model"] === undefined || typeof value["model"] === "string") &&
     isStringArray(value["sizes"]) &&
     isStringArray(value["colors"]) &&
     isBadgeArray(value["badges"]) &&

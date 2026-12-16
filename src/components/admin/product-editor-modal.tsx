@@ -50,6 +50,7 @@ export function ProductEditorModal({
   );
   const [fabric, setFabric] = useState(initialProduct?.fabric ?? "");
   const [sizeLength, setSizeLength] = useState(initialProduct?.sizeLength ?? "");
+  const [model, setModel] = useState(initialProduct?.model ?? "");
   const [description, setDescription] = useState(initialProduct?.description ?? "");
   const [offerTitle, setOfferTitle] = useState(initialProduct?.offerTitle ?? "");
   const [tagsInput, setTagsInput] = useState((initialProduct?.tags ?? []).join(", "));
@@ -182,6 +183,7 @@ export function ProductEditorModal({
       description: description.trim(),
       fabric: fabric.trim(),
       ...(sizeLength.trim() ? { sizeLength: sizeLength.trim() } : {}),
+      ...(model.trim() ? { model: model.trim() } : {}),
       sizes: finalSizes,
       colors: [],
       badges,
@@ -468,7 +470,16 @@ export function ProductEditorModal({
                 </div>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <label className="label-text">
+                  Model
+                  <input
+                    value={model}
+                    onChange={(e) => setModel(e.target.value)}
+                    placeholder="Enter model number"
+                    className="field mt-1"
+                  />
+                </label>
                 <label className="label-text">
                   Fabric
                   <input

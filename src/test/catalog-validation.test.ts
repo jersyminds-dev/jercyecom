@@ -43,6 +43,44 @@ describe("legacy catalog migration", () => {
     ).toBe(false);
   });
 
+  it("accepts an optional product model number", () => {
+    const catalog = {
+      categories: [
+        {
+          id: "cat-test",
+          slug: "test",
+          name: "Test",
+          description: "",
+          image: "",
+        },
+      ],
+      subcategories: [],
+      products: [
+        {
+          id: "prod-test",
+          slug: "test-product",
+          name: "Test product",
+          categorySlug: "test",
+          price: 100,
+          images: [],
+          description: "",
+          model: "JM-CRICKET-2026",
+          sizes: [],
+          colors: [],
+          badges: [],
+        },
+      ],
+    };
+
+    expect(isCatalogSnapshot(catalog)).toBe(true);
+    expect(
+      isCatalogSnapshot({
+        ...catalog,
+        products: [{ ...catalog.products[0], model: 2026 }],
+      }),
+    ).toBe(false);
+  });
+
   it("accepts optional menu headings on subcategories", () => {
     const catalog: CatalogSnapshot = {
       categories: [
