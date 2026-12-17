@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { resolveProductGallery } from "@/lib/product-gallery";
 
-describe("product colour galleries", () => {
-  it("shows only the selected colour's main and side images", () => {
+describe("product images", () => {
+  it("shows only the selected colour's main image", () => {
     const product = {
       slug: "training-jersey",
       images: ["/generic-main.webp", "/generic-side.webp"],
@@ -17,12 +17,11 @@ describe("product colour galleries", () => {
     };
 
     expect(resolveProductGallery(product, "Blue")).toEqual({
-      images: ["/blue-main.webp", "/blue-back.webp"],
-      usesLegacyCricketGallery: false,
+      images: ["/blue-main.webp"],
     });
   });
 
-  it("caps a colour gallery at four images", () => {
+  it("does not show color side images in the storefront", () => {
     const product = {
       slug: "training-jersey",
       images: ["/generic-main.webp"],
@@ -32,20 +31,24 @@ describe("product colour galleries", () => {
       },
     };
 
-    expect(resolveProductGallery(product, "Red").images).toEqual([
-      "/red-main.webp",
-      "/red-back.webp",
-      "/red-detail-1.webp",
-      "/red-detail-2.webp",
-    ]);
+    expect(resolveProductGallery(product, "Red").images).toEqual(["/red-main.webp"]);
   });
 
-  it("keeps the existing fallback for products without configured colour images", () => {
+  it("shows only the first product image when no colour images are configured", () => {
     const product = {
       slug: "training-jersey",
       images: ["/legacy-main.webp", "/legacy-back.webp"],
     };
 
-    expect(resolveProductGallery(product, "Red").images).toEqual(product.images);
+    expect(resolveProductGallery(product, "Red").images).toEqual(["/legacy-main.webp"]);
+  });
+
+  it("shows a single configured image without injecting legacy cricket images", () => {
+    const product = {
+      slug: "cricket-jersey",
+      images: ["/combined-product.webp"],
+    };
+
+    expect(resolveProductGallery(product, "Red").images).toEqual(["/combined-product.webp"]);
   });
 });

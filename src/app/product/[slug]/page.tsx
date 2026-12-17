@@ -76,13 +76,8 @@ export default function ProductPage() {
   }
 
   const category = categories.find((item) => item.slug === product.categorySlug);
-  const { images, usesLegacyCricketGallery: showCricketJerseyDetails } = resolveProductGallery(
-    product,
-    color,
-  );
-  const imageLabels = showCricketJerseyDetails
-    ? ["Front", "Back", "Fabric close-up", "Collar close-up"]
-    : images.map((_, index) => `Image ${index + 1}`);
+  const { images } = resolveProductGallery(product, color);
+  const imageLabels = images.map((_, index) => `Image ${index + 1}`);
   const activeImageLabel = imageLabels[activeImage] ?? `Image ${activeImage + 1}`;
   const displayedImage = images[activeImage] || images[0] || "";
   const hasVariants = (product.variants ?? []).length > 0;

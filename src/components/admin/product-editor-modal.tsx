@@ -7,7 +7,7 @@ import { formatINR } from "@/lib/store";
 import type { Badge, Category, Product, Subcategory } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const MAX_PRODUCT_GALLERY_IMAGES = 4;
+const MAX_PRODUCT_IMAGES = 1;
 
 interface UploadedImage {
   name: string;
@@ -57,7 +57,9 @@ export function ProductEditorModal({
 
   // Uploaded product images
   const [images, setImages] = useState<string[]>(
-    (initialProduct?.images ?? []).filter((img) => img.trim().length > 0).slice(0, MAX_PRODUCT_GALLERY_IMAGES),
+    (initialProduct?.images ?? [])
+      .filter((img) => img.trim().length > 0)
+      .slice(0, MAX_PRODUCT_IMAGES),
   );
   const [imageError, setImageError] = useState("");
 
@@ -126,10 +128,7 @@ export function ProductEditorModal({
     else setImageError("");
 
     if (result.images.length > 0) {
-      setImages((prev) => {
-        const combined = [...prev, ...result.images.map((item) => item.dataUrl)];
-        return combined.slice(0, MAX_PRODUCT_GALLERY_IMAGES);
-      });
+      setImages([result.images[0]!.dataUrl]);
     }
     input.value = "";
   }
@@ -179,7 +178,7 @@ export function ProductEditorModal({
       ...(subcategoryId ? { subcategoryId } : {}),
       price: saleNum,
       ...(origNum > saleNum ? { comparePrice: origNum } : {}),
-      images: images.slice(0, MAX_PRODUCT_GALLERY_IMAGES),
+      images: images.slice(0, MAX_PRODUCT_IMAGES),
       description: description.trim(),
       fabric: fabric.trim(),
       ...(sizeLength.trim() ? { sizeLength: sizeLength.trim() } : {}),
@@ -207,9 +206,18 @@ export function ProductEditorModal({
     };
 
     setSaving(true);
-    const ok = await onSave(product);
-    setSaving(false);
-    if (ok) onClose();
+    try {
+      const ok = await onSave(product);
+      if (ok) onClose();
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "Could not prepare the product image for saving.",
+      );
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -366,7 +374,7 @@ export function ProductEditorModal({
               3. Product Images
             </h4>
             <p className="mt-1 text-xs text-muted-foreground">
-              Upload up to {MAX_PRODUCT_GALLERY_IMAGES} images from your device (PNG, JPG, or WEBP).
+              Upload one image from your device (PNG, JPG, or WEBP).
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">
@@ -374,15 +382,14 @@ export function ProductEditorModal({
                 Upload Image
                 <input
                   type="file"
-                  multiple
                   accept="image/png,image/jpeg,image/webp"
-                  aria-label="Upload product images"
+                  aria-label="Upload product image"
                   className="hidden"
                   onChange={(e) => void handleImageUpload(e)}
                 />
               </label>
               <span className="text-xs text-muted-foreground">
-                {images.length} / {MAX_PRODUCT_GALLERY_IMAGES} uploaded
+                {images.length} / {MAX_PRODUCT_IMAGES} uploaded
               </span>
             </div>
             {imageError && (
@@ -635,7 +642,7 @@ export function ProductEditorModal({
             <div className="rounded-lg border border-slate-200 bg-white p-3">
               <p className="text-xs text-muted-foreground">Uploaded images</p>
               <p className="mt-1 text-sm font-bold">
-                {images.length} / {MAX_PRODUCT_GALLERY_IMAGES}
+                {images.length} / {MAX_PRODUCT_IMAGES}
               </p>
             </div>
             <div className="rounded-lg border border-slate-200 bg-white p-3">

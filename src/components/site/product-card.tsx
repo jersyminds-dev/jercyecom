@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Check, ChevronLeft, ChevronRight, Heart, ShoppingBag } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Check, Heart, ShoppingBag } from "lucide-react";
+import { useState } from "react";
 import type { Product } from "@/lib/types";
 import { colorHex } from "@/lib/defaults";
 import { addToCart, formatINR, toggleWishlist, useStore } from "@/lib/store";
@@ -14,8 +14,6 @@ const BADGE_CLASS = {
   bestseller: "bg-charcoal text-white",
   new: "bg-white text-charcoal border border-charcoal/20",
 } as const;
-const PRODUCT_VIEWS = ["Front", "Back", "Left", "Right"];
-
 export function formatProductName(name: string): string {
   return name
     .trim()
@@ -35,14 +33,11 @@ export function ProductCard({
 }) {
   const { wishlist } = useStore();
   const wished = wishlist.includes(product.id);
-  const [activeImage, setActiveImage] = useState(0);
   const [selectedColor, setSelectedColor] = useState<string>("");
-  const [hoveringGallery, setHoveringGallery] = useState(false);
   const [added, setAdded] = useState(false);
-  const touchStartX = useRef<number | null>(null);
-  const images = product.images.length ? product.images : [""];
+  const image = product.images.find(Boolean) ?? "";
   const colorImageUrl = selectedColor ? product.colorImages?.[selectedColor] : undefined;
-  const displayedImage = colorImageUrl || images[activeImage];
+  const displayedImage = colorImageUrl || image;
   const activeColorHex = selectedColor ? colorHex(selectedColor) : "";
   const shouldApplyTint =
     Boolean(selectedColor) && !colorImageUrl && activeColorHex.toLowerCase() !== "#f8f8f8";
@@ -57,14 +52,6 @@ export function ProductCard({
       ? Math.round(((product.comparePrice - product.price) / product.comparePrice) * 100)
       : 0;
 
-  useEffect(() => {
-    if (!hoveringGallery || images.length < 2) return;
-    const timer = window.setInterval(() => {
-      setActiveImage((current) => (current + 1) % images.length);
-    }, 1400);
-    return () => window.clearInterval(timer);
-  }, [hoveringGallery, images.length]);
-
   return (
     <div
       className={cn(
@@ -72,27 +59,7 @@ export function ProductCard({
         featured && "lg:flex-row",
       )}
     >
-      <div
-        className={cn("relative overflow-hidden bg-steel", featured && "lg:w-1/2 lg:shrink-0")}
-        onTouchStart={(event) => {
-          touchStartX.current = event.touches[0]?.clientX ?? null;
-        }}
-        onTouchEnd={(event) => {
-          const start = touchStartX.current;
-          const end = event.changedTouches[0]?.clientX;
-          touchStartX.current = null;
-          if (start === null || end === undefined || Math.abs(end - start) < 40) return;
-          event.preventDefault();
-          setActiveImage(
-            (current) => (current + (end < start ? 1 : -1) + images.length) % images.length,
-          );
-        }}
-        onMouseEnter={() => setHoveringGallery(true)}
-        onMouseLeave={() => {
-          setHoveringGallery(false);
-          setActiveImage(0);
-        }}
-      >
+      <div className={cn("relative overflow-hidden bg-steel", featured && "lg:w-1/2 lg:shrink-0")}>
         <Link href={`/product/${product.slug}`} className="relative block overflow-hidden">
           <img
             src={displayedImage}
@@ -135,40 +102,6 @@ export function ProductCard({
         >
           <Heart className={cn("h-4 w-4", wished && "fill-primary")} />
         </button>
-        {images.length > 1 && (
-          <>
-            <button
-              type="button"
-              aria-label="Previous product image"
-              onClick={() => setActiveImage((activeImage - 1 + images.length) % images.length)}
-              className="absolute left-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-charcoal shadow transition-opacity hover:bg-white sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              aria-label="Next product image"
-              onClick={() => setActiveImage((activeImage + 1) % images.length)}
-              className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-charcoal shadow transition-opacity hover:bg-white sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-            <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5 rounded-full bg-black/35 px-2 py-1">
-              {images.map((image, index) => (
-                <span
-                  key={`${image}-${index}`}
-                  className={cn(
-                    "h-1.5 w-1.5 rounded-full transition-colors",
-                    index === activeImage ? "bg-white" : "bg-white/50",
-                  )}
-                />
-              ))}
-            </div>
-            <span className="absolute bottom-3 right-3 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-semibold text-white">
-              {PRODUCT_VIEWS[activeImage] ?? `View ${activeImage + 1}`}
-            </span>
-          </>
-        )}
       </div>
 
       <div
